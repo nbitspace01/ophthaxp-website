@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { User } from "lucide-react";
+import { LoginLink } from "./LoginLink";
 
 /**
  * The person icon in the header.
@@ -74,7 +75,8 @@ export function AccountMenu() {
   // Nobody signed in — the icon is the login link itself.
   if (!signedIn) {
     return (
-      <Link href="/login" aria-label="Log in or create an account" className={`group/tip relative ${iconCls}`}>
+      // Brings the reader back to this page after logging in.
+      <LoginLink ariaLabel="Log in or create an account" className={`group/tip relative ${iconCls}`}>
         <User className="h-[22px] w-[22px]" strokeWidth={1.6} aria-hidden />
         {/* Hover label, styled like the header tool chips' labels. Right-aligned
             because the icon is the last thing in the header. */}
@@ -84,7 +86,7 @@ export function AccountMenu() {
         >
           Sign up
         </span>
-      </Link>
+      </LoginLink>
     );
   }
 

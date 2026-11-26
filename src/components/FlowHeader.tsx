@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { doctorName } from "@/lib/utils";
 import { AccountChip } from "./AccountChip";
+import { LoginLink } from "./LoginLink";
 
 /**
  * The header over the application and booking flow.
@@ -67,12 +68,11 @@ export function FlowHeader({ showAccount = true }: { showAccount?: boolean }) {
             ]}
           />
         ) : (
-          <Link
-            href="/login"
-            className="shrink-0 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white"
-          >
+          // Back to this page after logging in, not to the account (the reader
+          // may be halfway through an application).
+          <LoginLink className="shrink-0 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white">
             Log in
-          </Link>
+          </LoginLink>
         )}
       </div>
     </header>
