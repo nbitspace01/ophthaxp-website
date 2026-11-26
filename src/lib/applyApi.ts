@@ -545,6 +545,41 @@ const numOrNull = (v: unknown) => {
   return v === null || v === undefined || v === "" || !Number.isFinite(n) ? null : n;
 };
 
+export interface CaseroomCasesResult {
+  /** ready = written; pending = being written (ask again); failed; none = not automatic. */
+  status: "ready" | "pending" | "failed" | "none";
+  cases: Array<{ title: string; prompt: string }>;
+  error?: string;
+}
+
+/**
+ * This applicant's automatically written Caseroom cases (PDF 1.2).
+ *
+ * The platform writes them in the background on the first ask and keeps them
+ * on the application, so asking again is cheap and always gives the same
+ * cases. Only the title and prompt come back; the answer key stays there.
+ */
+export async function getCaseroomCases(leadId: number, retry = false): Promise<CaseroomCasesResult> {
+  return withTimeout(async (signal) => {
+    const res = await fetch(`${BASE}/api/lom/leads/${leadId}/caseroom/cases`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify(retry ? { retry: true } : {}),
+      signal,
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => ({}))) as Record<string, any>;
+    if (!res.ok) return { status: "failed", cases: [], error: String(body?.error || "Could not load your cases") };
+    const status = ["ready", "pending", "failed", "none"].includes(body?.status) ? body.status : "failed";
+    const cases = Array.isArray(body?.cases)
+      ? body.cases
+          .map((c: any) => ({ title: String(c?.title ?? ""), prompt: String(c?.prompt ?? "") }))
+          .filter((c: { prompt: string }) => c.prompt.trim())
+      : [];
+    return { status, cases, ...(body?.error ? { error: String(body.error) } : {}) };
+  });
+}
+
 export async function getLeadSummary(leadId: number): Promise<LeadSummary | null> {
   const leadsModule = process.env.NOCODE_APPLY_LEADS_MODULE || "ophthaxp_apply_leads";
   const url = `${BASE}/api/data/${encodeURIComponent(leadsModule)}?id=${leadId}&limit=1`;

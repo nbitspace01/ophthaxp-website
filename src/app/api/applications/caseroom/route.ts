@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { findCourseByIdOrSlug } from "@/lib/courses";
+import { findCourseByIdOrSlug, hasCaseroom, usesAutoCases } from "@/lib/courses";
 import {
   getApplicationById,
+  getCaseroomCases,
   getLeadSummary,
   STEP,
   updateApplication,
@@ -18,6 +19,46 @@ import { getSessionUser } from "@/lib/session";
  * booking. Submitting again replaces the answers until a slot is booked.
  */
 const MAX_ANSWER = 6000;
+
+/**
+ * GET ?id=<application> — the cases this applicant is to answer.
+ *
+ * Hand-written cases come from the course. Automatic ones are written for this
+ * applicant on the platform: the first ask starts the writing and answers
+ * `pending`, and the page asks again until they are `ready`. `retry=1`
+ * starts again after a failure.
+ */
+export async function GET(req: Request) {
+  const user = getSessionUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const url = new URL(req.url);
+  const id = Number(url.searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) {
+    return NextResponse.json({ error: "id is required" }, { status: 422 });
+  }
+  const application = await getApplicationById(id, user.email);
+  if (!application) {
+    return NextResponse.json({ error: "Application not found" }, { status: 404 });
+  }
+  const leadId = Number(application.lead_id);
+  if (application.status !== "submitted" || !Number.isInteger(leadId) || leadId <= 0) {
+    return NextResponse.json({ error: "Please submit your application first." }, { status: 409 });
+  }
+
+  const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
+  if (!hasCaseroom(course)) return NextResponse.json({ status: "none", cases: [] });
+  if (!usesAutoCases(course)) {
+    return NextResponse.json({ status: "ready", cases: course?.caseroomCases ?? [] });
+  }
+
+  const result = await getCaseroomCases(leadId, url.searchParams.get("retry") === "1").catch(() => ({
+    status: "failed" as const,
+    cases: [],
+    error: "We could not prepare your cases just now.",
+  }));
+  return NextResponse.json(result);
+}
 
 export async function POST(req: Request) {
   const user = getSessionUser();
@@ -39,9 +80,21 @@ export async function POST(req: Request) {
   }
 
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
-  const cases = course?.caseroomCases ?? [];
-  if (!course?.caseroomRequired || cases.length === 0) {
+  if (!hasCaseroom(course)) {
     return NextResponse.json({ ok: true, skipped: true, nextStep: STEP.booking });
+  }
+  // The cases answered are the ones this applicant was given: written for them
+  // (kept on their application), or the course's own.
+  let cases = course?.caseroomCases ?? [];
+  if (usesAutoCases(course)) {
+    const given = await getCaseroomCases(leadId).catch(() => null);
+    if (given?.status !== "ready" || !given.cases.length) {
+      return NextResponse.json(
+        { error: "Your cases are still being prepared. Please wait a moment and try again." },
+        { status: 409 },
+      );
+    }
+    cases = given.cases;
   }
 
   const answers = Array.isArray(body?.answers) ? body!.answers.map((a) => String(a ?? "").trim()) : [];

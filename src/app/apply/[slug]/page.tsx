@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { ApplyWizard } from "@/components/ApplyWizard";
 import { FlowHeader } from "@/components/FlowHeader";
-import { fetchCourseFromBackend } from "@/lib/courses";
+import { fetchCourseFromBackend, usesAutoCases } from "@/lib/courses";
 import {
   findApplicantProfile,
   findApplicationForCourse,
@@ -106,6 +106,7 @@ export default async function ApplyPage({
         sopQuestions={course.sopQuestions ?? []}
         caseroomRequired={Boolean(course.caseroomRequired)}
         caseroomCases={course.caseroomCases ?? []}
+        caseroomAuto={usesAutoCases(course)}
         feeInr={
           course.dialogueFeeInr && course.dialogueFeeInr > 0
             ? String(Math.round(course.dialogueFeeInr))

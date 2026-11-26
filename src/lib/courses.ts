@@ -435,6 +435,7 @@ function mapRecordToProgram(rec: RawRecord): Program | null {
     sopQuestions: pickStringArray(rec, "sopQuestions", "sop_questions"),
     caseroomRequired: pickBool(rec, "caseroomRequired", "caseroom_required") ?? false,
     caseroomCases: pickCases(rec.caseroomCases ?? rec.caseroom_cases),
+    caseroomAutoCount: pickNumber(rec, "caseroomAutoCount", "caseroom_auto_count") ?? 0,
     highlights: pickStringArray(rec, "highlights", "Highlights"),
     headline: pickString(rec, "headline", "Headline"),
     tagline: pickString(rec, "tagline", "Tagline"),
@@ -1140,6 +1141,16 @@ export async function findCourseByIdOrSlug(ref: string | undefined | null): Prom
   const bySlug = toUrlSlug(key);
   const found = all.find((p) => String(p.id) === key || p.slug === bySlug);
   return found ? await attachFaculty(found) : null;
+}
+
+/** The Legend requires Caseroom and the cases are written for each applicant (not typed on the course). */
+export function usesAutoCases(course: Program | null | undefined): boolean {
+  return Boolean(course?.caseroomRequired && (course.caseroomAutoCount ?? 0) > 0);
+}
+
+/** There is a Caseroom step: required, with automatic or hand-written cases. */
+export function hasCaseroom(course: Program | null | undefined): boolean {
+  return usesAutoCases(course) || Boolean(course?.caseroomRequired && course.caseroomCases?.length);
 }
 
 /** Caseroom cases from the course: a JSON list of {title, prompt} (or of plain prompts). At most two. */

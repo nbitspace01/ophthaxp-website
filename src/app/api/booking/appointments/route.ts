@@ -7,7 +7,7 @@ import {
 } from "@/lib/bookingApi";
 import { getApplicationById, getLeadSummary, STEP, updateApplication } from "@/lib/applyApi";
 import { getSessionUser } from "@/lib/session";
-import { findCourseByIdOrSlug, legendEmailForCourse } from "@/lib/courses";
+import { findCourseByIdOrSlug, hasCaseroom, legendEmailForCourse } from "@/lib/courses";
 
 /**
  * Holding the call.
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
   // PDF 1.2: when the Legend requires Caseroom, scheduling opens only once
   // every assigned case is submitted.
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
-  if (course?.caseroomRequired && course.caseroomCases?.length && application.lead_id) {
+  if (hasCaseroom(course) && application.lead_id) {
     const lead = await getLeadSummary(Number(application.lead_id)).catch(() => null);
     if (lead && lead.caseroomStatus !== "complete" && lead.caseroomStatus !== "skipped") {
       return NextResponse.json(

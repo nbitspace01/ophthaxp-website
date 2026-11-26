@@ -1,4 +1,4 @@
-import { findCourseByIdOrSlug } from "@/lib/courses";
+import { findCourseByIdOrSlug, hasCaseroom } from "@/lib/courses";
 import { NextResponse } from "next/server";
 import {
   createLead,
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
   // PDF 1.2: Caseroom comes next only when this course's Legend requires it.
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
-  const caseroomRequired = Boolean(course?.caseroomRequired && course?.caseroomCases?.length);
+  const caseroomRequired = hasCaseroom(course);
 
   const leadId = await createLead({
     firstName,

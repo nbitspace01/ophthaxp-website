@@ -159,6 +159,8 @@ export interface Program {
   caseroomRequired?: boolean;
   /** The one or two cases the Prospect answers when Caseroom is required. */
   caseroomCases?: Array<{ title: string; prompt: string }>;
+  /** Cases written automatically for each applicant (1–3); 0/undefined = the hand-written ones. */
+  caseroomAutoCount?: number;
   highlights: string[];
   // Detail page presentation
   headline?: string;

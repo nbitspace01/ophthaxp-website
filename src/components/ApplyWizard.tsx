@@ -129,6 +129,7 @@ export function ApplyWizard({
   sopQuestions = [],
   caseroomRequired = false,
   caseroomCases = [],
+  caseroomAuto = false,
 }: {
   courseId: string;
   courseSlug: string;
@@ -151,6 +152,8 @@ export function ApplyWizard({
   /** PDF 1.2: the Legend requires Caseroom; the cases come before the slot. */
   caseroomRequired?: boolean;
   caseroomCases?: Array<{ title: string; prompt: string }>;
+  /** The cases are written for this applicant on the platform (not the course's own). */
+  caseroomAuto?: boolean;
 }) {
   const router = useRouter();
 
@@ -171,7 +174,7 @@ export function ApplyWizard({
     application?.id ?? null,
   );
   // Caseroom (step 2) only when this course's Legend requires it.
-  const caseroomOn = Boolean(caseroomRequired && caseroomCases.length);
+  const caseroomOn = Boolean(caseroomRequired && (caseroomAuto || caseroomCases.length));
   const [step, setStep] = useState<number>(() => {
     // Step 2 is Caseroom, and only for a submitted application on a course
     // that requires it. Any other saved step 2 (details saved, never
@@ -213,6 +216,15 @@ export function ApplyWizard({
   // PDF 1.1: answers to the course's short SOP questions, saved with step 1.
   const [sop, setSop] = useState<string[]>(() => readSopAnswers(known.sop_answers, sopQuestions));
   // PDF 1.2: answers to the Legend's cases (step 2).
+  // The cases themselves: the course's, or (automatic) written for this
+  // applicant and fetched when step 2 opens.
+  const [cases, setCases] = useState<Array<{ title: string; prompt: string }>>(() =>
+    caseroomAuto ? [] : caseroomCases,
+  );
+  const [casesState, setCasesState] = useState<"idle" | "loading" | "ready" | "failed">(
+    caseroomAuto ? "idle" : "ready",
+  );
+  const [casesError, setCasesError] = useState<string | null>(null);
   const [caseAnswers, setCaseAnswers] = useState<string[]>(() => caseroomCases.map(() => ""));
 
   // Booking. `booked` is the call that exists; `slot` is the one being chosen.
@@ -393,11 +405,56 @@ export function ApplyWizard({
 
   // ─── step 2 — Caseroom (only when the Legend requires it) ──────────────────
 
+  /**
+   * Automatic cases: ask until they are written. The first ask starts the
+   * writing on the platform (about half a minute), later asks just read them;
+   * they are kept on the application, so coming back shows the same cases.
+   */
+  const loadCases = useCallback(
+    async (retry = false) => {
+      if (!applicationId) return;
+      setCasesState("loading");
+      setCasesError(null);
+      const deadline = Date.now() + 4 * 60_000;
+      let first = true;
+      while (Date.now() < deadline) {
+        try {
+          const qs = `id=${applicationId}${retry && first ? "&retry=1" : ""}`;
+          first = false;
+          const res = await fetch(`/api/applications/caseroom?${qs}`, { cache: "no-store" });
+          const data = await res.json().catch(() => ({}));
+          if (data?.status === "ready" && Array.isArray(data.cases) && data.cases.length) {
+            setCases(data.cases);
+            setCaseAnswers((prev) => data.cases.map((_: unknown, i: number) => prev[i] ?? ""));
+            setCasesState("ready");
+            return;
+          }
+          if (!res.ok || data?.status === "failed" || data?.status === "none") {
+            setCasesError(data?.error || "We could not prepare your cases just now.");
+            setCasesState("failed");
+            return;
+          }
+        } catch {
+          // A dropped request is just asked again.
+        }
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+      setCasesError("Preparing your cases is taking longer than usual.");
+      setCasesState("failed");
+    },
+    [applicationId],
+  );
+
+  useEffect(() => {
+    if (step === 2 && caseroomOn && caseroomAuto && casesState === "idle") void loadCases();
+  }, [step, caseroomOn, caseroomAuto, casesState, loadCases]);
+
   const submitCases = async () => {
     if (!applicationId) return setErrorMsg("Your application could not be found.");
-    const missing = caseroomCases.findIndex((_, i) => !(caseAnswers[i] ?? "").trim());
+    if (!cases.length) return setErrorMsg("Your cases are still being prepared.");
+    const missing = cases.findIndex((_, i) => !(caseAnswers[i] ?? "").trim());
     if (missing >= 0) {
-      return setErrorMsg(`Please answer ${caseroomCases[missing].title || `case ${missing + 1}`}.`);
+      return setErrorMsg(`Please answer ${cases[missing].title || `case ${missing + 1}`}.`);
     }
     setBusy(true);
     setErrorMsg(null);
@@ -958,11 +1015,27 @@ export function ApplyWizard({
           <h2 className="font-serif text-[22px] leading-[1.25] tracking-[-0.01em] text-white">Caseroom</h2>
           <p className="mt-2 text-sm text-white/65">
             {mentorName || "Your Legend"} asks every applicant to work through{" "}
-            {caseroomCases.length === 1 ? "this case" : "these cases"} before the Dialogue. Once you
+            {cases.length === 1 ? "this case" : "these cases"} before the Dialogue. Once you
             submit, you can pick your Dialogue slot.
           </p>
+          {casesState === "loading" || casesState === "idle" ? (
+            <div className="mt-6 rounded-xl bg-ink-800 px-4 py-6 text-center ring-1 ring-white/10" role="status">
+              <p className="text-sm font-semibold text-white">Preparing your cases…</p>
+              <p className="mt-2 text-xs text-white/55">
+                They are written for you, so this takes about a minute. Please keep this page open.
+              </p>
+            </div>
+          ) : null}
+          {casesState === "failed" ? (
+            <div className="mt-6 rounded-xl bg-ink-800 px-4 py-6 text-center ring-1 ring-white/10" role="alert">
+              <p className="text-sm text-white/80">{casesError || "We could not prepare your cases."}</p>
+              <div className="mt-4 flex justify-center">
+                <SecondaryButton onClick={() => void loadCases(true)}>Try again</SecondaryButton>
+              </div>
+            </div>
+          ) : null}
           <div className="mt-6 grid gap-6">
-            {caseroomCases.map((c, i) => (
+            {cases.map((c, i) => (
               <div key={`${c.title}-${i}`} className="rounded-xl bg-ink-800 px-4 py-4 ring-1 ring-white/10">
                 <p className="text-sm font-semibold text-white">{c.title || `Case ${i + 1}`}</p>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/70">{c.prompt}</p>
@@ -987,9 +1060,16 @@ export function ApplyWizard({
             <SecondaryButton onClick={() => goTo(1)} disabled={busy}>
               ← Back
             </SecondaryButton>
-            <PrimaryButton busy={busy} busyLabel="Submitting…" onClick={() => void submitCases()} type="button">
-              Submit cases →
-            </PrimaryButton>
+            {casesState === "ready" ? (
+              <PrimaryButton
+                busy={busy}
+                busyLabel="Submitting…"
+                onClick={() => void submitCases()}
+                type="button"
+              >
+                Submit cases →
+              </PrimaryButton>
+            ) : null}
           </div>
         </Panel>
       ) : null}
