@@ -12,6 +12,7 @@ import {
   isJourneyComplete,
 } from "@/lib/applyApi";
 import { findAppointmentForApplication, isBookingConfigured } from "@/lib/bookingApi";
+import { hasRecentFailedPayment } from "@/lib/paymentsApi";
 import { getSessionUser } from "@/lib/session";
 import { buildMetadata } from "@/lib/seo";
 import { plainName } from "@/lib/utils";
@@ -81,6 +82,18 @@ export default async function ApplyPage({
       ? await findAppointmentForApplication(application.id).catch(() => null)
       : null;
 
+  // Back on their own after a failed payment (the provider only returns them on
+  // success): say so, as the cancelled return would. Only while the time is
+  // still held and unpaid, and only when nothing else told us where they came from.
+  const leadId = Number(application?.lead_id);
+  const paymentFailed =
+    !searchParams?.payment &&
+    appointment?.status === "pending_payment" &&
+    Number.isInteger(leadId) &&
+    leadId > 0
+      ? await hasRecentFailedPayment(leadId).catch(() => false)
+      : false;
+
   return (
     <>
       <FlowHeader />
@@ -132,7 +145,7 @@ export default async function ApplyPage({
           // wizard asks the server whether the money arrived either way.
           searchParams?.payment === "return"
             ? "return"
-            : searchParams?.payment === "cancelled"
+            : searchParams?.payment === "cancelled" || paymentFailed
               ? "cancelled"
               : undefined
         }

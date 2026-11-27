@@ -274,6 +274,8 @@ export interface PaymentRecord {
   method: string;
   /** ISO, or empty when the module has no date on the row. */
   paidAt: string;
+  /** When the platform recorded the row (ISO), or empty. */
+  createdAt: string;
   description: string;
 }
 
@@ -350,6 +352,7 @@ export async function listPaymentsForLead(leadId: number): Promise<PaymentRecord
         status: String(payment.status ?? ""),
         method: String(payment.paymentMethod ?? ""),
         paidAt: String(payment.transactionDate || payment.collectedDate || payment.createdAt || ""),
+        createdAt: String(payment.createdAt ?? ""),
         description: String(payment.description ?? ""),
       }));
     });
@@ -390,5 +393,57 @@ export async function findPaidPaymentForLead(
         payment.amountPaid > 0 &&
         (fee === null || payment.amountPaid >= fee),
     ) ?? null
+  );
+}
+
+/**
+ * Did this lead's most recent payment attempt fail, recently?
+ *
+ * The provider sends the Star back to the site only after a successful
+ * payment, so after a failed one they return on their own, to a page that
+ * would otherwise not say what happened. Only the newest attempt counts (a
+ * later paid or pending one wins), and only within the same window as
+ * findPendingPaymentForLead, so an old failure is not shown on a new attempt.
+ */
+export async function hasRecentFailedPayment(leadId: number): Promise<boolean> {
+  const minutes = Number(process.env.APPLY_PENDING_PAYMENT_MINUTES) || 30;
+  const since = Date.now() - minutes * 60 * 1000;
+  const payments = await listPaymentsForLead(leadId);
+  const newest = [...payments].sort(
+    (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+  )[0];
+  if (!newest) return false;
+  const at = Date.parse(newest.createdAt);
+  return String(newest.status).toLowerCase() === "failed" && Number.isFinite(at) && at >= since;
+}
+
+/**
+ * A recent payment for this lead that the provider has authorised but not yet
+ * settled ("pending").
+ *
+ * The money is already blocked on the Star's side, so opening another checkout
+ * would charge them twice. Only recent rows count: an authorisation that never
+ * settles is released by the provider, and must not lock the Star out for good.
+ * The window is APPLY_PENDING_PAYMENT_MINUTES (default 30).
+ */
+export async function findPendingPaymentForLead(
+  leadId: number,
+  feeInr?: number | null,
+): Promise<PaymentRecord | null> {
+  const minutes = Number(process.env.APPLY_PENDING_PAYMENT_MINUTES) || 30;
+  const since = Date.now() - minutes * 60 * 1000;
+  const fee = feeInr && feeInr > 0 ? feeInr : exploratoryFeeInr();
+  const payments = await listPaymentsForLead(leadId);
+  return (
+    payments.find((payment) => {
+      const at = Date.parse(payment.createdAt);
+      return (
+        String(payment.status).toLowerCase() === "pending" &&
+        payment.currency.toUpperCase() === "INR" &&
+        (fee === null || payment.amountPaid >= fee) &&
+        Number.isFinite(at) &&
+        at >= since
+      );
+    }) ?? null
   );
 }

@@ -4,6 +4,7 @@ import {
   createExploratoryCheckout,
   exploratoryFeeInr,
   findPaidPaymentForLead,
+  findPendingPaymentForLead,
   isPaymentConfigured,
 } from "@/lib/paymentsApi";
 import { findAppointmentForApplication, isBookingConfigured } from "@/lib/bookingApi";
@@ -123,6 +124,13 @@ export async function POST(req: Request) {
   const existing = await findPaidPaymentForLead(leadId, feeInr);
   if (existing) {
     return NextResponse.json({ ok: true, alreadyPaid: true, appointment: held });
+  }
+
+  // Paid but not yet settled by the provider: the money is already blocked, so
+  // a second checkout would charge twice. Wait for that payment instead.
+  const pending = await findPendingPaymentForLead(leadId, feeInr);
+  if (pending) {
+    return NextResponse.json({ ok: true, alreadyPaid: true, pending: true, appointment: held });
   }
 
   const firstName = (application.first_name ?? "").trim();

@@ -127,6 +127,7 @@ export async function loadApplications(email: string): Promise<ApplicationRow[]>
       decisionReason: leads[index]?.decisionReason,
       amountDueInr: leads[index]?.amountDueInr,
       creditInr: leads[index]?.creditInr,
+      dialogueMissedBy: leads[index]?.dialogueMissedBy,
     }),
     // Through the server-side resolver so a renamed course cannot 404.
     resumeTo:

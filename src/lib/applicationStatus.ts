@@ -134,6 +134,8 @@ export function headlineFor(input: {
   /** The programme balance after the Dialogue fee credit, once accepted. */
   amountDueInr?: number | null;
   creditInr?: number | null;
+  /** Set when the booked Dialogue was missed (applicant / legend / both). */
+  dialogueMissedBy?: string | null;
 }): Headline {
   if (input.applicationStatus !== "submitted") {
     const step = Number(input.currentStep) >= 2 ? 2 : 1;
@@ -150,7 +152,10 @@ export function headlineFor(input: {
   // Submitted, but the applicant still has steps of their own: booking the
   // call, confirming it, paying. Their next action beats the lead's status,
   // because the lead cannot move until they take it.
-  const step = Number(input.currentStep) || 0;
+  // Once the lead has moved on (the Dialogue fee is paid, or later), the saved
+  // wizard step is out of date and must not ask them to do what is done.
+  const leadMovedOn = String(input.leadStatus ?? "new").trim() !== "new";
+  const step = leadMovedOn ? 0 : Number(input.currentStep) || 0;
   if (step === 2) {
     return {
       tone: "progress",
@@ -180,6 +185,18 @@ export function headlineFor(input: {
       tone: "progress",
       title: "Slot booked",
       body: "Your session is confirmed. We'll be in touch with the details.",
+    };
+  }
+
+  // PDF exceptions: a missed Dialogue is recorded, so it must not still read "booked".
+  if (status === "call_fee_paid" && input.dialogueMissedBy) {
+    return {
+      tone: "progress",
+      title: "Dialogue missed",
+      body:
+        input.dialogueMissedBy === "legend"
+          ? "Your Legend could not make the Dialogue. Your fee is kept for you — our team will contact you to rebook."
+          : "The Dialogue did not take place. Your fee stays linked to your application — our team will contact you about next steps.",
     };
   }
 

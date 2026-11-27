@@ -538,6 +538,8 @@ export interface LeadSummary {
   courseFeeInr: number | null;
   creditInr: number | null;
   amountDueInr: number | null;
+  /** Who missed the Dialogue (applicant / legend / both), once Admin records it. */
+  dialogueMissedBy: string | null;
 }
 
 const numOrNull = (v: unknown) => {
@@ -597,6 +599,7 @@ export async function getLeadSummary(leadId: number): Promise<LeadSummary | null
       courseFeeInr: numOrNull(row.course_fee_inr),
       creditInr: numOrNull(row.call_fee_credit_inr),
       amountDueInr: numOrNull(row.amount_due_inr),
+      dialogueMissedBy: text(row.dialogue_missed_by),
     };
   });
 }

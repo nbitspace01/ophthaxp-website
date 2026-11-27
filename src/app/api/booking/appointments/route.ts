@@ -89,10 +89,19 @@ export async function POST(req: Request) {
 
   // PDF 1.2: when the Legend requires Caseroom, scheduling opens only once
   // every assigned case is submitted.
+  // A lookup that fails must not open scheduling: when we cannot tell whether
+  // Caseroom is owed, ask them to try again rather than book past it.
+  const checkFailed = () =>
+    NextResponse.json(
+      { error: "We couldn't check your application just now. Please try again in a moment." },
+      { status: 503 },
+    );
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
-  if (hasCaseroom(course) && application.lead_id) {
+  if (hasCaseroom(course)) {
+    if (!application.lead_id) return checkFailed();
     const lead = await getLeadSummary(Number(application.lead_id)).catch(() => null);
-    if (lead && lead.caseroomStatus !== "complete" && lead.caseroomStatus !== "skipped") {
+    if (!lead) return checkFailed();
+    if (lead.caseroomStatus !== "complete" && lead.caseroomStatus !== "skipped") {
       return NextResponse.json(
         { error: "Please submit your Caseroom cases before choosing a Dialogue slot.", step: STEP.cases },
         { status: 409 },

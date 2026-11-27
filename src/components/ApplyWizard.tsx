@@ -1042,7 +1042,9 @@ export function ApplyWizard({
                 <textarea
                   rows={6}
                   maxLength={6000}
-                  className={`${inputCls} mt-4`}
+                  // Sits on a card the same colour as the inputs, so it gets its
+                  // own edge and a darker well to read as the place to type.
+                  className="mt-4 w-full rounded-xl border border-white/15 bg-ink-900 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/35 hover:border-white/25 focus:border-accent"
                   placeholder="Your answer"
                   value={caseAnswers[i] ?? ""}
                   onChange={(e) =>
