@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Mail, X, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
+import { keepPhoneChars } from "@/lib/utils";
 
 /**
  * The platform's own password rules (`signupValidator` on the backend),
@@ -815,6 +816,7 @@ export function ApplyFormModal({
                     required
                     inputMode="tel"
                     pattern="[0-9+\-\s]{7,15}"
+                    onInput={keepPhoneChars}
                     defaultValue={draft?.phone ?? ""}
                     autoComplete="tel"
                     placeholder="+91 9XXXXXXXXX"

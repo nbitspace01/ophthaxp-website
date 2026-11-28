@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { keepPhoneChars } from "@/lib/utils";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -170,6 +171,7 @@ export function WaitlistModal({
                   type="tel"
                   inputMode="tel"
                   pattern="[0-9+\-\s]{7,15}"
+                  onInput={keepPhoneChars}
                   autoComplete="tel"
                   placeholder="+91 9XXXXXXXXX"
                   className={inputCls}

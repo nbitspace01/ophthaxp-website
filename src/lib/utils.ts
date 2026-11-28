@@ -78,3 +78,35 @@ export function safeRedirectPath(raw: string | null | undefined): string {
   if (/[\\\u0000-\u001f\u007f]/.test(raw)) return "";
   return raw;
 }
+
+/**
+ * What a phone box keeps as the reader types or pastes: digits, spaces, and a
+ * "+" only as the first character (for "+91 98765 43210"). Letters and other
+ * symbols never reach the box. Capped at 15 characters after cleaning, so a
+ * pasted "Call me: 98400 12345" keeps the number rather than the words.
+ */
+export function cleanPhoneInput(raw: string): string {
+  return raw
+    .replace(/[^\d+ ]/g, "")
+    .replace(/^\s+/, "")
+    .replace(/(?!^)\+/g, "")
+    .replace(/\s{2,}/g, " ")
+    .slice(0, 15);
+}
+
+/** `onInput` for an uncontrolled phone box: strips what `cleanPhoneInput` refuses. */
+export function keepPhoneChars(e: { currentTarget: HTMLInputElement }): void {
+  const el = e.currentTarget;
+  const cleaned = cleanPhoneInput(el.value);
+  if (cleaned === el.value) return;
+  // Keep the cursor where it was, less what was removed, so a stray letter
+  // typed mid-number does not throw the cursor to the end.
+  const caret = el.selectionStart ?? el.value.length;
+  const at = Math.max(0, Math.min(cleaned.length, caret - (el.value.length - cleaned.length)));
+  el.value = cleaned;
+  try {
+    el.setSelectionRange(at, at);
+  } catch {
+    /* not focusable right now: the value is what matters */
+  }
+}

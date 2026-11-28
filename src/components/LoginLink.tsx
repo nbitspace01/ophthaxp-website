@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 /**
@@ -25,20 +25,35 @@ export function LoginLink({
   ariaLabel?: string;
 }) {
   const pathname = usePathname() || "/";
+  const router = useRouter();
   const [here, setHere] = useState(pathname);
 
   useEffect(() => {
     setHere(`${window.location.pathname}${window.location.search}`);
   }, [pathname]);
 
-  // No way back from: the home page (logging in from there means "take me to
-  // my account", which is where the login page goes by default), and the login
-  // or sign-up page itself (that would be a loop).
-  const skip = here === "/" || /^\/(\?|#)/.test(here) || /^\/(login|signup)(\/|$|\?)/.test(here);
-  const href = skip ? "/login" : `/login?next=${encodeURIComponent(here)}`;
+  // Every page brings them back to itself, the home page included (someone in
+  // the calculator there expects to return to it). Only the login or sign-up
+  // page itself has no way back, since that would be a loop.
+  const hrefFor = (at: string) =>
+    /^\/(login|signup)(\/|$|\?|#)/.test(at) ? "/login" : `/login?next=${encodeURIComponent(at)}`;
+  const href = hrefFor(here);
 
   return (
-    <Link href={href} aria-label={ariaLabel} className={className}>
+    <Link
+      href={href}
+      aria-label={ariaLabel}
+      className={className}
+      onClick={(e) => {
+        // The #section can change without a navigation (e.g. /#roi), so read
+        // the address as it is at the moment of the click.
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (now === here) return;
+        e.preventDefault();
+        router.push(hrefFor(now));
+      }}
+    >
       {children}
     </Link>
   );

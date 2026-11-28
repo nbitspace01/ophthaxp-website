@@ -688,6 +688,25 @@ const DEFAULTS = {
   ipFeeInr: 75_000,
 } as const;
 
+/** Where the answers wait while the reader logs in from the wall (this browser only). */
+const VUF_DRAFT_KEY = "lom.vuf.draft";
+/** A kept copy older than this is ignored: they have moved on. */
+const VUF_DRAFT_MAX_AGE_MS = 60 * 60 * 1000;
+
+type VufDraft = {
+  path: string;
+  savedAt: number;
+  specSlug: string;
+  locationQuery: string;
+  pincode: string;
+  radiusKm: number | null;
+  annualOutpatients: number | null;
+  opFeeInr: number | null;
+  annualInpatients: number | null;
+  ipFeeInr: number | null;
+  hasGenerated: boolean;
+};
+
 export function PracticeGrowthCalculator({
   defaultSpecialty,
   courseSlug,
@@ -799,6 +818,97 @@ export function PracticeGrowthCalculator({
   const [lockedPincode, setLockedPincode] = useState<string | null>(null);
   const [quota, setQuota] = useState<RoiQuota | null>(null);
 
+  // ─── keep the reader's answers across the login wall ─────────────────────
+  // The wall sends them to /login or /signup, which leaves this page and drops
+  // everything typed here. While the wall is up, the answers are kept in this
+  // browser's localStorage (signup verifies in a new tab); when the calculator
+  // opens again on the same page they are put back once and the copy removed.
+  const restoredDraft = useRef(false);
+  const draftKept = useRef(false);
+
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(VUF_DRAFT_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    let d: VufDraft | null = null;
+    try {
+      d = JSON.parse(raw) as VufDraft;
+    } catch {
+      d = null;
+    }
+    // Another page's calculator leaves the copy for the page it came from.
+    if (d && d.path !== window.location.pathname) return;
+    try {
+      window.localStorage.removeItem(VUF_DRAFT_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (!d) return;
+    if (!Number.isFinite(d.savedAt) || Date.now() - d.savedAt > VUF_DRAFT_MAX_AGE_MS) return;
+    restoredDraft.current = true;
+    if (d.specSlug) setSpecSlug(d.specSlug);
+    if (d.locationQuery) {
+      selfSetQuery.current = d.locationQuery;
+      setLocationQuery(d.locationQuery);
+    }
+    if (d.pincode) setPincode(d.pincode);
+    setRadiusKm(d.radiusKm);
+    setAnnualOutpatients(d.annualOutpatients);
+    setOpFeeInr(d.opFeeInr);
+    setAnnualInpatients(d.annualInpatients);
+    setIpFeeInr(d.ipFeeInr);
+    if (d.hasGenerated) setHasGenerated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!lockedReason) {
+      // The wall lifted without leaving the page: nothing to carry over.
+      if (draftKept.current) {
+        draftKept.current = false;
+        try {
+          window.localStorage.removeItem(VUF_DRAFT_KEY);
+        } catch {
+          /* ignore */
+        }
+      }
+      return;
+    }
+    const draft: VufDraft = {
+      path: window.location.pathname,
+      savedAt: Date.now(),
+      specSlug,
+      locationQuery,
+      pincode,
+      radiusKm,
+      annualOutpatients,
+      opFeeInr,
+      annualInpatients,
+      ipFeeInr,
+      hasGenerated,
+    };
+    try {
+      window.localStorage.setItem(VUF_DRAFT_KEY, JSON.stringify(draft));
+      draftKept.current = true;
+    } catch {
+      /* storage blocked: nothing to keep, the calculator still works */
+    }
+  }, [
+    lockedReason,
+    specSlug,
+    locationQuery,
+    pincode,
+    radiusKm,
+    annualOutpatients,
+    opFeeInr,
+    annualInpatients,
+    ipFeeInr,
+    hasGenerated,
+  ]);
+
   // ─── load specializations once ────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
@@ -827,7 +937,7 @@ export function PracticeGrowthCalculator({
           // Only caller context earns a pre-selection. With nothing to match
           // on, `match` is null and the field stays empty — falling back to the
           // first item in the list would be a guess wearing the reader's name.
-          if (match) setSpecSlug(match);
+          if (match && !restoredDraft.current) setSpecSlug(match);
         }
       } catch {
         if (cancelled) return;
@@ -841,7 +951,7 @@ export function PracticeGrowthCalculator({
           // Only caller context earns a pre-selection. With nothing to match
           // on, `match` is null and the field stays empty — falling back to the
           // first item in the list would be a guess wearing the reader's name.
-          if (match) setSpecSlug(match);
+          if (match && !restoredDraft.current) setSpecSlug(match);
         }
       }
     })();

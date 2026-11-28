@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Lock, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
+import { keepPhoneChars } from "@/lib/utils";
 
 /**
  * The whole application, step by step.
@@ -892,6 +893,7 @@ export function ApplyWizard({
                 required
                 inputMode="tel"
                 pattern="[0-9+\-\s]{7,15}"
+                onInput={keepPhoneChars}
                 placeholder="+91 9XXXXXXXXX"
                 autoComplete="tel"
                 className={inputCls}

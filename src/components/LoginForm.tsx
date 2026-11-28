@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MailWarning, Eye, EyeClosed } from "lucide-react";
+import { takeReturnTo } from "@/lib/returnTo";
 
 type Status = "idle" | "signing-in" | "error";
 type ResendStatus = "idle" | "sending" | "sent" | "failed" | "throttled";
@@ -141,7 +142,10 @@ export function LoginForm({
 
       // A full navigation rather than a router push: every server component on
       // the next page has to render with the new cookie.
-      window.location.href = next || "/account";
+      // Back to where they decided to sign up, when that was kept for them
+      // across the verification email (see `returnTo.ts`).
+      const kept = takeReturnTo();
+      window.location.href = next || kept || "/account";
     } catch (err) {
       setStatus("error");
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong");
@@ -309,7 +313,7 @@ export function LoginForm({
 
       <p className="mt-6 text-center text-xs text-white/50">
         No account yet?{" "}
-        <Link href="/signup" className="text-accent-soft underline-offset-4 hover:underline">
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-accent-soft underline-offset-4 hover:underline">
           Create one
         </Link>{" "}
         — or just hit Apply Now on a programme and we&rsquo;ll set one up as you go.

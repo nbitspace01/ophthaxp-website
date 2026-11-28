@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Mail, Eye, EyeClosed } from "lucide-react";
+import { rememberReturnTo } from "@/lib/returnTo";
 
 type Status = "idle" | "submitting" | "sent" | "error";
 
@@ -24,7 +25,8 @@ function passwordProblem(password: string): string | null {
  * because, unlike the apply form, there is no half-finished task to hurry
  * them back to.
  */
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string } = {}) {
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -66,6 +68,9 @@ export function SignupForm() {
       const body = await res.json().catch(() => ({}));
 
       if (!res.ok) throw new Error(body?.error ?? "Could not create your account");
+      // The verify link opens a new tab without `next`; keep the page for the
+      // login that follows it.
+      rememberReturnTo(next);
       setStatus("sent");
     } catch (err) {
       setStatus("error");
@@ -85,7 +90,7 @@ export function SignupForm() {
           verify your address. Click it, then log in.
         </p>
         <Link
-          href="/login"
+          href={loginHref}
           className="mt-6 inline-flex rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
         >
           Go to log in
@@ -213,7 +218,7 @@ export function SignupForm() {
 
       <p className="mt-6 text-center text-xs text-white/50">
         Already have an account?{" "}
-        <Link href="/login" className="text-accent-soft underline-offset-4 hover:underline">
+        <Link href={loginHref} className="text-accent-soft underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>
