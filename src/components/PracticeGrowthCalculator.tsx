@@ -1690,7 +1690,10 @@ export function PracticeGrowthCalculator({
             />
           </div>
 
-          <div>
+          {/* Room under the last slider: on large screens the button below sits
+              on `mt-auto`, which is 0 once the column is full (e.g. when the
+              "free location left" line shows), so this keeps a gap every time. */}
+          <div className="lg:pb-3">
             <Field
               htmlFor="growth-ip-fee"
               label="Average Procedure Fee"
