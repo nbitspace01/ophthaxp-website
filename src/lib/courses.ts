@@ -463,13 +463,17 @@ function mapRecordToProgram(rec: RawRecord): Program | null {
         "videoUrl",
       ),
     ),
+    // "Thumbnail Image" (filmThumbnail) is the poster box the admin panel shows
+    // and the client edits, so it wins. filmThumbnailUrl is hidden from that
+    // panel; when it won, an old value in it silently overrode every new
+    // upload. It is now only the fallback for a course with no Thumbnail Image.
     filmThumbnailUrl: absoluteUrl(
       pickString(
         rec,
-        "filmThumbnailUrl",
-        "film_thumbnail_url",
         "filmThumbnail",
         "film_thumbnail",
+        "filmThumbnailUrl",
+        "film_thumbnail_url",
         "thumbnailUrl",
         "thumbnail_url",
         "thumbnail",
