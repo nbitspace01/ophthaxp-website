@@ -248,7 +248,9 @@ function ArcCard({
           {heading}
         </h4>
         {body && (
-          <p className="m-0 leading-[1.48] text-[#b3b3b7]" style={{ fontSize: 10.5 }}>{body}</p>
+          // 10.5px is the desktop design; phones and tablets read it at arm's
+          // length, so below lg it steps up to a readable size.
+          <p className="m-0 leading-[1.48] text-[#b3b3b7] max-lg:!text-[12.5px]" style={{ fontSize: 10.5 }}>{body}</p>
         )}
       </div>
     </article>

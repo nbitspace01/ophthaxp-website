@@ -48,7 +48,11 @@ export async function POST(req: Request) {
 
   if (!result.ok || !result.user) {
     return NextResponse.json(
-      { error: result.error, needsVerification: result.needsVerification ?? false },
+      {
+        error: result.error,
+        needsVerification: result.needsVerification ?? false,
+        noAccount: result.noAccount ?? false,
+      },
       { status: result.needsVerification ? 403 : 401 },
     );
   }

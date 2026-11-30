@@ -256,19 +256,19 @@ export function Footer() {
                 aria-label="Footer legal links"
                 className="flex flex-wrap items-center justify-center"
               >
-                <Link href="/privacy" className="transition-colors hover:text-white">
+                <Link href="/privacy" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Privacy Policy
                 </Link>
                 <span aria-hidden className="px-2 text-white/40">|</span>
-                <Link href="/terms" className="transition-colors hover:text-white">
+                <Link href="/terms" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Terms
                 </Link>
                 <span aria-hidden className="px-2 text-white/40">|</span>
-                <Link href="/refunds" className="transition-colors hover:text-white">
+                <Link href="/refunds" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Refunds
                 </Link>
                 <span aria-hidden className="px-2 text-white/40">|</span>
-                <Link href="/contact" className="transition-colors hover:text-white">
+                <Link href="/contact" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Contact
                 </Link>
               </nav>

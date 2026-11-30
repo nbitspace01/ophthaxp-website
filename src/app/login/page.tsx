@@ -7,9 +7,9 @@ import { buildMetadata } from "@/lib/seo";
 import { safeRedirectPath } from "@/lib/utils";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Log In",
+  title: "Log In or Sign Up",
   description:
-    "Log in to Legends of Medicine. No password needed — we email you a one-time link.",
+    "Log in to Legends of Medicine, or create your account with the same form.",
   alternates: { canonical: "/login" },
   robots: { index: false, follow: false },
 });

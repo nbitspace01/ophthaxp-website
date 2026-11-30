@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LEGAL } from "@/lib/legal";
 
 /**
  * Where an abandoned payment lands, when it did not start in the apply flow.
@@ -41,8 +42,8 @@ export default function PaymentCancelled() {
 
       <p className="mt-6 text-sm text-white/40">
         Trouble paying? Write to{" "}
-        <a href="mailto:admissions@legendsofmedicine.com" className="text-white/70 underline">
-          admissions@legendsofmedicine.com
+        <a href={`mailto:${LEGAL.supportEmail}`} className="text-white/70 underline">
+          {LEGAL.supportEmail}
         </a>{" "}
         and we will help.
       </p>

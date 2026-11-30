@@ -203,36 +203,15 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
           outcomes: [],
         }));
 
-  // Programme-wide lists close the roadmap out. They are not modules, so they
-  // take a tick rather than a number and don't disturb the 01/02/03 count.
+  // The roadmap shows only the modules. The "What You'll Be Able To Do"
+  // (whatYouWillLearn) and "How the Programme Is Taught" (curriculumHighlights)
+  // boxes that used to close it out are gone: both fields are hidden from the
+  // client admin panel, so old values in them showed on the site with no way
+  // for the client to edit or remove them.
   const roadmapItems: (CourseModule & {
     badge?: "check";
     outcomesLabel?: string;
-  })[] = [
-    ...modules,
-    ...(p.whatYouWillLearn?.length
-      ? [
-          {
-            title: "What You'll Be Able To Do",
-            description: "The outcomes the whole programme is built to deliver.",
-            outcomes: p.whatYouWillLearn,
-            outcomesLabel: "By the end of the programme, you'll be able to",
-            badge: "check" as const,
-          },
-        ]
-      : []),
-    ...(p.curriculumHighlights?.length
-      ? [
-          {
-            title: "How the Programme Is Taught",
-            description: "The teaching approach running through every module.",
-            outcomes: p.curriculumHighlights,
-            outcomesLabel: "What sets the teaching apart",
-            badge: "check" as const,
-          },
-        ]
-      : []),
-  ];
+  })[] = modules;
 
   // The roadmap draws itself from the phases, or one step per month when there
   // are none; with neither it has nothing to show, so a "coming soon" note
@@ -353,7 +332,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               </p>
               <h1
                 id="program-title"
-                className="font-serif text-[46px] pr-14  font-semibold leading-[1.08] tracking-[-0.025em] text-white mb-[14px]"
+                className="font-serif text-[46px] pr-14  font-semibold leading-[1.08] tracking-[-0.025em] text-white mb-[14px] max-[359px]:pr-0 max-[359px]:text-[38px]"
               >
                 {(p.name || p.headline || "").split("|").map((line, i) => (
                   <span key={i}>{i > 0 && <br />}{line}</span>

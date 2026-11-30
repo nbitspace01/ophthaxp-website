@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LEGAL } from "@/lib/legal";
 
 /**
  * A payment landing somewhere other than the application.
@@ -57,8 +58,8 @@ export default function PaymentSuccess({
 
       <p className="mt-6 text-sm text-white/40">
         Nothing showing within an hour? Write to{" "}
-        <a href="mailto:admissions@legendsofmedicine.com" className="text-white/70 underline">
-          admissions@legendsofmedicine.com
+        <a href={`mailto:${LEGAL.supportEmail}`} className="text-white/70 underline">
+          {LEGAL.supportEmail}
         </a>{" "}
         and quote the reference above.
       </p>

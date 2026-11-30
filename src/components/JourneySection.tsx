@@ -67,11 +67,15 @@ export function JourneySection() {
 
       {/* scroll-pl-5 matches the px-5: without it snap-start pulls each card
           flush against the viewport edge and eats the gutter. */}
-      <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-5">
+      <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-6 xl:grid-cols-5">
         {CARDS.map((card, i) => (
           <li
             key={card.title}
-            className="flex w-[80vw] max-w-[320px] shrink-0 snap-start flex-col border border-white/10 bg-ink-900 transition-colors duration-300 hover:border-accent/70 sm:w-auto sm:max-w-none sm:shrink"
+            // Tablet grids (2 across on sm, 3 across on lg) leave five cards
+            // with a short last row. The grid has twice the columns and each
+            // card spans two, so that row can start half a card in and sit
+            // centred instead of leaving an empty gap on the right.
+            className="flex w-[80vw] max-w-[320px] shrink-0 snap-start flex-col border border-white/10 bg-ink-900 transition-colors duration-300 hover:border-accent/70 sm:col-span-2 sm:w-auto sm:max-w-none sm:shrink sm:[&:last-child:nth-child(odd)]:col-start-2 lg:[&:last-child:nth-child(odd)]:col-start-auto lg:[&:nth-child(4):nth-last-child(2)]:col-start-2 xl:col-span-1 xl:[&:nth-child(4):nth-last-child(2)]:col-start-auto"
           >
             <LegendArt kind={card.art} index={i} className="mx-auto block aspect-square w-full max-w-[320px]" />
 

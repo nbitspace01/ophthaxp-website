@@ -24,7 +24,10 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!user) redirect("/login?next=%2Faccount");
 
   return (
-    <div className="dash-shell relative min-h-screen bg-black">
+    // overflow-x-clip keeps the bloom below from widening the page (it hangs
+    // 14rem past the right edge, which let phones and tablets scroll sideways).
+    // clip, not hidden: hidden would make this a scroll box and break sticky children.
+    <div className="dash-shell relative min-h-screen overflow-x-clip bg-black">
       {/* One warm bloom behind the top of the page. The dashboard is otherwise
           flat black, and without it the header and the first panel read as two
           unrelated rectangles rather than one lit room. */}

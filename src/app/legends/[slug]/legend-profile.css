@@ -981,3 +981,25 @@
   .lom-legend .hero-copy{padding-right:24px}
   .lom-legend .hero-portrait::after{background:linear-gradient(90deg,#020203 0,transparent 4%),linear-gradient(0deg,#020203 0,transparent 19%)}
 }
+
+/* Readability floor on phones and tablets. The desktop design sets several
+   labels at 7–10px, which reads at a laptop's distance but not on a phone held
+   in the hand. Below 1081px (where this page switches to its stacked layout)
+   those labels step up to at least ~10.5–11px. Desktop is unchanged. */
+@media (max-width:1080px){
+  .lom-legend .eyebrow,
+  .lom-legend .section-kicker{font-size:10.5px}
+  .lom-legend .authority-strip p{font-size:11px}
+  .lom-legend .story-link{font-size:12px}
+  .lom-legend .hero-scroll,
+  .lom-legend .editorial-footer,
+  .lom-legend .portrait-reveal-note{font-size:10px}
+  .lom-legend .feature-play,
+  .lom-legend .film-meta p,
+  .lom-legend .film-meta span,
+  .lom-legend .film-rail>p,
+  .lom-legend .film-selector span{font-size:10.5px}
+  .lom-legend .hero-primary-cta,
+  .lom-legend .programme-cta,
+  .lom-legend .new-pill{font-size:11px}
+}

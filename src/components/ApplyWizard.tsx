@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Lock, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
+import { AdmissionCaseChat } from "@/components/AdmissionCaseChat";
 import { keepPhoneChars } from "@/lib/utils";
 
 /**
@@ -1036,30 +1037,16 @@ export function ApplyWizard({
               </div>
             </div>
           ) : null}
-          <div className="mt-6 grid gap-6">
-            {cases.map((c, i) => (
-              <div key={`${c.title}-${i}`} className="rounded-xl bg-ink-800 px-4 py-4 ring-1 ring-white/10">
-                <p className="text-sm font-semibold text-white">{c.title || `Case ${i + 1}`}</p>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/70">{c.prompt}</p>
-                <textarea
-                  rows={6}
-                  maxLength={6000}
-                  // Sits on a card the same colour as the inputs, so it gets its
-                  // own edge and a darker well to read as the place to type.
-                  className="mt-4 w-full rounded-xl border border-white/15 bg-ink-900 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/35 hover:border-white/25 focus:border-accent"
-                  placeholder="Your answer"
-                  value={caseAnswers[i] ?? ""}
-                  onChange={(e) =>
-                    setCaseAnswers((list) => {
-                      const next = [...list];
-                      next[i] = e.target.value;
-                      return next;
-                    })
-                  }
-                />
-              </div>
-            ))}
-          </div>
+          {/* A conversation with the Legend, as in Caseroom: each case is asked
+              in turn and answered in the reply box. Same answers, same order. */}
+          {cases.length ? (
+            <AdmissionCaseChat
+              cases={cases}
+              answers={caseAnswers}
+              onAnswersChange={setCaseAnswers}
+              mentorName={mentorName}
+            />
+          ) : null}
           <div className="mt-6 flex items-center gap-3">
             <SecondaryButton onClick={() => goTo(1)} disabled={busy}>
               ← Back

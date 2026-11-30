@@ -16,10 +16,17 @@ export function LegalPage({
   title,
   intro,
   children,
+  showLastUpdated = false,
 }: {
   title: string;
   intro?: ReactNode;
   children: ReactNode;
+  /**
+   * The "Last updated" line under the title. Off on every page by default, at
+   * the client's request. The date itself stays in LEGAL.lastUpdated
+   * (LEGAL_LAST_UPDATED), so a page can turn it back on with this prop.
+   */
+  showLastUpdated?: boolean;
 }) {
   warnAboutPlaceholders();
 
@@ -34,9 +41,11 @@ export function LegalPage({
           <h1 className="mt-4 font-serif text-4xl leading-tight text-white sm:text-5xl">
             {title}
           </h1>
-          <p className="mt-4 text-sm text-white/40">
-            Last updated: {LEGAL.lastUpdated}
-          </p>
+          {showLastUpdated ? (
+            <p className="mt-4 text-sm text-white/40">
+              Last updated: {LEGAL.lastUpdated}
+            </p>
+          ) : null}
 
           {intro ? (
             <div className="mt-8 border-l-2 border-accent/60 pl-5 text-lg leading-relaxed text-white/70">
@@ -131,6 +140,35 @@ export function EntityBlock() {
       </a>
       <br />
       Phone: {LEGAL.supportPhone} ({LEGAL.supportHours})
+    </address>
+  );
+}
+
+/**
+ * The grievance officer's contact block, shared by /privacy and /contact.
+ *
+ * Until a named officer is configured (LEGAL_GRIEVANCE_NAME), the name falls
+ * back to the designation itself — printing it twice ("Grievance Officer /
+ * Grievance Officer, …") looked broken, so the name line only shows when it
+ * says something the designation line does not.
+ */
+export function GrievanceOfficerBlock() {
+  const { name, designation, email } = LEGAL.grievanceOfficer;
+  const hasOwnName = name.trim().toLowerCase() !== designation.trim().toLowerCase();
+
+  return (
+    <address className="not-italic leading-relaxed text-white/65">
+      {hasOwnName ? (
+        <>
+          <span className="text-white/90">{name}</span>
+          <br />
+        </>
+      ) : null}
+      {designation}, {LEGAL.entityName}
+      <br />
+      <a className="text-accent-soft underline" href={`mailto:${email}`}>
+        {email}
+      </a>
     </address>
   );
 }

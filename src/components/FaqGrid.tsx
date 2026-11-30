@@ -17,9 +17,7 @@ export type FaqItem = {
 
 /** Read from the LEGAL_SUPPORT_* env keys on the server and passed down, so
  *  the popup never carries its own copy of the address or number. */
-export type SupportContact = { email: string; phone: string };
-
-const SUPPORT_HOURS = "Monday–Saturday, 9:00 AM–5:00 PM";
+export type SupportContact = { email: string; phone: string; hours?: string };
 
 const SUPPORT_LINK =
   "flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-ink-800 px-3.5 py-2.5 text-[14px] font-medium text-white transition hover:border-white/25 hover:bg-ink-700";
@@ -46,7 +44,9 @@ function SupportPanel({ contact }: { contact: SupportContact }) {
           Email us
         </a>
       </div>
-      <p className="mt-2 text-[12px] text-white/45">Support hours: {SUPPORT_HOURS}</p>
+      {contact.hours ? (
+        <p className="mt-2 text-[12px] text-white/45">Support hours: {contact.hours}</p>
+      ) : null}
     </div>
   );
 }

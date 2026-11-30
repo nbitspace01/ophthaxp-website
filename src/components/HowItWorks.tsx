@@ -287,12 +287,12 @@ export function HowItWorks({
           cards were most of a screen each, and the step description is revealed
           on hover, which a touch screen has no way to ask for. In the rail the
           card is taller and the description is simply shown. */}
-      <ol className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-16 sm:grid sm:grid-cols-2 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+      <ol className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-16 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
         {STEPS_SHOWN.map((step, i) => {
           return (
             <li
               key={step.n}
-              className="group/card relative isolate aspect-[4/5] w-[80vw] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-[10px] border border-[#4A4A4A] bg-ink-850 transition-[border-color,transform,box-shadow] duration-500 hover:border-accent/30 hover:-translate-y-0.5 hover:shadow-[0_30px_84px_rgba(0,0,0,.34)] sm:aspect-[4/3] sm:w-auto sm:max-w-none sm:shrink"
+              className="group/card relative isolate aspect-[4/5] w-[80vw] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-[10px] border border-[#4A4A4A] bg-ink-850 transition-[border-color,transform,box-shadow] duration-500 hover:border-accent/30 hover:-translate-y-0.5 hover:shadow-[0_30px_84px_rgba(0,0,0,.34)] sm:col-span-2 sm:aspect-[4/3] sm:w-auto sm:max-w-none sm:shrink sm:[&:last-child:nth-child(odd)]:col-start-2 lg:col-span-1 lg:[&:last-child:nth-child(odd)]:col-start-auto"
             >
               {/* Always fills the whole card, whatever the picture's shape (a
                   tall picture keeps its middle, or the step's own position). */}
@@ -325,9 +325,10 @@ export function HowItWorks({
                 <p className="text-[22px] font-bold leading-[1.25] text-white">
                   {step.title}
                 </p>
-                {/* Open on a phone (no hover to open it with), hover-revealed
-                    from sm up, where it was designed to be. */}
-                <p className="mt-2.5 max-h-40 overflow-hidden text-[13px] leading-relaxed text-white/70 opacity-100 transition-[max-height,opacity,margin] duration-500 ease-[cubic-bezier(.2,.75,.2,1)] sm:mt-0 sm:max-h-0 sm:opacity-0 sm:group-hover/card:mt-2.5 sm:group-hover/card:max-h-28 sm:group-hover/card:opacity-100">
+                {/* Hover-revealed only where the device can hover (a mouse,
+                    sm and up). A phone or tablet has no hover to ask with,
+                    so on any touch screen it is simply shown. */}
+                <p className="mt-2.5 max-h-40 overflow-hidden text-[13px] leading-relaxed text-white/70 opacity-100 transition-[max-height,opacity,margin] duration-500 ease-[cubic-bezier(.2,.75,.2,1)] [@media(hover:hover)_and_(min-width:640px)]:mt-0 [@media(hover:hover)_and_(min-width:640px)]:max-h-0 [@media(hover:hover)_and_(min-width:640px)]:opacity-0 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:mt-2.5 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:max-h-28 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:opacity-100">
                   {step.description}
                 </p>
               </div>

@@ -54,7 +54,13 @@ export default async function HomePage() {
         <HomeRoiSection />
         <CertificatesPromo />
         {/* <SmartAssist /> */}
-        <FaqSection support={{ email: LEGAL.supportEmail, phone: LEGAL.supportPhone }} />
+        <FaqSection
+          support={{
+            email: LEGAL.supportEmail,
+            phone: LEGAL.supportPhone,
+            hours: LEGAL.supportHours,
+          }}
+        />
       </main>
       <Footer />
     </>

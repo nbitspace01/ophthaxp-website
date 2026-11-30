@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MailWarning, Eye, EyeClosed } from "lucide-react";
-import { takeReturnTo } from "@/lib/returnTo";
+import { Mail, MailWarning, Eye, EyeClosed } from "lucide-react";
+import { rememberReturnTo, takeReturnTo } from "@/lib/returnTo";
 
-type Status = "idle" | "signing-in" | "error";
+type Mode = "login" | "create";
+type Status = "idle" | "working" | "signed-in" | "sent" | "error";
 type ResendStatus = "idle" | "sending" | "sent" | "failed" | "throttled";
 
 /**
@@ -28,19 +29,42 @@ function validateEmail(value: string): string | null {
   return null;
 }
 
-function validatePassword(value: string): string | null {
-  if (!value) return "Please enter your password.";
+/**
+ * Where a successful log-in goes: back to the page they came from, so someone
+ * reading a programme carries on there — except the homepage, which has
+ * nothing to carry on with, so that one (and no page at all) opens the account.
+ */
+export function afterLogin(next: string | undefined, kept: string): string {
+  const isHome = (path: string) => /^\/(?:[?#].*)?$/.test(path);
+  for (const path of [next, kept]) {
+    if (path && !isHome(path)) return path;
+  }
+  return "/account";
+}
+
+/** The platform's rules for a new password, checked here so the message beats the round trip. */
+function newPasswordProblem(password: string): string | null {
+  if (password.length < 8) return "use at least 8 characters.";
+  if (!/[a-z]/.test(password)) return "include a lowercase letter.";
+  if (!/[A-Z]/.test(password)) return "include an uppercase letter.";
+  if (!/[0-9]/.test(password)) return "include a number.";
+  if (!/[^A-Za-z0-9]/.test(password)) return "include a symbol, such as ! or @.";
   return null;
 }
 
 /**
- * Signing in through the platform's own `/auth/signin`.
+ * Log in and sign up, as one flow.
  *
- * An account is created during the apply form and stays inactive until its
- * verification email is clicked, so "not verified yet" is a common and
- * recoverable answer here. It gets its own message rather than being flattened
- * into "wrong password", which would send people to reset a password that was
- * never the problem.
+ * There is no choosing between "Log in" and "Create account" first: everyone
+ * enters their email and a password and presses Continue. An address with an
+ * account is signed in. An address with none moves straight on to creating
+ * one — the email and password they already typed are kept, and only their
+ * name is asked for. An address that turns out to be registered while creating
+ * goes back to signing in. Fewer pages, and nobody picks the wrong one.
+ *
+ * Accounts stay inactive until the verification email is clicked, so "not
+ * verified yet" gets its own message and a resend button rather than being
+ * flattened into "wrong password".
  */
 export function LoginForm({
   next,
@@ -52,14 +76,18 @@ export function LoginForm({
   /** They have just come back through the reset flow. */
   passwordReset?: boolean;
 }) {
+  const [mode, setMode] = useState<Mode>("login");
   const [status, setStatus] = useState<Status>("idle");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resend, setResend] = useState<ResendStatus>("idle");
   const [cooldown, setCooldown] = useState(0);
+  const firstNameRef = useRef<HTMLInputElement>(null);
 
   // Ticks the countdown down to zero, which re-enables the button.
   useEffect(() => {
@@ -68,16 +96,32 @@ export function LoginForm({
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  // Moving on to "create" puts the cursor where the next thing to type is.
+  useEffect(() => {
+    if (mode === "create") firstNameRef.current?.focus();
+  }, [mode]);
+
+  const fail = (message: string, verification = false) => {
+    setStatus("error");
+    setErrorMsg(message);
+    setNeedsVerification(verification);
+  };
+
+  /** Back to the first step, e.g. to fix a mistyped email. */
+  const changeEmail = () => {
+    setMode("login");
+    setStatus("idle");
+    setErrorMsg(null);
+    setNeedsVerification(false);
+  };
+
   /**
    * Send a fresh verification link.
    *
-   * The reply says nothing about the address — it cannot, or the login page
-   * would become a way to find out who has an account — so "sent" here means
-   * the request was accepted, not that an email definitely went out.
-   *
-   * A 429 is not an error to apologise for: it means the server's own limit
-   * caught up, and its `retry-after` is a better countdown than ours because it
-   * knows how many sends this address has already had.
+   * The reply says nothing about the address — "sent" here means the request
+   * was accepted, not that an email definitely went out. A 429 means the
+   * server's own limit caught up, and its `retry-after` is a better countdown
+   * than ours.
    */
   const handleResend = async () => {
     if (cooldown > 0 || resend === "sending") return;
@@ -96,12 +140,10 @@ export function LoginForm({
         setResend("throttled");
         return;
       }
-
       if (!res.ok) {
         setResend("failed");
         return;
       }
-
       setResend("sent");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch {
@@ -109,57 +151,157 @@ export function LoginForm({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const logIn = async () => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    const body = await res.json().catch(() => ({}));
 
-    // One message, in the same box the server's answers use: the first thing
-    // that needs fixing.
-    const issue = validateEmail(email) ?? validatePassword(password);
-    if (issue) {
-      setStatus("error");
-      setErrorMsg(issue);
+    if (res.ok) {
+      // A full navigation rather than a router push: every server component on
+      // the next page has to render with the new cookie. Back to where they
+      // decided to sign up, when that was kept across the verification email.
+      const kept = takeReturnTo();
+      // The next page can take a few seconds to open; say that it worked, so
+      // the form never looks stuck on "Checking…" meanwhile.
+      setStatus("signed-in");
+      window.location.href = afterLogin(next, kept);
+      return;
+    }
+
+    // No account with this email: carry straight on to creating one, keeping
+    // what they typed. Only their name is still needed.
+    if (body?.noAccount) {
+      setMode("create");
+      setStatus("idle");
+      setErrorMsg(null);
       setNeedsVerification(false);
       return;
     }
 
-    setStatus("signing-in");
+    fail(body?.error ?? "Could not sign you in", Boolean(body?.needsVerification));
+  };
+
+  const createAccount = async () => {
+    if (!firstName.trim() || !lastName.trim()) return fail("Please enter your first and last name.");
+    const problem = newPasswordProblem(password);
+    if (problem) return fail(`Password: ${problem}`);
+
+    const res = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        password,
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+
+    if (res.ok) {
+      // The verify link opens a new tab without `next`; keep the page for the
+      // log-in that follows it.
+      rememberReturnTo(next);
+      setStatus("sent");
+      return;
+    }
+
+    // Registered after all (e.g. created in another tab): back to signing in.
+    if (body?.alreadyRegistered) {
+      setMode("login");
+      return fail("This email already has an account. Enter your password to log in.");
+    }
+
+    fail(body?.error ?? "Could not create your account");
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const emailIssue = validateEmail(email);
+    if (emailIssue) return fail(emailIssue);
+    if (!password) return fail("Please enter your password.");
+
+    setStatus("working");
     setErrorMsg(null);
     setNeedsVerification(false);
     setResend("idle");
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      const body = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setNeedsVerification(Boolean(body?.needsVerification));
-        throw new Error(body?.error ?? "Could not sign you in");
-      }
-
-      // A full navigation rather than a router push: every server component on
-      // the next page has to render with the new cookie.
-      // Back to where they decided to sign up, when that was kept for them
-      // across the verification email (see `returnTo.ts`).
-      const kept = takeReturnTo();
-      window.location.href = next || kept || "/account";
+      if (mode === "login") await logIn();
+      else await createAccount();
     } catch (err) {
-      setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Something went wrong");
+      fail(err instanceof Error ? err.message : "Something went wrong");
     }
   };
+
+  if (status === "signed-in") {
+    return (
+      <div className="success-pop text-center" role="status" aria-live="polite">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
+          <span
+            aria-hidden
+            className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400"
+          />
+        </div>
+        <h2 className="mt-5 text-[22px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white">
+          You&rsquo;re logged in
+        </h2>
+        <p className="mt-3 text-sm text-white/70">Opening your account…</p>
+      </div>
+    );
+  }
+
+  if (status === "sent") {
+    return (
+      <div className="success-pop text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
+          <Mail className="h-6 w-6 text-emerald-400" aria-hidden />
+        </div>
+        <h2 className="mt-5 text-[22px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white">
+          Check your inbox
+        </h2>
+        <p className="mt-3 text-sm text-white/80">
+          We&rsquo;ve emailed <span className="text-white">{email.trim()}</span> a link to
+          verify your address. Click it, then log in here.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setStatus("idle");
+          }}
+          className="mt-6 inline-flex rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+        >
+          Back to log in
+        </button>
+      </div>
+    );
+  }
+
+  const creating = mode === "create";
+  const working = status === "working";
 
   return (
     <>
       <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-soft">
         Account
       </p>
-      <h1 className="mt-2 font-display text-[clamp(1.875rem,4vw,2.5rem)] uppercase leading-[1.02] tracking-[-0.01em] text-white">Log in</h1>
+      <h1 className="mt-2 font-display text-[clamp(1.875rem,4vw,2.5rem)] uppercase leading-[1.02] tracking-[-0.01em] text-white">
+        {creating ? "Create your account" : "Log in or sign up"}
+      </h1>
       <p className="mt-3 text-sm text-white/70">
-        Use the email and password you set when you applied.
+        {creating ? (
+          <>
+            There&rsquo;s no account for <span className="text-white">{email.trim()}</span> yet.
+            Add your name and we&rsquo;ll create one.
+          </>
+        ) : (
+          "Enter your email and password. New here? We'll set up your account in the next step."
+        )}
       </p>
 
       {linkError ? (
@@ -177,39 +319,65 @@ export function LoginForm({
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-white/70">
-            Email Address<span className="ml-1 text-accent">*</span>
-          </span>
+        {creating ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First Name" required>
+              <input
+                ref={firstNameRef}
+                name="firstName"
+                type="text"
+                required
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Last Name" required>
+              <input
+                name="lastName"
+                type="text"
+                required
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+          </div>
+        ) : null}
+
+        <Field label="Email Address" required>
           <input
             name="email"
             type="email"
             required
             autoComplete="email"
-            autoFocus
+            autoFocus={!creating}
+            readOnly={creating}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="doctor@example.com"
-            className={inputCls}
+            className={`${inputCls} ${creating ? "text-white/60" : ""}`}
           />
-        </label>
+        </Field>
 
-        {/* Not wrapped in a <label> like the field above it: a link inside a
-            label is a click the label also wants, and the two fight. The label
-            points at the input by id instead. */}
+        {/* Not wrapped in a <label>: a link inside a label is a click the label
+            also wants, and the two fight. The label points at the input by id. */}
         <div>
-          {/* On the label's own row, where somebody who has just failed to
-              remember the password is already looking. */}
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
             <label htmlFor="login-password" className="text-xs font-semibold text-white/70">
-              Password<span className="ml-1 text-accent">*</span>
+              {creating ? "Choose a Password" : "Password"}
+              <span className="ml-1 text-accent">*</span>
             </label>
-            <Link
-              href="/forgot-password"
-              className="text-xs text-accent-soft underline-offset-4 transition hover:text-white hover:underline"
-            >
-              Forgot password?
-            </Link>
+            {creating ? null : (
+              <Link
+                href="/forgot-password"
+                className="relative text-xs text-accent-soft underline-offset-4 transition after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] hover:text-white hover:underline"
+              >
+                Forgot password?
+              </Link>
+            )}
           </div>
           <div className="relative">
             <input
@@ -217,7 +385,7 @@ export function LoginForm({
               name="password"
               type={showPassword ? "text" : "password"}
               required
-              autoComplete="current-password"
+              autoComplete={creating ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={inputCls}
@@ -225,12 +393,18 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 after:absolute after:-inset-3 after:content-['']"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 after:absolute after:-inset-3 after:content-[''] hover:text-white/80"
               tabIndex={-1}
             >
               {showPassword ? <Eye size={16} /> : <EyeClosed size={16} />}
             </button>
           </div>
+          {creating ? (
+            <span className="mt-1 block text-[11px] text-white/40">
+              At least 8 characters, with an uppercase letter, a number and a symbol.
+            </span>
+          ) : null}
         </div>
 
         {status === "error" && errorMsg ? (
@@ -243,38 +417,23 @@ export function LoginForm({
             }`}
           >
             <p className="flex items-start gap-2">
-              {needsVerification ? (
-                <MailWarning className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              ) : null}
+              {needsVerification ? <MailWarning className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : null}
               <span>{errorMsg}</span>
             </p>
 
-            {/* The link in the original mail expires in twelve minutes, so by
-                the time somebody reaches this message theirs has almost always
-                died. Offering a new one here is the only way out. */}
+            {/* The original mail's link expires quickly, so by the time somebody
+                reaches this message theirs has usually died. A new one is the way out. */}
             {needsVerification ? (
               <div className="mt-2 space-y-1 pl-6">
                 {resend === "sent" ? (
-                  <p className="text-[13px] text-amber-100/90">
-                    Link sent. Check your inbox.
-                  </p>
+                  <p className="text-[13px] text-amber-100/90">Link sent. Check your inbox.</p>
                 ) : null}
-
                 {resend === "throttled" ? (
-                  <p className="text-[13px] text-amber-100/90">
-                    Too many requests. Use the latest link.
-                  </p>
+                  <p className="text-[13px] text-amber-100/90">Too many requests. Use the latest link.</p>
                 ) : null}
-
                 {resend === "failed" ? (
-                  <p className="text-[13px] text-amber-100/80">
-                    Could not send. Try again.
-                  </p>
+                  <p className="text-[13px] text-amber-100/80">Could not send. Try again.</p>
                 ) : null}
-
-                {/* Stays on screen after a send. The first mail is the one that
-                    usually goes missing, so hiding this would strand exactly the
-                    person it exists for — the countdown paces them instead. */}
                 <button
                   type="button"
                   onClick={handleResend}
@@ -294,33 +453,79 @@ export function LoginForm({
 
         <button
           type="submit"
-          disabled={status === "signing-in"}
+          disabled={working}
           className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {status === "signing-in" ? (
+          {working ? (
             <>
               <span
                 aria-hidden
                 className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
               />
-              Signing in…
+              {creating ? "Creating…" : "Checking…"}
             </>
+          ) : creating ? (
+            "Create account"
           ) : (
-            "Log in"
+            "Continue"
           )}
         </button>
+
+        {creating ? (
+          <p className="text-center text-xs leading-relaxed text-white/40">
+            Creating an account accepts our{" "}
+            <a href="/terms" target="_blank" className="underline underline-offset-2 hover:text-white/70">
+              Terms
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-white/70">
+              Privacy Policy
+            </a>
+            .
+          </p>
+        ) : null}
       </form>
 
-      <p className="mt-6 text-center text-xs text-white/50">
-        No account yet?{" "}
-        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-accent-soft underline-offset-4 hover:underline">
-          Create one
-        </Link>{" "}
-        — or just hit Apply Now on a programme and we&rsquo;ll set one up as you go.
-      </p>
+      {creating ? (
+        <p className="mt-6 text-center text-xs text-white/50">
+          Not your email?{" "}
+          <button
+            type="button"
+            onClick={changeEmail}
+            className="relative text-accent-soft underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] hover:underline"
+          >
+            Use a different one
+          </button>
+        </p>
+      ) : (
+        <p className="mt-6 text-center text-xs text-white/50">
+          Applying to a programme? Just hit Apply Now on it and we&rsquo;ll set up your account as
+          you go.
+        </p>
+      )}
     </>
   );
 }
 
 const inputCls =
   "w-full rounded-xl border border-transparent bg-ink-800 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/35 hover:bg-ink-700 focus:border-accent focus:bg-ink-800";
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-semibold text-white/70">
+        {label}
+        {required ? <span className="ml-1 text-accent">*</span> : null}
+      </span>
+      {children}
+    </label>
+  );
+}

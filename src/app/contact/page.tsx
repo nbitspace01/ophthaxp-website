@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalPage, Section, P, EntityBlock } from "@/components/LegalPage";
+import {
+  LegalPage,
+  Section,
+  P,
+  EntityBlock,
+  GrievanceOfficerBlock,
+} from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 import { buildMetadata } from "@/lib/seo";
 
@@ -15,6 +21,7 @@ export default function ContactPage() {
   return (
     <LegalPage
       title="Contact Us"
+      showLastUpdated={false}
       intro={
         <>
           A real person reads every message. Admissions questions are usually answered
@@ -71,18 +78,7 @@ export default function ContactPage() {
           If a complaint has not been resolved to your satisfaction, escalate it to our
           grievance officer:
         </P>
-        <address className="not-italic leading-relaxed text-white/65">
-          <span className="text-white/90">{LEGAL.grievanceOfficer.name}</span>
-          <br />
-          {LEGAL.grievanceOfficer.designation}, {LEGAL.entityName}
-          <br />
-          <a
-            className="text-accent-soft underline"
-            href={`mailto:${LEGAL.grievanceOfficer.email}`}
-          >
-            {LEGAL.grievanceOfficer.email}
-          </a>
-        </address>
+        <GrievanceOfficerBlock />
         <P>
           Complaints are acknowledged within 48 hours and resolved within{" "}
           {LEGAL.grievanceOfficer.responseWindow} of receipt.

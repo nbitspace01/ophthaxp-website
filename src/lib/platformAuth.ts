@@ -160,6 +160,11 @@ export interface SignInResult {
   orgRole?: string;
   /** They exist but have not clicked the verification link yet. */
   needsVerification?: boolean;
+  /**
+   * No account has this email. The single log-in/sign-up form uses it to move
+   * straight on to creating the account, instead of sending them elsewhere.
+   */
+  noAccount?: boolean;
   error?: string;
 }
 
@@ -195,6 +200,7 @@ export async function signIn(input: {
     if (/not found/i.test(message)) {
       return {
         ok: false,
+        noAccount: true,
         error: "No account found with this email. Check the spelling, or create an account.",
       };
     }
