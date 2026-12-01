@@ -213,12 +213,20 @@ export async function signIn(input: {
     return { ok: false, error: "We couldn't log you in. Please check your email and password." };
   }
 
+  return toSignInResult(body, input.email);
+}
+
+/**
+ * The platform's sign-in answer as a SignInResult. Email sign-in and Google
+ * sign-in get the same answer from the platform, so both read it here.
+ */
+function toSignInResult(body: PlatformEnvelope, fallbackEmail: string): SignInResult {
   const data = body?.data ?? {};
   const user = {
     id: String(data.id ?? ""),
     first_name: String(data.first_name ?? ""),
     last_name: String(data.last_name ?? ""),
-    email: String(data.email ?? input.email),
+    email: String(data.email ?? fallbackEmail),
   };
 
   if (!user.id) return { ok: false, error: "The platform returned no user" };
@@ -243,6 +251,62 @@ export async function signIn(input: {
     orgId: orgId ? String(orgId) : undefined,
     orgRole: orgRole ? String(orgRole) : undefined,
   };
+}
+
+/* ── Continue with Google ──────────────────────────────────────────────────
+ *
+ * The platform holds the Google OAuth client (the organization's Google
+ * Calendar connection, Super Admin > Integrations) and does the exchange; the
+ * website only sends the browser there and back. Called with the website's API
+ * key, which is what tells the platform which organization's client to use.
+ */
+
+const API_KEY = process.env.NOCODE_API_KEY || "";
+
+export function isGoogleSignInConfigured(): boolean {
+  return Boolean(BASE && API_KEY);
+}
+
+async function googleApi(
+  path: string,
+  payload: Record<string, unknown>,
+): Promise<{ ok: boolean; status: number; body: PlatformEnvelope }> {
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}/api/lom-auth/google/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": API_KEY },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => ({}))) as PlatformEnvelope;
+    if (!res.ok) console.error(`[auth] google ${path} failed status=${res.status}`, body.message);
+    return { ok: res.ok && body.success !== false, status: res.status, body };
+  } catch (err) {
+    const reason = (err as Error)?.name === "AbortError" ? "timed out" : String(err);
+    console.error(`[auth] google ${path} could not reach the platform — ${reason}`);
+    return { ok: false, status: 0, body: {} };
+  } finally {
+    clearTimeout(deadline);
+  }
+}
+
+/** Google's sign-in page for this state, or null when the platform cannot build it. */
+export async function googleSignInUrl(input: { redirectUri: string; state: string }): Promise<string | null> {
+  const { ok, body } = await googleApi("authorize", input);
+  const url = body?.data?.url;
+  return ok && typeof url === "string" && url.startsWith("https://") ? url : null;
+}
+
+/** Sign in, or up, with the code Google sent back. Same result as `signIn`. */
+export async function signInWithGoogle(input: { code: string; redirectUri: string }): Promise<SignInResult> {
+  const { ok, body } = await googleApi("signin", input);
+  if (!ok) {
+    return { ok: false, error: body?.message || "Google sign-in did not complete. Please try again." };
+  }
+  return toSignInResult(body, "");
 }
 
 /**

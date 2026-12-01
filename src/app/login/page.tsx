@@ -5,6 +5,7 @@ import { FlowHeader } from "@/components/FlowHeader";
 import { getSessionUser } from "@/lib/session";
 import { buildMetadata } from "@/lib/seo";
 import { safeRedirectPath } from "@/lib/utils";
+import { isGoogleSignInEnabled } from "@/lib/googleSignIn";
 
 export const metadata: Metadata = buildMetadata({
   title: "Log In or Sign Up",
@@ -41,6 +42,12 @@ export default function LoginPage({
             next={next || undefined}
             linkError={searchParams?.error === "link"}
             passwordReset={searchParams?.reset === "1"}
+            googleEnabled={isGoogleSignInEnabled()}
+            googleError={
+              searchParams?.error === "google" || searchParams?.error === "google_cancelled"
+                ? searchParams.error
+                : undefined
+            }
           />
         </div>
       </main>

@@ -5,6 +5,7 @@ import { FlowHeader } from "@/components/FlowHeader";
 import { getSessionUser } from "@/lib/session";
 import { buildMetadata } from "@/lib/seo";
 import { safeRedirectPath } from "@/lib/utils";
+import { isGoogleSignInEnabled } from "@/lib/googleSignIn";
 
 export const metadata: Metadata = buildMetadata({
   title: "Create Account",
@@ -37,7 +38,7 @@ export default function SignupPage({
       <FlowHeader showAccount={false} />
       <main className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-20">
         <div className="rounded-[22px] bg-ink-900/70 p-6 ring-1 ring-white/[0.08] sm:p-8">
-          <LoginForm next={next || undefined} />
+          <LoginForm next={next || undefined} googleEnabled={isGoogleSignInEnabled()} />
         </div>
       </main>
     </>

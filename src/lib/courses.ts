@@ -6,6 +6,7 @@ import type {
   Faculty,
   Program,
 } from "@/types";
+import { cache } from "react";
 import { DOCTORS, PROGRAMS } from "@/lib/data";
 import { byFeaturedStamp, featuredStamp } from "@/lib/utils";
 
@@ -687,7 +688,21 @@ function mapRecordToDoctor(rec: RawRecord): Doctor | null {
   };
 }
 
-async function fetchJson(url: string): Promise<{ ok: boolean; json: any }> {
+/**
+ * One backend GET per URL per page render.
+ *
+ * A page asks for the same lists from several places — generateMetadata and
+ * the page itself both load the course, and the faculty, related-Legend and
+ * featured-programme lookups each load every Legend — and with `no-store`
+ * every one of those was its own round trip: six backend calls for one
+ * programme page, one after another. React's `cache` shares the answer within
+ * a single render only, so each visit still reads fresh data (an admin edit
+ * shows on the next load, exactly as before); only the repeats are gone.
+ * Outside a render (route handlers) it simply calls through.
+ */
+const fetchJson = cache(fetchJsonUncached);
+
+async function fetchJsonUncached(url: string): Promise<{ ok: boolean; json: any }> {
   try {
     console.log("[courses] GET", url);
     const headers: Record<string, string> = {};
@@ -845,15 +860,16 @@ function doctorToFaculty(d: Doctor): Faculty {
  * course record itself didn't carry them — convenient when authors keep all
  * doctor metadata in the doctors module.
  */
-async function attachFaculty(program: Program): Promise<Program> {
+async function attachFaculty(program: Program, loadedDoctors?: Doctor[]): Promise<Program> {
   const refSlug =
     program.doctorSlug ||
     program.relatedDoctorSlugs?.[0] ||
     undefined;
   if (!refSlug) return program;
 
-  // Unfiltered on purpose — see fetchAllDoctorsFromBackend.
-  const doctors = await fetchAllDoctorsFromBackend();
+  // Unfiltered on purpose — see fetchAllDoctorsFromBackend. A caller that has
+  // already loaded the list (in parallel with the courses) passes it in.
+  const doctors = loadedDoctors ?? (await fetchAllDoctorsFromBackend());
   // `doctorSlug` may be the doctor's slug OR its numeric row id (the nocode
   // backend stores reference fields as INTEGER FKs), so match against both.
   const refStr = String(refSlug);
@@ -1141,10 +1157,12 @@ function plainCourseName(name: string): string {
 export async function findCourseByIdOrSlug(ref: string | undefined | null): Promise<Program | null> {
   const key = String(ref ?? "").trim();
   if (!key) return null;
-  const all = await fetchCoursesFromBackend();
+  // Both lists at once rather than one after the other: booking, payments and
+  // leads all wait on this lookup, and the faculty step needs the Legends.
+  const [all, doctors] = await Promise.all([fetchCoursesFromBackend(), fetchAllDoctorsFromBackend()]);
   const bySlug = toUrlSlug(key);
   const found = all.find((p) => String(p.id) === key || p.slug === bySlug);
-  return found ? await attachFaculty(found) : null;
+  return found ? await attachFaculty(found, doctors) : null;
 }
 
 /** The Legend requires Caseroom and the cases are written for each applicant (not typed on the course). */
