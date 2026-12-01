@@ -77,9 +77,9 @@ export function JourneySection({
         </span>
       ))
     ) : (
-      /* nowrap only once the card is a grid cell wide enough to hold the
-         line — in the phone rail it would push the card out of its own box. */
-      <span className="sm:whitespace-nowrap">{card.title}</span>
+      /* Wraps inside the card: the title is edited in the admin, so it can be
+         any length, and a one-line title ran outside the card. */
+      <span className="[overflow-wrap:anywhere]">{card.title}</span>
     )}
   </h3>
 

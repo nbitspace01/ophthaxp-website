@@ -79,7 +79,7 @@ export function FaqSection({
                 aria-selected={selected}
                 onClick={() => setTab(t)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[13px] transition sm:px-6 sm:py-3 sm:text-[15px]",
+                  "shrink-0 whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[13px] transition sm:max-w-full sm:whitespace-normal sm:px-6 sm:py-3 sm:text-center sm:text-[15px]",
                   selected
                     ? "bg-accent font-medium text-white"
                     : "bg-ink-800 text-white/60 hover:bg-ink-700 hover:text-white",
@@ -101,7 +101,7 @@ export function FaqSection({
                 aria-selected={selected}
                 onClick={() => setTab(t)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[13px] transition sm:px-6 sm:py-3 sm:text-[15px]",
+                  "shrink-0 whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[13px] transition sm:max-w-full sm:whitespace-normal sm:px-6 sm:py-3 sm:text-center sm:text-[15px]",
                   selected
                     ? "bg-accent font-medium text-white"
                     : "bg-ink-800 text-white/60 hover:bg-ink-700 hover:text-white",
