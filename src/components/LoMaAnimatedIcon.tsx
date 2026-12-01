@@ -30,7 +30,9 @@ export function LoMaAnimatedIcon() {
           alt=""
           width={170}
           height={170}
-          unoptimized
+          // Shown at 32px, so a 64px copy (sharp on 2x screens) is plenty. These
+          // four sat in the header of every page at 400–670 KB each unoptimised.
+          sizes="64px"
           aria-hidden
           className={`${cls} absolute inset-0 h-full w-full object-contain`}
         />

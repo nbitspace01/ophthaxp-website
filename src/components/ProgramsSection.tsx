@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -51,9 +52,12 @@ const FILTERS: {
 export function ProgramsSection({
   doctors,
   programs,
+  content = DEFAULT_HOMEPAGE.programmes,
 }: {
   doctors?: Doctor[];
   programs?: Program[];
+  /** Heading, intro and button labels, from the admin's Homepage tab. */
+  content?: HomepageContent["programmes"];
 }) {
   // When the parent passes `doctors` (even an empty array), use it as the source of truth.
   // Only fall back to static data when the prop is omitted entirely (e.g. preview mode).
@@ -216,10 +220,10 @@ export function ProgramsSection({
         id="programs-title"
         className="text-center text-[clamp(1.75rem,3.1vw,2.6rem)] font-extrabold leading-tight tracking-[-0.015em] text-white"
       >
-        Legacy Transfer Programmes
+        {content.heading}
       </h2>
       <p className="mx-auto mt-4 text-center text-[15px] leading-relaxed text-white/45 sm:text-[17px] lg:ml-[133px] lg:mr-[180px]">
-        Each programme is a methodical, months-long hybrid journey with the Legend, built around the high-stakes realities of the specialty and your practice. The programme’s architecture starts and ends in your practice: every engagement with the Legend returns to practice; every return deepens the next, transforming how you think, decide, perform, and grow.
+        {content.intro}
       </p>
 
       {/* Specialty tabs. Seven chips wrap to four rows on a phone, so there they
@@ -393,13 +397,13 @@ export function ProgramsSection({
           href="/programmes"
           className="rounded-[10px] bg-accent px-7 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
-          Explore Programmes
+          {content.programmesCtaLabel}
         </Link>
         <Link
           href="/legends"
           className="rounded-[10px] bg-ink-700 px-7 py-3.5 text-[15px] font-medium text-white/85 transition hover:bg-ink-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
-          Explore Legends
+          {content.legendsCtaLabel}
         </Link>
       </div>
     </section>

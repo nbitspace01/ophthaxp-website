@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { SmartFitFill } from "@/components/SmartFitImage";
+import { COMING_SOON, DEFAULT_HOMEPAGE } from "@/lib/homepageContent";
 
 /**
  * The four-step path from browsing to enrolment. Each card is a portrait photo
@@ -12,6 +13,17 @@ import { SmartFitFill } from "@/components/SmartFitImage";
  * the badge are positioned as percentages of that box and hold their
  * proportions when the grid reflows to one or two columns.
  */
+/**
+ * The three standard steps: the wording is the homepage fallback
+ * (homepageContent.ts, editable in the admin's Homepage tab), the pictures are
+ * fixed per position.
+ */
+const STEP_PICTURES: { src: string; position: string }[] = [
+  { src: "/your-path/apply.png", position: "50% 45%" },
+  { src: "/your-path/dialogue.png", position: "50% 42%" },
+  { src: "/your-path/journey-roundtable.png", position: "50% 48%" },
+];
+
 const STEPS: {
   n: number;
   label: string;
@@ -19,35 +31,11 @@ const STEPS: {
   description: string;
   src: string;
   position?: string;
-}[] = [
-  {
-    n: 1,
-    label: "Apply",
-    title: "The Pursuit Starts Here.",
-    description:
-      "Share your clinical background and what draws you to the programme. Schedule your Dialogue with the Legend.",
-    src: "/your-path/apply.png",
-    position: "50% 45%",
-  },
-  {
-    n: 2,
-    label: "Dialogue",
-    title: "Where the Fit Becomes Clear.",
-    description:
-      "Discuss your goals directly with the Legend, understand the programme’s expectations and see whether it is right for you.",
-    src: "/your-path/dialogue.png",
-    position: "50% 42%",
-  },
-  {
-    n: 3,
-    label: "Journey",
-    title: "The Making Begins.",
-    description:
-      "From here, the programme’s structured journey unfolds, guided throughout by the Legend.",
-    src: "/your-path/journey-roundtable.png",
-    position: "50% 48%",
-  },
-];
+}[] = DEFAULT_HOMEPAGE.path.steps.map((step, i) => ({
+  n: i + 1,
+  ...step,
+  ...STEP_PICTURES[i % STEP_PICTURES.length],
+}));
 
 /**
  * One wavelength is 20 user units and the path spans -5..65, so a sibling copy
@@ -123,7 +111,7 @@ function VisualizeOrb() {
         className="how-orb-halo absolute inset-0 rounded-full bg-spark/50 blur-[7px]"
       />
       <Image
-        src="/visualize-orb.gif"
+        src="/visualize-orb-48.webp"
         alt=""
         width={150}
         height={150}
@@ -246,9 +234,19 @@ export type PathStep = { label?: string; title?: string; description?: string; i
 
 export function HowItWorks({
   heading,
+  eyebrow,
   align,
   steps: custom,
-}: { heading?: string; align?: "left" | "center"; steps?: PathStep[] } = {}) {
+  emptyText,
+}: {
+  heading?: string;
+  eyebrow?: string;
+  align?: "left" | "center";
+  steps?: PathStep[];
+  /** Shown instead of the cards when `steps` is given but empty (homepage). */
+  emptyText?: string;
+} = {}) {
+  const showEmpty = Boolean(emptyText) && Array.isArray(custom) && custom.length === 0;
   const isLeft = align === "left";
   // Course page: the course's own steps when it has any. A blank part (or a
   // step beyond the standard three) falls back to the standard step at that
@@ -274,19 +272,24 @@ export function HowItWorks({
       className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14 lg:px-14"
     >
       <p className={`mb-2 text-[0.72rem] font-bold uppercase tracking-[0.22em] text-accent ${isLeft ? "" : "text-center"}`}>
-        The Way In
+        {eyebrow ?? DEFAULT_HOMEPAGE.path.eyebrow}
       </p>
       <h2
         id="how-title"
         className={`${isLeft ? "" : "mx-auto max-w-2xl text-center"} text-[clamp(1.75rem,3.1vw,2.6rem)] font-extrabold leading-[1.3] tracking-[-0.015em] text-white`}
       >
-        {heading ?? "Your Path into LoM"}
+        {heading ?? DEFAULT_HOMEPAGE.path.heading}
       </h2>
 
       {/* A swipe rail on a phone, the Figma grid from sm up — three stacked 4:3
           cards were most of a screen each, and the step description is revealed
           on hover, which a touch screen has no way to ask for. In the rail the
           card is taller and the description is simply shown. */}
+      {showEmpty ? (
+        <p className="mx-auto mt-8 max-w-md rounded-2xl bg-white/[0.04] px-5 py-6 text-center text-[15px] text-white/60 ring-1 ring-white/[0.06] sm:mt-12">
+          {emptyText ?? COMING_SOON}
+        </p>
+      ) : (
       <ol className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-16 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
         {STEPS_SHOWN.map((step, i) => {
           return (
@@ -336,6 +339,7 @@ export function HowItWorks({
           );
         })}
       </ol>
+      )}
 
       <p className="mt-4 text-center text-[12px] uppercase tracking-[0.18em] text-white/35 sm:hidden">
         Swipe through the steps

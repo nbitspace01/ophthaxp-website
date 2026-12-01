@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -409,7 +410,7 @@ export function DoctorDetailClient({
       )}
       {cardWhole && <ImageBackdrop src={cardImage} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={cardImgRef} className={cardWhole ? "is-whole" : "is-fill"} src={cardImage} alt={doctor.name} />
+      <img ref={cardImgRef} className={cardWhole ? "is-whole" : "is-fill"} src={optimizedImageUrl(cardImage, 1080)} alt={doctor.name} />
       <span className="programme-shade" />
       <span className="programme-card-copy">
         <h3>
@@ -507,7 +508,7 @@ export function DoctorDetailClient({
                  reference animates this element's mask and transform. */
               <img
                 className="portrait-illustration"
-                src={portrait}
+                src={optimizedImageUrl(portrait, 1200)}
                 alt={doctor.name}
                 fetchPriority="high"
               />
@@ -570,7 +571,7 @@ export function DoctorDetailClient({
                     <img
                       ref={posterImgRef}
                       className={`film-poster ${posterWhole ? "is-whole" : "is-fill"}`}
-                      src={stage.image}
+                      src={optimizedImageUrl(stage.image, 1920)}
                       alt={`${stage.title} film poster featuring ${doctor.name}`}
                     />
                   )}
@@ -610,7 +611,7 @@ export function DoctorDetailClient({
                       >
                         {film.image && (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={film.image} alt="" />
+                          <img src={optimizedImageUrl(film.image, 640)} alt="" />
                         )}
                         <span>{String(i + 1).padStart(2, "0")}</span>
                       </button>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -293,7 +294,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             <div className="absolute inset-0 lg:hidden">
               <ImageBackdrop src={heroImage} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={heroImage} alt="" className="relative h-full w-full object-contain object-top" aria-hidden />
+              <img src={optimizedImageUrl(heroImage, 1200)} alt="" className="relative h-full w-full object-contain object-top" aria-hidden />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/40" />
             </div>
           )}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import Link from "next/link";
 import { ArrowRight, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -243,7 +244,7 @@ export function CatalogCard({
         rawImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={imageUrl}
+            src={optimizedImageUrl(imageUrl, 828)}
             alt={imageAlt}
             loading={priority ? "eager" : "lazy"}
             className="absolute inset-0 h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import Link from "next/link";
 import { ApplyFormModal } from "@/components/ApplyFormModal";
 
@@ -79,7 +80,7 @@ export function CourseStickyFooter({
             {facultyImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={facultyImageUrl}
+                src={optimizedImageUrl(facultyImageUrl, 128)}
                 alt={facultyName || courseName}
                 className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover sm:h-11 sm:w-11"
                 onError={(e) => {

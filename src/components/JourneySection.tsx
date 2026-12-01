@@ -1,4 +1,5 @@
 import { LegendArt, type LegendArtKind } from "./LegendArt";
+import { COMING_SOON, DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
 
 /**
  * "Making of a Legend." — the LoM philosophy in five cards.
@@ -17,40 +18,19 @@ import { LegendArt, type LegendArtKind } from "./LegendArt";
  * grid it always was.
  */
 
-const CARDS: { title: string; subtitle: string; body: string; art: LegendArtKind }[] = [
-  {
-    title: "Exclusive Access,",
-    subtitle: "To the Legends.",
-    body: "LoM is the world’s first institution created to give ophthalmologists direct access to the Legends who shaped their field.",
-    art: "access",
-  },
-  {
-    title: "Not Minutes,",
-    subtitle: "Months with a Legend.",
-    body: "The Legend comes to know your practice. Each encounter builds on the last, returning to your questions and the decisions you face in your clinic.",
-    art: "months",
-  },
-  {
-    title: "Every Session,",
-    subtitle: "Live.",
-    body: "Every session is with the Legend, live. Bring your questions, discuss cases and hear their thinking in the moment.",
-    art: "live",
-  },
-  {
-    title: "Stay,",
-    subtitle: "in Practice.",
-    body: "The journey runs alongside your clinic. You continue caring for patients and building your practice as you learn.",
-    art: "practice",
-  },
-  {
-    title: "Your Clinic, Your Patients,",
-    subtitle: "The Legendary Way.",
-    body: "What you develop with a Legend returns to the cases you see, the decisions you make and the patients in your care.",
-    art: "clinic",
-  },
-];
+/**
+ * The drawing on each card, by position. The words are the admin's (Homepage
+ * tab, "Making of a Legend" cards), falling back to homepageContent.ts; a card
+ * beyond the fifth reuses the drawings from the start.
+ */
+const ARTS: LegendArtKind[] = ["access", "months", "live", "practice", "clinic"];
 
-export function JourneySection() {
+export function JourneySection({
+  content = DEFAULT_HOMEPAGE.journey,
+}: {
+  content?: HomepageContent["journey"];
+} = {}) {
+  const cards = content.cards.map((card, i) => ({ ...card, art: ARTS[i % ARTS.length] }));
   return (
     <section
       aria-labelledby="journey-title"
@@ -62,15 +42,20 @@ export function JourneySection() {
         id="journey-title"
         className="mx-auto max-w-3xl text-center text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white"
       >
-        Making of a Legend
+        {content.heading}
       </h2>
 
       {/* scroll-pl-5 matches the px-5: without it snap-start pulls each card
           flush against the viewport edge and eats the gutter. */}
+      {cards.length === 0 ? (
+        <p className="mx-auto mt-8 max-w-md rounded-2xl bg-white/[0.04] px-5 py-6 text-center text-[15px] text-white/60 ring-1 ring-white/[0.06] sm:mt-12">
+          {COMING_SOON}
+        </p>
+      ) : (
       <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-6 xl:grid-cols-5">
-        {CARDS.map((card, i) => (
+        {cards.map((card, i) => (
           <li
-            key={card.title}
+            key={`${i}-${card.title}`}
             // Tablet grids (2 across on sm, 3 across on lg) leave five cards
             // with a short last row. The grid has twice the columns and each
             // card spans two, so that row can start half a card in and sit
@@ -84,12 +69,13 @@ export function JourneySection() {
             <div className="flex flex-1 flex-col px-5 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-7">
 <div className="sm:min-h-[120px]">
   <h3 className="text-[clamp(1.1rem,1.6vw,1.5rem)] font-semibold leading-tight text-white">
-    {card.art === "clinic" ? (
-      <>
-        Your Clinic,
-        <br />
-        Your Patients,
-      </>
+    {card.title.includes("|") ? (
+      card.title.split("|").map((line, n, all) => (
+        <span key={n}>
+          {line.trim()}
+          {n < all.length - 1 ? <br /> : null}
+        </span>
+      ))
     ) : (
       /* nowrap only once the card is a grid cell wide enough to hold the
          line — in the phone rail it would push the card out of its own box. */
@@ -108,10 +94,11 @@ export function JourneySection() {
           </li>
         ))}
       </ul>
+      )}
 
       {/* Says out loud what the peeking card only hints at. Rail only. */}
       <p className="mt-4 text-center text-[12px] uppercase tracking-[0.18em] text-white/35 sm:hidden">
-        Swipe to see all five
+        {cards.length > 1 ? `Swipe to see all ${cards.length}` : null}
       </p>
     </section>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import { useEffect, useRef, useState } from "react";
 import { Play, Sparkle, X } from "lucide-react";
 import { HERO_VIDEO_POSTER } from "@/lib/data";
@@ -24,7 +26,14 @@ const FALLBACK = {
  */
 const FALLBACK_VIDEO_SRC = process.env.NEXT_PUBLIC_FEATURED_VIDEO_SRC || "";
 
-export function LegendsVideo({ featured }: { featured?: FeaturedProgramme | null }) {
+export function LegendsVideo({
+  featured,
+  heading = DEFAULT_HOMEPAGE.film.heading,
+}: {
+  featured?: FeaturedProgramme | null;
+  /** From the admin's Homepage tab. */
+  heading?: string;
+}) {
   const FEATURED = {
     programme: featured?.programme || FALLBACK.programme,
     legend: featured ? featured.legend : FALLBACK.legend,
@@ -142,7 +151,7 @@ const onFullscreenChange = () => {
         id="legends-title"
         className="text-center text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white"
       >
-        Now, the Legends are closer than they appear
+        {heading}
       </h2>
 
       <div
@@ -179,7 +188,7 @@ const onFullscreenChange = () => {
             {featured?.posterSrc && <ImageBackdrop src={POSTER_SRC} tone="bright" />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={POSTER_SRC}
+              src={optimizedImageUrl(POSTER_SRC, 1920)}
               alt={
                 featured
                   ? `${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}`

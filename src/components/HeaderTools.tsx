@@ -49,7 +49,7 @@ const TOOLS: Tool[] = [
           className="how-orb-halo absolute inset-0 rounded-full bg-spark/50 blur-[6px]"
         />
         <Image
-          src="/visualize-orb.gif"
+          src="/visualize-orb-48.webp"
           alt=""
           width={150}
           height={150}
@@ -66,18 +66,34 @@ const TOOLS: Tool[] = [
     // section: it is a tool a doctor uses, not a thing to read about, and the
     // login page carries them back here afterwards.
     key: "caseroom",
-    label: "Caseroom — practise on a live case (Coming Soon)",
+    label: "Caseroom — practise on a live case",
     href: "/account/caseroom",
     icon: (props) => <ScanSearch strokeWidth={1.6} {...props} />,
   },
   {
     key: "loma",
-    label: "LoMa — ask a medical question (Coming Soon)",
+    label: "LoMa — ask a medical question",
     href: "/#smart-assist",
-    section: "smart-assist",
+    // Its homepage section (SmartAssist) is switched off, so the link went
+    // nowhere. Shown as coming soon — as the account dashboard already does —
+    // until that section is back.
+    comingSoon: true,
     icon: () => <LoMaAnimatedIcon />,
   },
 ];
+
+/**
+ * The same tools as plain links with their names, for the phone menu: on a
+ * phone the icons alone carry no hint of what they are (there is no hover to
+ * show the name).
+ */
+export const HEADER_TOOL_LINKS = TOOLS.map(({ key, label, href, comingSoon, icon }) => ({
+  key,
+  label,
+  href,
+  comingSoon: Boolean(comingSoon),
+  icon,
+}));
 
 /* Shape and size only. The colours are split out per state rather than
    overridden on top of a default: two `text-white/*` utilities on one element

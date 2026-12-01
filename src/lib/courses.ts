@@ -1189,8 +1189,22 @@ export async function dialogueFeeForCourse(ref: string | undefined | null): Prom
 
 /** The Legend's calendar address for a course (server only), or "" when none is set. */
 export async function legendEmailForCourse(ref: string | undefined | null): Promise<string> {
+  return (await bookingCourseFor(ref)).legendEmail;
+}
+
+/**
+ * What booking needs from a course — the Legend's calendar address and the
+ * course's row id — from ONE lookup. Asking for the two separately loaded the
+ * whole course list twice, one after the other, on every slots request.
+ */
+export async function bookingCourseFor(
+  ref: string | undefined | null,
+): Promise<{ legendEmail: string; courseId: string }> {
   const course = (await findCourseByIdOrSlug(ref)) ?? (ref ? await fetchCourseFromBackend(String(ref)) : null);
-  return (course?.mentorEmail || course?.faculty?.email || "").trim();
+  return {
+    legendEmail: (course?.mentorEmail || course?.faculty?.email || "").trim(),
+    courseId: course?.id ? String(course.id) : "",
+  };
 }
 
 /**

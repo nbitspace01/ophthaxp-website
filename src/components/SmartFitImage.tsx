@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import NextImage from "next/image";
 import { ImageBackdrop } from "@/components/ImageBackdrop";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 
 /**
  * The same rule for a `next/image` that fills a card (`fill`): it covers the
@@ -73,7 +74,9 @@ export function useShowWhole(
       natural = { w: probe.naturalWidth, h: probe.naturalHeight };
       decide();
     };
-    probe.src = src;
+    // Only the proportions are needed, and a 64px copy has the same ones; the
+    // original was a 1.5–3.5 MB download per picture just to read two numbers.
+    probe.src = optimizedImageUrl(src, 64, 40);
     const ro = new ResizeObserver(decide);
     ro.observe(box);
     return () => {
@@ -144,7 +147,7 @@ export function SmartFitImage({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={ref}
-        src={src}
+        src={optimizedImageUrl(src, 1200)}
         alt={alt}
         className={className}
         style={{

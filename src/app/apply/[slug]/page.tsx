@@ -55,10 +55,15 @@ export default async function ApplyPage({
   params: { slug: string };
   searchParams: { step?: string; payment?: string };
 }) {
-  const course = await fetchCourseFromBackend(params.slug);
-  if (!course) notFound();
-
   const user = getSessionUser();
+
+  // The course and the applicant's saved profile do not depend on each other,
+  // so they load together (they used to wait one after the other).
+  const [course, savedProfile] = await Promise.all([
+    fetchCourseFromBackend(params.slug),
+    user && isConfigured() ? findApplicantProfile(user.email).catch(() => null) : Promise.resolve(null),
+  ]);
+  if (!course) notFound();
 
   // What they have already done for this course — finished ones included, so a
   // Star who has booked cannot be handed a blank form and apply twice.
@@ -69,10 +74,8 @@ export default async function ApplyPage({
         await findApplicationForCourse(user.email, String(course.id)).catch(() => null)
       : null;
 
-  const profile =
-    user && isConfigured() && !application
-      ? await findApplicantProfile(user.email).catch(() => null)
-      : null;
+  // Only used to pre-fill a first application.
+  const profile = application ? null : savedProfile;
 
   // The call already booked for this application, if any. Read on the server so
   // a Star who comes back to step 3 sees what they booked instead of being

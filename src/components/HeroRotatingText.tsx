@@ -2,15 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const PHRASES = [
-  "To earn your place in the top 1%",
-  "To become the doctor other doctors refer to",
-  "To build the practice others benchmark",
-];
-
 const INTERVAL_MS = 2500;
 
-export function HeroRotatingText() {
+/** Rotates through `phrases` (the admin's hero taglines; the fallback ones otherwise). */
+export function HeroRotatingText({ phrases }: { phrases: string[] }) {
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(-1);
   const [started, setStarted] = useState(false);
@@ -21,7 +16,7 @@ export function HeroRotatingText() {
     const rotate = () => {
       setStarted(true);
       setLeaving(indexRef.current);
-      indexRef.current = (indexRef.current + 1) % PHRASES.length;
+      indexRef.current = (indexRef.current + 1) % phrases.length;
       setIndex(indexRef.current);
     };
 
@@ -38,7 +33,7 @@ export function HeroRotatingText() {
 
   return (
     <span className="relative inline-grid overflow-hidden align-top">
-      {PHRASES.map((phrase, i) => {
+      {phrases.map((phrase, i) => {
         const isCurrent = i === index;
         const isLeaving = i === leaving;
 

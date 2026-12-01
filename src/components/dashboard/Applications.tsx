@@ -91,26 +91,30 @@ export async function loadApplications(email: string): Promise<ApplicationRow[]>
   const applications = isConfigured() ? await listApplications(email) : [];
 
   // Only submitted applications have a lead, and the lead is where the status
-  // after submission lives. Fetched together rather than one after another.
-  const leads = await Promise.all(
-    applications.map((app) =>
-      app.status === "submitted" && app.lead_id
-        ? getLeadSummary(app.lead_id).catch(() => null)
-        : Promise.resolve(null),
+  // after submission lives. What they have actually been charged comes from the
+  // platform's payments record — the same rows the finance side reconciles — so
+  // a doctor and the team are always looking at one set of numbers.
+  //
+  // Statuses and payments do not depend on each other, so both are read at the
+  // same time (they used to wait one after the other, a second round trip on
+  // every account page load).
+  const [leads, payments] = await Promise.all([
+    Promise.all(
+      applications.map((app) =>
+        app.status === "submitted" && app.lead_id
+          ? getLeadSummary(app.lead_id).catch(() => null)
+          : Promise.resolve(null),
+      ),
     ),
-  );
+    Promise.all(
+      applications.map((app) =>
+        app.status === "submitted" && app.lead_id
+          ? listPaymentsForLead(app.lead_id).catch(() => [])
+          : Promise.resolve([] as PaymentRecord[]),
+      ),
+    ),
+  ]);
   const leadStatuses = leads.map((l) => l?.status ?? null);
-
-  // What they have actually been charged, per application. Read from the
-  // platform's payments record — the same rows the finance side reconciles —
-  // so a doctor and the team are always looking at one set of numbers.
-  const payments = await Promise.all(
-    applications.map((app) =>
-      app.status === "submitted" && app.lead_id
-        ? listPaymentsForLead(app.lead_id).catch(() => [])
-        : Promise.resolve([] as PaymentRecord[]),
-    ),
-  );
 
   return applications.map((app, index) => ({
     id: String(app.id ?? index),

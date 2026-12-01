@@ -7,6 +7,7 @@
  */
 
 import { useRef, useState } from "react";
+import { optimizedImageUrl } from "@/lib/imageUrl";
 import { ImageBackdrop } from "@/components/ImageBackdrop";
 import { useShowWhole } from "@/components/SmartFitImage";
 
@@ -124,7 +125,7 @@ export function TrailerPlayer({ src, poster, title = "Video", className }: Props
             {posterWhole && <ImageBackdrop src={poster} />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={poster}
+              src={optimizedImageUrl(poster, 1920)}
               alt={title}
               className={`relative h-full w-full ${posterWhole ? "object-contain" : "object-cover object-[center_15%]"}`}
             />

@@ -230,9 +230,15 @@ function Field({
         className="inline-flex items-center gap-2 text-[14px] text-white"
       >
         {label}
-        <span className="group/info relative">
+        <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
           <Info className="h-3.5 w-3.5 text-white" aria-hidden />
-          <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+          <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
             {hint}
           </span>
         </span>
@@ -1422,9 +1428,15 @@ export function PracticeGrowthCalculator({
               className="inline-flex items-center gap-2 text-[14px] text-white"
             >
               Specialisation
-              <span className="group/info relative">
+              <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                 <Info className="h-3.5 w-3.5 text-white" aria-hidden />
-                <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                   Begin with the specialisation you practise or intend to pursue.
                 </span>
               </span>
@@ -1468,9 +1480,15 @@ export function PracticeGrowthCalculator({
               className="inline-flex items-center gap-2 text-[14px] text-white"
             >
               Practice Location
-              <span className="group/info relative">
+              <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                 <Info className="h-3.5 w-3.5 text-white" aria-hidden />
-                <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                   Enter where you practise or intend to practise to map the population around it.
                 </span>
               </span>
@@ -1818,7 +1836,7 @@ export function PracticeGrowthCalculator({
                       className="how-orb-halo absolute inset-0 rounded-full bg-spark/50 blur-[6px]"
                     />
                     <Image
-                      src="/visualize-orb.gif"
+                      src="/visualize-orb-48.webp"
                       alt=""
                       width={150}
                       height={150}
@@ -1922,7 +1940,7 @@ export function PracticeGrowthCalculator({
                     className="how-orb-halo absolute inset-0 rounded-full bg-spark/40 blur-[28px]"
                   />
                   <Image
-                    src="/visualize-orb.gif"
+                    src="/visualize-orb.webp"
                     alt=""
                     width={300}
                     height={300}
@@ -1986,9 +2004,15 @@ export function PracticeGrowthCalculator({
                     </div>
                     <p className="relative inline-flex items-center gap-1.5 text-[13px] text-[#A5A5A5]">
                       Your Practice Geography
-                      <span className="group/info relative">
+                      <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                         <Info className="h-3 w-3 text-[#A5A5A5]" aria-hidden />
-                        <span className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                        <span className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                           Based on the practice location and radius you set, the total practice area and number of pincodes within reach are shown here.
                         </span>
                       </span>
@@ -2031,9 +2055,15 @@ export function PracticeGrowthCalculator({
                   <div className="flex flex-1 flex-col rounded-xl bg-ink-600 p-3.5 lg:col-start-2 lg:row-start-1">
                     <p className="inline-flex items-center gap-1.5 text-[13px] text-[#A5A5A5]">
                       Catchment Population
-                      <span className="group/info relative">
+                      <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                         <Info className="h-3 w-3 text-[#A5A5A5]" aria-hidden />
-                        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-max max-w-[15rem] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                           This shows the estimated number of people living within your practice radius.
                         </span>
                       </span>
@@ -2055,9 +2085,15 @@ export function PracticeGrowthCalculator({
                   <div className="flex-1 rounded-xl bg-accent p-3.5 lg:col-start-2 lg:row-start-2">
                     <p className="inline-flex items-center gap-1.5 text-[13px] text-white">
                       Estimated Disease Burden
-                      <span className="group/info relative">
+                      <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                         <Info className="h-3 w-3 text-white" aria-hidden />
-                        <span className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                        <span className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                           Estimated from the population within your practice radius and the disease prevalence for the specialisation you selected.
                         </span>
                       </span>
@@ -2083,9 +2119,15 @@ export function PracticeGrowthCalculator({
                     </div>
                     <p className="relative inline-flex items-center gap-1.5 text-[13px] text-[#A5A5A5]">
                       Projected Practice Financials
-                      <span className="group/info relative">
+                      <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                         <Info className="h-3 w-3 text-[#A5A5A5]" aria-hidden />
-                        <span className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                        <span className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                           This projects the annual gross fees from the outpatient and procedure volumes and average fees you set.
                         </span>
                       </span>
@@ -2103,9 +2145,15 @@ export function PracticeGrowthCalculator({
                 <div className="flex flex-col rounded-xl bg-ink-600 p-3.5 lg:col-start-3 lg:row-span-2 lg:row-start-1">
                   <p className="inline-flex items-center gap-2 text-[13px] text-[#A5A5A5]">
                     Your Clinical Impact
-                    <span className="group/info relative">
+                    <span
+          className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          tabIndex={0}
+          role="button"
+          aria-label="More information"
+          onClick={(e) => e.preventDefault()}
+        >
                       <Info className="h-3.5 w-3.5 text-[#A5A5A5]" aria-hidden />
-                      <span className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100">
+                      <span className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-max max-w-[15rem] rounded-lg border border-white/10 bg-black/90 px-3 py-1.5 text-[11px] font-medium leading-snug text-white/70 opacity-0 shadow-lg backdrop-blur transition duration-200 group-hover/info:opacity-100 group-focus/info:opacity-100">
                         This compares the number of patients you expect to care for each year with the estimated disease burden within your practice radius.
                       </span>
                     </span>

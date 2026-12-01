@@ -3,6 +3,7 @@ import { HERO_IMAGES as FALLBACK_HERO_IMAGES } from "@/lib/data";
 import type { HeroImage } from "@/lib/courses";
 import { HeroBand } from "./HeroBand";
 import { HeroRotatingText } from "./HeroRotatingText";
+import { DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
 
 /** Columns needed to span the widest breakpoint. */
 const STRIP_MIN = 7;
@@ -19,7 +20,14 @@ const STRIP_MIN = 7;
  * The band itself is a client component — it lights up under the cursor, which
  * needs pointer events — while the headline below stays server-rendered.
  */
-export function Hero({ images }: { images?: HeroImage[] }) {
+export function Hero({
+  images,
+  content = DEFAULT_HOMEPAGE.hero,
+}: {
+  images?: HeroImage[];
+  /** The headline, taglines and button, from the admin's Homepage tab. */
+  content?: HomepageContent["hero"];
+}) {
   let strip = images && images.length > 0 ? images : FALLBACK_HERO_IMAGES;
   while (strip.length < STRIP_MIN) strip = [...strip, ...strip];
 
@@ -42,23 +50,23 @@ export function Hero({ images }: { images?: HeroImage[] }) {
           className="animate-fadeUp text-white [animation-delay:520ms]"
         >
           <span className="block font-display text-[clamp(2.5rem,5.5vw,5rem)] leading-[0.98] tracking-[-0.01em]">
-            Become <span className="text-accent">Legendary</span>
+            {content.titleLead} <span className="text-accent">{content.titleHighlight}</span>
           </span>
           <span className="mt-2 block font-display text-[clamp(1.5rem,3.3vw,3rem)] uppercase leading-tight tracking-[0.005em]">
-            Learn from the Legends
+            {content.subtitle}
           </span>
         </h1>
 
         <p className="animate-fadeUp mx-auto mt-3 max-w-2xl text-base text-white/60 [animation-delay:640ms] sm:text-lg">
-          <HeroRotatingText />
+          <HeroRotatingText phrases={content.taglines} />
         </p>
 
         <div className="animate-fadeUp mt-5 flex justify-center [animation-delay:740ms]">
           <Link
-            href="#programs"
+            href={content.ctaLink}
             className="inline-flex items-center justify-center rounded-[10px] bg-accent px-7 py-3.5 text-base font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
-            Begin Your Journey
+            {content.ctaLabel}
           </Link>
         </div>
       </div>

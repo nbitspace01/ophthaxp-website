@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from "@/lib/imageUrl";
+
 /**
  * "What You'll Master" — the four-card arc that carries the page from
  * observation to teaching. The cards are a fixed narrative rather than course
@@ -46,7 +48,7 @@ export function CourseMastery() {
             <article className="relative aspect-[285/403] w-full overflow-hidden rounded-[12px] border border-[#4A4A4A]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={card.image}
+                src={optimizedImageUrl(card.image, 828)}
                 alt=""
                 loading="lazy"
                 className="absolute inset-0 h-full w-full object-cover"

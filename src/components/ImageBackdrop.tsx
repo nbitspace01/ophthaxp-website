@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from "@/lib/imageUrl";
+
 /**
  * A blurred, darkened copy of an image filling its whole box, to sit behind
  * the same image shown whole (`object-contain`).
@@ -33,7 +35,9 @@ export function ImageBackdrop({
         className={`absolute -inset-[10%] block bg-cover bg-center blur-3xl ${
           tone === "bright" ? "brightness-[.8] saturate-100" : "brightness-[.32] saturate-[.85]"
         }`}
-        style={{ backgroundImage: `url("${src.replace(/"/g, "%22")}")` }}
+        // Blurred beyond recognition, so a 128px copy looks the same as the
+        // original — which was a multi-megabyte download for a glow.
+        style={{ backgroundImage: `url("${optimizedImageUrl(src, 128, 50).replace(/"/g, "%22")}")` }}
       />
     </span>
   );

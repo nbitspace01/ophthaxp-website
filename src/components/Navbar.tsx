@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AccountMenu } from "./AccountMenu";
-import { HeaderTools } from "./HeaderTools";
+import { HeaderTools, HEADER_TOOL_LINKS } from "./HeaderTools";
 
 /** Centre nav — the three destinations shown in the Figma header. */
 const LINKS: { label: string; href: string }[] = [
@@ -69,23 +69,87 @@ export function Navbar() {
         </div>
       </nav>
 
+      {/* The phone menu names everything the header shows only as icons, so a
+          visitor can find their way without being told what each icon is. */}
       {open && (
-        <ul
+        <nav
           id="mobile-nav"
-          className="border-t border-white/10 px-5 pb-4 pt-2 lg:hidden"
+          aria-label="Menu"
+          className="max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-white/10 px-5 pb-5 pt-2 lg:hidden"
         >
-          {LINKS.map((l) => (
-            <li key={l.label}>
+          <ul>
+            {LINKS.map((l) => (
+              <li key={l.label}>
+                <Link
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className="block py-3 text-sm font-medium uppercase tracking-[0.08em] text-white/85"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-3 border-t border-white/10 pt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+            Tools
+          </p>
+          <ul className="mt-1">
+            {HEADER_TOOL_LINKS.map((tool) => {
+              const [name, about] = tool.label.split(" — ");
+              const body = (
+                <>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] border border-white/10 bg-white/5 text-white/85">
+                    {tool.icon({ className: "h-4 w-4" })}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-white">
+                      {name}
+                      {tool.comingSoon ? (
+                        <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/55">
+                          Coming soon
+                        </span>
+                      ) : null}
+                    </span>
+                    {about ? <span className="block text-xs text-white/50">{about}</span> : null}
+                  </span>
+                </>
+              );
+              return (
+                <li key={tool.key}>
+                  {tool.comingSoon ? (
+                    <div className="flex items-center gap-3 py-2.5 opacity-60" aria-disabled>
+                      {body}
+                    </div>
+                  ) : (
+                    // A plain link: a full page load scrolls to a homepage
+                    // section from any page, which the menu needs nothing more for.
+                    <a href={tool.href} onClick={() => setOpen(false)} className="flex items-center gap-3 py-2.5">
+                      {body}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <ul className="mt-3 border-t border-white/10 pt-3">
+            <li>
               <Link
-                href={l.href}
+                href="/account"
                 onClick={() => setOpen(false)}
-                className="block py-2.5 text-sm font-medium uppercase tracking-[0.08em] text-white/85"
+                className="block py-3 text-sm font-medium text-white/85"
               >
-                {l.label}
+                Your account · Log in or sign up
               </Link>
             </li>
-          ))}
-        </ul>
+            <li>
+              <Link href="/contact" onClick={() => setOpen(false)} className="block py-3 text-sm font-medium text-white/85">
+                Contact us
+              </Link>
+            </li>
+          </ul>
+        </nav>
       )}
     </header>
   );

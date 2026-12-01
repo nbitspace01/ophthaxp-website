@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchSlots, isBookingConfigured } from "@/lib/bookingApi";
 import { getSessionUser } from "@/lib/session";
-import { courseIdForRef, legendEmailForCourse } from "@/lib/courses";
+import { bookingCourseFor } from "@/lib/courses";
 
 /**
  * The times a Star can pick from.
@@ -26,7 +26,8 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   // The page names the course; the Legend's calendar address is looked up here
   // on the server, so it is never sent to (or chosen by) the browser.
-  const legendEmail = await legendEmailForCourse(params.get("course"));
+  // One lookup gives both the calendar address and the course id.
+  const { legendEmail, courseId } = await bookingCourseFor(params.get("course"));
 
   if (!legendEmail) {
     // The course has no Legend email on it, which is a setup problem rather
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
     legendEmail,
     from: params.get("from") || undefined,
     to: params.get("to") || undefined,
-    courseId: (await courseIdForRef(params.get("course"))) || undefined,
+    courseId: courseId || undefined,
   });
 
   if (!result.ok) {

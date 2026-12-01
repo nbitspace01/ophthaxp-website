@@ -1162,7 +1162,19 @@ export function ApplyWizard({
               ) : null}
 
               {slotRows.length > 0 ? (
-                <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                /*
+                  The times scroll on their own, inside a box no taller than
+                  about half the screen, so with many times on offer the
+                  Confirm button below stays in view instead of sitting at the
+                  bottom of a long page. Slight inner padding keeps the
+                  selected time's ring from being clipped by the scroll edge.
+                */
+                <div
+                  role="group"
+                  aria-label="Available times"
+                  tabIndex={0}
+                  className="-mx-1 mt-5 grid max-h-[min(46vh,420px)] gap-2 overflow-y-auto overscroll-contain px-1 py-1 sm:grid-cols-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+                >
                   {slotRows.map((row) =>
                     row.slot === null ? (
                       /*
