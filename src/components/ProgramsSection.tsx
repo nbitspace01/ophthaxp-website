@@ -364,6 +364,16 @@ export function ProgramsSection({
           )}
         </div>
 
+        {/* The far edge fades out, so the card cut off at the right reads as
+            "there is more this way" rather than as the end of the list. Only
+            while there is more to scroll to; it never takes a tap. */}
+        {pageCount > 1 && activePage < pageCount - 1 ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-[calc(50%-50vw)] top-0 z-[5] h-[390px] w-16 bg-gradient-to-l from-black to-transparent sm:h-[482px] sm:w-28"
+          />
+        ) : null}
+
         {/* Rail pagination — the active page reads as a bar, the rest as dots. */}
         {pageCount > 1 && (
           <div
@@ -390,6 +400,14 @@ export function ProgramsSection({
             })}
           </div>
         )}
+
+        {/* Says out loud what the dots only hint at, for someone new here. */}
+        {pageCount > 1 ? (
+          <p className="mt-4 text-center text-[12px] uppercase tracking-[0.18em] text-white/40">
+            <span className="sm:hidden">Swipe to see all {filtered.length} programmes →</span>
+            <span className="hidden sm:inline">Use the arrows to see all {filtered.length} programmes</span>
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-9 flex flex-wrap justify-center gap-3 sm:mt-12">

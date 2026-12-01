@@ -157,7 +157,9 @@ export function HeaderTools() {
   );
 
   return (
-    <ul className="flex items-center gap-1.5 sm:gap-2">
+    // Phones get these from the ☰ menu (Navbar lists the same HEADER_TOOL_LINKS
+    // there), so the bar is not crowded; from tablet up they sit in the bar.
+    <ul className="hidden items-center gap-1.5 sm:flex sm:gap-2">
       {TOOLS.map((tool, i) => {
         // The last chip sits near the right edge, so its label hangs right-aligned
         // under it instead of centred, which would run off a phone screen.

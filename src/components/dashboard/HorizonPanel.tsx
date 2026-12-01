@@ -45,6 +45,8 @@ export function HorizonPanel({ serverOutlook }: { serverOutlook: OutlookSnapshot
       eyebrow="Your horizon"
       meta={outlook ? `generated ${shortDate(outlook.savedAt)}` : undefined}
       title="Visualise your future"
+      // What the tool gives, said before any number: the reason to open it.
+      intro="See the practice your location can build — the patients you can reach, the disease burden around you, the revenue it can sustain and the clinical impact you can make, for your own pincode."
       pill={{
         label: loading ? "Loading" : outlook ? "Outlook ready" : "Not run yet",
         tone: outlook ? "ready" : "quiet",
@@ -79,11 +81,14 @@ function Filled({ outlook }: { outlook: OutlookSnapshot }) {
 
   return (
     <div className="grid h-full gap-6 rounded-2xl bg-white/[0.02] p-4 ring-1 ring-white/[0.06] sm:p-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-8">
-      <div className="mx-auto aspect-square w-full max-w-[340px]">
+      {/* On a phone the figures lead and the dial follows, smaller: a full-width
+          dial used to fill the screen before a single number showed. From the
+          desktop layout up, the dial sits beside them as before. */}
+      <div className="order-2 mx-auto aspect-square w-full max-w-[240px] sm:max-w-[340px] lg:order-none">
         <OutlookDial radiusKm={outlook.radiusKm} points={outlook.points} />
       </div>
 
-      <div className="flex min-w-0 flex-col">
+      <div className="order-1 flex min-w-0 flex-col lg:order-none">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">
           Latest outlook
         </p>

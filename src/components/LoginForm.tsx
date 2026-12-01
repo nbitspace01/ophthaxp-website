@@ -322,6 +322,34 @@ export function LoginForm({
         </p>
       ) : null}
 
+      {/* Log-in and sign-up in one click: an existing account is signed in, a
+          new email gets its account made. First on the card, so on a phone it is
+          the first thing seen rather than something found by scrolling past the
+          email form. Hidden while creating an account with email. */}
+      {googleEnabled && !creating ? (
+        <>
+          <button
+            type="button"
+            disabled={working}
+            onClick={() => {
+              // Same destination rule as the email log-in, including the page
+              // kept across a verification email.
+              const target = afterLogin(next, takeReturnTo());
+              window.location.href = `/api/auth/google/start?next=${encodeURIComponent(target)}`;
+            }}
+            className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-ink-850 px-6 py-3 text-[15px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-ink-800 hover:ring-white/30 disabled:opacity-60"
+          >
+            <GoogleMark />
+            Continue with Google
+          </button>
+          <div className="mt-6 flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-white/40" aria-hidden>
+            <span className="h-px flex-1 bg-white/10" />
+            or
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+        </>
+      ) : null}
+
       <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
         {creating ? (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -490,32 +518,6 @@ export function LoginForm({
         ) : null}
       </form>
 
-      {/* Log-in and sign-up in one click: an existing account is signed in, a
-          new email gets its account made. Below the email form, in the page's
-          dark theme. Hidden while creating with email. */}
-      {googleEnabled && !creating ? (
-        <>
-          <div className="mt-6 flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-white/40" aria-hidden>
-            <span className="h-px flex-1 bg-white/10" />
-            or
-            <span className="h-px flex-1 bg-white/10" />
-          </div>
-          <button
-            type="button"
-            disabled={working}
-            onClick={() => {
-              // Same destination rule as the email log-in, including the page
-              // kept across a verification email.
-              const target = afterLogin(next, takeReturnTo());
-              window.location.href = `/api/auth/google/start?next=${encodeURIComponent(target)}`;
-            }}
-            className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-ink-850 px-6 py-3 text-[15px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-ink-800 hover:ring-white/30 disabled:opacity-60"
-          >
-            <GoogleMark />
-            Continue with Google
-          </button>
-        </>
-      ) : null}
 
       {creating ? (
         <p className="mt-6 text-center text-xs text-white/50">

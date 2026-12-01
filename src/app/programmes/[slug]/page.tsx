@@ -299,13 +299,15 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             § 1 — HERO   Portrait column left, copy column right
         ══════════════════════════════════════════════════════════════ */}
         <section aria-labelledby="program-title" className="relative bg-black">
-          {/* Mobile: the whole picture at the top over its blurred copy, with a bottom scrim */}
+          {/* Phones and tablets: the picture as its own block at the top, the copy
+              below it. It used to sit behind the copy across the whole screen,
+              and a poster with words of its own then ran into the title. */}
           {heroImage && (
-            <div className="absolute inset-0 lg:hidden">
+            <div className="relative aspect-[4/3] w-full overflow-hidden lg:hidden">
               <ImageBackdrop src={heroImage} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={optimizedImageUrl(heroImage, 1200)} alt="" className="relative h-full w-full object-contain object-top" aria-hidden />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/40" />
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black to-transparent" />
             </div>
           )}
 
@@ -336,14 +338,14 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             </div>
 
             {/* Content column */}
-            <div className="relative flex min-h-[calc(100vh-80px)] items-center justify-center px-5 pb-16 pt-32 sm:px-10 lg:min-h-0 lg:items-start lg:justify-start lg:pt-0 lg:pb-0 lg:pr-[62px] lg:pl-[26px]">
+            <div className="relative flex items-start px-5 pb-12 pt-2 sm:px-10 sm:pt-6 lg:min-h-0 lg:justify-start lg:pt-0 lg:pb-0 lg:pr-[62px] lg:pl-[26px]">
               <div className="w-full text-left">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent mb-4">
                 {p.specialty ? `LEGACY TRANSFER PROGRAMME / ${specialtyLabel(p.specialty)}` : "LEGACY TRANSFER PROGRAMME"}
               </p>
               <h1
                 id="program-title"
-                className="font-serif text-[46px] pr-14  font-semibold leading-[1.08] tracking-[-0.025em] text-white mb-[14px] max-[359px]:pr-0 max-[359px]:text-[38px]"
+                className="mb-[14px] font-serif text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] text-white max-[359px]:text-[30px] sm:pr-14 sm:text-[46px]"
               >
                 {(p.name || p.headline || "").split("|").map((line, i) => (
                   <span key={i}>{i > 0 && <br />}{line}</span>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Lock, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AdmissionCaseChat } from "@/components/AdmissionCaseChat";
+import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 import { keepPhoneChars } from "@/lib/utils";
 
 /**
@@ -1221,6 +1222,11 @@ export function ApplyWizard({
                 <p className="mt-4 text-xs text-white/40">
                   Times shown in {slots?.[0]?.timeZone || booked?.timeZone}.
                 </p>
+              ) : null}
+
+              {/* The next move, said where the button is: pick, then confirm. */}
+              {slotRows.some((row) => row.slot) ? (
+                <SlotChoiceHint label={slot?.label} />
               ) : null}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">

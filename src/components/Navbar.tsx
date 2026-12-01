@@ -33,7 +33,8 @@ export function Navbar() {
             width={623}
             height={290}
             priority
-            className="h-14 w-auto max-[359px]:h-11 sm:h-[62px]"
+            // Smaller on phones so the bar stays balanced; full size from tablet up.
+            className="h-10 w-auto max-[359px]:h-9 sm:h-[62px]"
           />
         </Link>
 

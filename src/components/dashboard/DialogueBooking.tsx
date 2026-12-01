@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Lock, X } from "lucide-react";
 import { waitForBookingConfirmation } from "@/lib/confirmBooking";
+import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 
 /**
  * "Book your Dialogue slot" and "Confirm and pay", done inside Your Space.
@@ -424,6 +425,9 @@ function DialogueBookingDialog({
               {rows.length > 0 ? (
                 <p className="mt-3 text-xs text-white/40">Times shown in {slots?.[0]?.timeZone || held?.timeZone}.</p>
               ) : null}
+
+              {/* The next move, said where the button is: pick, then confirm. */}
+              {rows.some((r) => r.slot) ? <SlotChoiceHint label={slot?.label} /> : null}
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 {held ? (

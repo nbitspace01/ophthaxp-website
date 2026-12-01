@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type { CourseModule } from "@/types";
 
@@ -423,11 +423,23 @@ function ArcPanelMobile({
 function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; subtitle: string }) {
   const [active, setActive] = useState(0);
   const [animKey, setAnimKey] = useState(0);
+  const phaseRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const chosen = useRef(false);
 
   function select(i: number) {
+    chosen.current = true;
     setActive(i);
     setAnimKey((k) => k + 1);
   }
+
+  // On a phone the chosen phase opens its content right under itself, so the
+  // list above it changes height: bring the phase back into view. Only after a
+  // choice (never on first load), and only below the desktop layout.
+  useEffect(() => {
+    if (!chosen.current) return;
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    phaseRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [active]);
 
   return (
     <section aria-labelledby="roadmap-title" className="w-full pt-[42px] pb-[42px]"
@@ -441,7 +453,7 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
             Roadmap to Mastery
           </p>
           <h2 id="roadmap-title" className="font-serif m-0 text-white"
-            style={{ fontSize: 46, lineHeight: 1.17, fontWeight: 500, letterSpacing: "-.035em" }}>
+            style={{ fontSize: "clamp(32px,8vw,46px)", lineHeight: 1.17, fontWeight: 500, letterSpacing: "-.035em" }}>
             {title}
           </h2>
         </div>
@@ -482,8 +494,11 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
             {items.map((item, i) => {
               const isActive = i === active;
               return (
-                <button key={i} type="button" onClick={() => select(i)}
-                  className="relative w-full text-left grid transition-all"
+                <div key={i}>
+                <button type="button" onClick={() => select(i)}
+                  ref={(el) => { phaseRefs.current[i] = el; }}
+                  aria-expanded={isActive}
+                  className="relative w-full scroll-mt-24 text-left grid transition-all"
                   style={{
                     zIndex:1, minHeight:74, padding:12,
                     gridTemplateColumns:"48px 1fr 24px",
@@ -530,6 +545,18 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
                     </small>
                   )}
                 </button>
+                {/* Phones and tablets: the chosen phase's content opens right
+                    here, under its title, instead of below the whole list. */}
+                {isActive ? (
+                  <div className="mb-3 lg:hidden">
+                    <ArcPanelMobile
+                      item={items[active]} index={active} total={items.length}
+                      onPrev={() => select(Math.max(0, active - 1))}
+                      onNext={() => select(Math.min(items.length - 1, active + 1))}
+                    />
+                  </div>
+                ) : null}
+                </div>
               );
             })}
           </div>
@@ -543,14 +570,6 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
           animKey={animKey}
         />
 
-        {/* Mobile panel */}
-        <div className="lg:hidden">
-          <ArcPanelMobile
-            item={items[active]} index={active} total={items.length}
-            onPrev={() => select(Math.max(0, active - 1))}
-            onNext={() => select(Math.min(items.length - 1, active + 1))}
-          />
-        </div>
       </div>
     </section>
   );
