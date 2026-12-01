@@ -20,6 +20,7 @@ import {
   HOUSE_SIGNATORY,
 } from "@/components/CertificatePlate";
 import { getSessionUser } from "@/lib/session";
+import { findApplicationForCourse, isConfigured as isApplyConfigured } from "@/lib/applyApi";
 import { plainName } from "@/lib/utils";
 import {
   fetchCourseFromBackend,
@@ -182,7 +183,6 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
     : p.durationWeeks
       ? `${p.durationWeeks} ${p.durationWeeks === 1 ? "Week" : "Weeks"}`
       : durationLabel;
-  const enrollLabel = "Begin your application";
   const heroImage = p.doctorImage || p.heroImage;
   // Fallback mentor name for the hero credit line when no faculty record could
   // be resolved. Skip it if it just duplicates the course title/headline.
@@ -234,6 +234,16 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
   // is read here and the right name is in the first HTML - no fetch after
   // hydration and no flash of somebody else's name.
   const viewer = getSessionUser();
+
+  // "Begin" only before they start: someone who already has an application to
+  // this programme sees "Continue", and the same link takes /apply/[slug] back
+  // to the step they stopped on. Only looked up for a signed-in reader.
+  const hasApplication =
+    viewer && isApplyConfigured()
+      ? Boolean(await findApplicationForCourse(viewer.email, String(p.id)).catch(() => null))
+      : false;
+  const enrollLabel = hasApplication ? "Continue your application" : "Begin your application";
+
   const recipientName = certificateName(viewer?.firstName, viewer?.lastName);
   // Signed by the Legend who teaches this programme, not by the house. The
   // hand above the rule is that name set in roundhand, never a facsimile, so
@@ -612,7 +622,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                     courseName={plainName(p.name)}
                     mentorName={faculty?.name}
                     brochureUrl={p.brochureUrl}
-                    label="Begin your application"
+                    label={enrollLabel}
                     variant="accent"
                     block
                   />
@@ -677,6 +687,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         // uploaded against the course-side `imageUrl`/`doctorImage` field.
         facultyImageUrl={faculty?.imageUrl || p.doctorImage || p.heroImage}
         brochureUrl={p.brochureUrl}
+        applyLabel={hasApplication ? "Continue application" : undefined}
       />
     </>
   );

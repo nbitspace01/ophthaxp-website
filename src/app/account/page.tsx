@@ -13,6 +13,7 @@ import { YourSpace } from "@/components/dashboard/YourSpace";
 import { ToolCard } from "@/components/dashboard/ToolCard";
 import { PointerGlow } from "@/components/dashboard/PointerGlow";
 import { THREAD } from "@/components/dashboard/thread";
+import { PaymentReturnNotice } from "@/components/dashboard/PaymentReturnNotice";
 import {
   ApplicationList,
   loadApplications,
@@ -42,8 +43,21 @@ export const metadata: Metadata = buildMetadata({
  *
  * Both reads happen once, at the top, and feed the Pathways section below.
  */
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams?: { application?: string; payment?: string };
+}) {
   const user = getSessionUser();
+
+  // Back from paying in the booking popup: ?application=ID&payment=return|cancelled.
+  const returningApplication = Number(searchParams?.application);
+  const paymentReturn =
+    Number.isInteger(returningApplication) &&
+    returningApplication > 0 &&
+    (searchParams?.payment === "return" || searchParams?.payment === "cancelled")
+      ? { applicationId: returningApplication, payment: searchParams.payment as "return" | "cancelled" }
+      : null;
   const name = doctorName(user?.firstName, user?.lastName);
   const today = new Date().toLocaleDateString("en-IN", {
     day: "numeric",
@@ -208,6 +222,8 @@ export default async function AccountPage() {
             charged.
           </p>
           <div className="mt-8">
+            {/* Always here, so it survives the refresh that follows confirming. */}
+            <PaymentReturnNotice value={paymentReturn} />
             <ApplicationList rows={rows} />
           </div>
 

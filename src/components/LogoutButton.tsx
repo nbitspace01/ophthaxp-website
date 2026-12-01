@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { logOutAndStay } from "@/lib/logout";
 
 /**
  * Sign out.
@@ -13,10 +14,8 @@ export function LogoutButton() {
 
   const handleClick = async () => {
     setBusy(true);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    // A full navigation rather than a router push: every server component on
-    // the next page has to be rendered without the cookie.
-    window.location.href = "/";
+    // Stays on a public page, goes home from a private one (lib/logout.ts).
+    await logOutAndStay();
   };
 
   return (

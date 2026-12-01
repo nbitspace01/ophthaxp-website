@@ -1,3 +1,5 @@
+import { STEP } from "@/lib/applyApi";
+
 /**
  * Turning an application's state into something a doctor can read.
  *
@@ -237,4 +239,128 @@ export function headlineFor(input: {
     title: stage.label,
     body: stage.detail,
   };
+}
+
+/* ── The admissions journey, in three phases ───────────────────────────────
+ *
+ * Application → Dialogue → Onboarding: the order the admissions team runs it.
+ * Each phase has its own small steps, which are not listed on the card; their
+ * progress shows as how far the line after the phase has filled. Two of the
+ * four Application steps done = the line to Dialogue half full.
+ */
+
+export interface Phase {
+  key: "application" | "dialogue" | "onboarding";
+  label: string;
+  /** The small steps inside the phase, in order, named as what is still to do. */
+  steps: string[];
+}
+
+export const PHASES: Phase[] = [
+  {
+    key: "application",
+    label: "Application",
+    // Mirrors the apply wizard: details, cases, slot, payment.
+    steps: ["Your details", "Your cases", "Pick a Dialogue slot", "Confirm & pay"],
+  },
+  { key: "dialogue", label: "Dialogue", steps: ["Your Dialogue", "Legend's decision"] },
+  { key: "onboarding", label: "Onboarding", steps: ["Programme fee", "Enrolment"] },
+];
+
+export interface JourneyProgress {
+  /** 0–1 for each phase in PHASES order: how much of it is done. */
+  fill: number[];
+  /** The phase the applicant is in now (PHASES index). */
+  current: number;
+  /** The small step they are on, e.g. "Pick a Dialogue slot", or null when finished. */
+  stepLabel: string | null;
+  /** "2 of 4" within the current phase, or null when finished. */
+  stepCount: string | null;
+  /** The Legend did not offer a place: the journey stops at Dialogue. */
+  closed: boolean;
+  /** Enrolled: every phase full. */
+  complete: boolean;
+}
+
+/**
+ * Where an application stands on the three-phase journey.
+ *
+ * The application's own step drives the Application phase until the lead moves
+ * on (a paid Dialogue fee or later); from then the lead's status drives it, the
+ * same rule `headlineFor` uses, so the line and the headline never disagree.
+ */
+export function journeyProgress(input: {
+  applicationStatus?: string;
+  currentStep?: number;
+  leadStatus?: string | null;
+}): JourneyProgress {
+  const status = String(input.leadStatus ?? "new").trim() || "new";
+  const step = Number(input.currentStep) || 1;
+  const leadMovedOn = status !== "new";
+  const appSteps = PHASES[0].steps.length;
+
+  // Application: steps finished = the wizard step they are on, minus one.
+  const appDone = leadMovedOn || (input.applicationStatus === "submitted" && step >= STEP.done)
+    ? appSteps
+    : Math.min(Math.max(step - 1, 0), appSteps);
+
+  // Dialogue: held, then decided.
+  const dialogueDone =
+    appDone < appSteps
+      ? 0
+      : status === "dialogue_completed"
+        ? 1
+        : ["selected", "not_selected", "course_fee_paid", "enrolled"].includes(status)
+          ? 2
+          : 0;
+
+  // Onboarding: fee paid, then enrolled.
+  const onboardingDone = status === "enrolled" ? 2 : status === "course_fee_paid" ? 1 : 0;
+
+  const done = [appDone, dialogueDone, onboardingDone];
+  const fill = PHASES.map((phase, i) => done[i] / phase.steps.length);
+  const closed = isRejected(status);
+  const complete = status === "enrolled";
+  const current = complete ? PHASES.length - 1 : Math.max(0, fill.findIndex((f) => f < 1));
+  const phase = PHASES[current];
+  const stepIndex = Math.min(done[current], phase.steps.length - 1);
+
+  return {
+    fill,
+    current,
+    stepLabel: complete || closed ? null : phase.steps[stepIndex],
+    stepCount: complete || closed ? null : `${stepIndex + 1} of ${phase.steps.length}`,
+    closed,
+    complete,
+  };
+}
+
+export interface NextAction {
+  label: string;
+  /** True when the applicant has something to do; false = just a way back in. */
+  primary: boolean;
+}
+
+/**
+ * The one button an application card shows: the action the applicant has to
+ * take next, or a quiet way back into the application when the next move is
+ * the Legend's or the team's.
+ */
+export function nextActionFor(input: {
+  applicationStatus?: string;
+  currentStep?: number;
+  leadStatus?: string | null;
+}): NextAction {
+  const status = String(input.leadStatus ?? "new").trim() || "new";
+  const step = Number(input.currentStep) || 1;
+  const view: NextAction = { label: "View application", primary: false };
+
+  if (status !== "new") return view; // past the applicant's own steps
+  if (input.applicationStatus !== "submitted") {
+    return { label: step >= STEP.cases ? "Finish your application" : "Continue your application", primary: true };
+  }
+  if (step === STEP.cases) return { label: "Complete your Caseroom", primary: true };
+  if (step === STEP.booking) return { label: "Book your Dialogue slot", primary: true };
+  if (step === STEP.checkout) return { label: "Confirm and pay", primary: true };
+  return view;
 }

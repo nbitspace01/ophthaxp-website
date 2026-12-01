@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { logOutAndStay } from "@/lib/logout";
 
 /**
  * Who you are signed in as, as a chip with a menu behind it.
@@ -40,10 +41,8 @@ export function AccountChip({
     };
   }, [open]);
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.href = "/";
-  };
+  // Stays on a public page, goes home from a private one (lib/logout.ts).
+  const handleLogout = () => logOutAndStay();
 
   return (
     <div className="relative shrink-0" ref={ref}>

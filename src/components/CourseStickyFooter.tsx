@@ -21,6 +21,8 @@ interface Props {
   facultyName?: string;
   facultyImageUrl?: string;
   brochureUrl?: string;
+  /** The apply button's words; "Apply Now" unless an application is already under way. */
+  applyLabel?: string;
 }
 
 /** The accent pill, shared by the link and the fallback button. */
@@ -40,6 +42,7 @@ export function CourseStickyFooter({
   facultyName,
   facultyImageUrl,
   brochureUrl,
+  applyLabel = "Apply Now",
 }: Props) {
   const [visible, setVisible] = useState(false);
   const [brochureOpen, setBrochureOpen] = useState(false);
@@ -134,11 +137,11 @@ export function CourseStickyFooter({
             </button>
             {courseSlug ? (
               <Link href={`/apply/${courseSlug}`} className={APPLY_CLS}>
-                Apply Now
+                {applyLabel}
               </Link>
             ) : (
               <button type="button" onClick={() => setApplyOpen(true)} className={APPLY_CLS}>
-                Apply Now
+                {applyLabel}
               </button>
             )}
           </div>

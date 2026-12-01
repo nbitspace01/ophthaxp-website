@@ -135,7 +135,14 @@ export async function POST(req: Request) {
 
   const firstName = (application.first_name ?? "").trim();
   const lastName = (application.last_name ?? "").trim();
-  const returnUrl = `${base}/apply/${courseSlug}?step=4&payment=`;
+  // Where the provider sends them back. The apply page by default; Your Space
+  // when they paid from its booking popup, so the journey never leaves it.
+  // Only these two, both built here: the browser picks one by name and never
+  // supplies any part of the address beyond the slug checked above.
+  const returnUrl =
+    body?.returnTo === "account"
+      ? `${base}/account?application=${applicationId}&payment=`
+      : `${base}/apply/${courseSlug}?step=4&payment=`;
 
   const session = await createExploratoryCheckout({
     leadId,

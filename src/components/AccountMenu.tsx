@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { LoginLink } from "./LoginLink";
+import { logOutAndStay } from "@/lib/logout";
 
 /**
  * The person icon in the header.
@@ -64,10 +65,8 @@ export function AccountMenu() {
     ? `/account/continue?id=${account.application.id}`
     : "/account/continue";
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.href = "/";
-  };
+  // Stays on a public page, goes home from a private one (lib/logout.ts).
+  const handleLogout = () => logOutAndStay();
 
   const iconCls =
     "inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition hover:text-accent-soft";

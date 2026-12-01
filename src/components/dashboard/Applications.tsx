@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { getLeadSummary, isConfigured, listApplications } from "@/lib/applyApi";
+import { getLeadSummary, isConfigured, listApplications, STEP } from "@/lib/applyApi";
+import { dialogueFeeForCourse, resolveCourseSlug } from "@/lib/courses";
+import { DialogueBookingButton } from "./DialogueBooking";
 import {
-  combinedStageRank,
   headlineFor,
-  isRejected,
-  STAGES,
+  journeyProgress,
+  nextActionFor,
+  PHASES,
   type Headline,
+  type JourneyProgress,
+  type NextAction,
 } from "@/lib/applicationStatus";
 import { isPaidStatus, listPaymentsForLead, type PaymentRecord } from "@/lib/paymentsApi";
 import { LEGAL } from "@/lib/legal";
@@ -79,6 +83,13 @@ export interface ApplicationRow {
   resumeTo: string;
   currentStep: number;
   payments: PaymentRecord[];
+  /**
+   * Set when the next action is booking or paying for the Dialogue, which the
+   * card then does in a popup over Your Space instead of sending them to the
+   * apply page. Absent when the course cannot be resolved: the card falls back
+   * to the link, exactly as before.
+   */
+  booking?: { applicationId: number; courseSlug: string; feeInr?: string };
 }
 
 /**
@@ -116,6 +127,25 @@ export async function loadApplications(email: string): Promise<ApplicationRow[]>
   ]);
   const leadStatuses = leads.map((l) => l?.status ?? null);
 
+  // The applications whose next step is booking or paying for the Dialogue
+  // (submitted, the lead not moved on, the slot or checkout step) get what the
+  // popup needs: the course's page link and its Dialogue fee. Looked up only
+  // for those, from the course list the page already loads.
+  const bookings = await Promise.all(
+    applications.map(async (app, index) => {
+      const step = Number(app.current_step) || 0;
+      const leadNew = String(leadStatuses[index] ?? "new").trim() === "new";
+      if (app.status !== "submitted" || !leadNew || app.id == null) return undefined;
+      if (step !== STEP.booking && step !== STEP.checkout) return undefined;
+      const saved = typeof app.return_path === "string" ? app.return_path.split("?")[0] : "";
+      const slugHint = saved.match(/^\/(?:apply|programmes|programs)\/([^/]+)/)?.[1] ?? null;
+      const courseSlug = await resolveCourseSlug(app.course_id, slugHint).catch(() => null);
+      if (!courseSlug) return undefined;
+      const fee = await dialogueFeeForCourse(courseSlug).catch(() => null);
+      return { applicationId: Number(app.id), courseSlug, feeInr: fee ? String(fee) : undefined };
+    }),
+  );
+
   return applications.map((app, index) => ({
     id: String(app.id ?? index),
     courseName: app.course_name || "Your application",
@@ -140,6 +170,7 @@ export async function loadApplications(email: string): Promise<ApplicationRow[]>
         : resumeHref(app.return_path, Number(app.current_step) || 1),
     currentStep: Number(app.current_step) || 1,
     payments: payments[index],
+    booking: bookings[index],
   }));
 }
 
@@ -208,6 +239,7 @@ function ApplicationCard({
   resumeTo,
   currentStep,
   payments,
+  booking,
 }: ApplicationRow) {
   return (
     <section className="flex flex-col rounded-[22px] bg-ink-900/70 p-6 ring-1 ring-white/[0.08] sm:p-8">
@@ -228,20 +260,38 @@ function ApplicationCard({
         <p className="mt-1 text-sm text-white/65">{headline.body}</p>
       </div>
 
-      {submitted ? (
-        <>
-          <StageTrack leadStatus={leadStatus} currentStep={currentStep} />
-          <Payments payments={payments} />
-          <Link
-            href={resumeTo}
-            className="mt-6 inline-flex self-start rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:text-white"
-          >
-            Open application
-          </Link>
-        </>
-      ) : (
-        <DraftProgress currentStep={currentStep} resumeTo={resumeTo} />
-      )}
+      {/* One track for drafts and submitted alike: Application → Dialogue →
+          Onboarding, the line after each phase filling as its small steps get
+          done. Then the one thing to do next. */}
+      <JourneyTrack
+        progress={journeyProgress({
+          applicationStatus: submitted ? "submitted" : "draft",
+          currentStep,
+          leadStatus,
+        })}
+      />
+      {submitted ? <Payments payments={payments} /> : null}
+      {(() => {
+        const action = nextActionFor({
+          applicationStatus: submitted ? "submitted" : "draft",
+          currentStep,
+          leadStatus,
+        });
+        // Booking and paying for the Dialogue happen right here, in a popup.
+        return booking && action.primary ? (
+          <DialogueBookingButton
+            applicationId={booking.applicationId}
+            courseSlug={booking.courseSlug}
+            courseName={courseName}
+            mentorName={mentorName}
+            feeInr={booking.feeInr}
+            label={action.label}
+            fallbackHref={resumeTo}
+          />
+        ) : (
+          <CardAction href={resumeTo} action={action} />
+        );
+      })()}
 
       <p className="mt-6 text-xs text-white/35">
         {submitted && submittedAt
@@ -255,87 +305,103 @@ function ApplicationCard({
 }
 
 /**
- * The path a submitted application walks, laid out left to right.
+ * Application → Dialogue → Onboarding, left to right.
  *
- * Horizontal because it is a journey with a beginning and an end, and read
- * that way in one glance: five markers on one line, the line behind them
- * filling in with terracotta as far as the application has actually got.
+ * Three markers, the admissions process as the team runs it. The small steps
+ * inside each phase are not listed (nor is everything already done): the line
+ * after a phase fills as its steps get done, and a soft glow sits where the
+ * applicant is now. The header names the one step they are on.
  *
- * No sentence of explanation under it: the headline card directly above the
- * track already says what is happening right now, and saying it twice on one
- * card reads as a mistake.
+ * A rejection keeps the track but never the accent past Dialogue, which
+ * everywhere else means progress.
  */
-function StageTrack({
-  leadStatus,
-  currentStep,
-}: {
-  leadStatus: string | null;
-  currentStep: number;
-}) {
-  const reached = combinedStageRank(leadStatus, currentStep);
-  const rejected = isRejected(leadStatus);
+function JourneyTrack({ progress }: { progress: JourneyProgress }) {
+  const { fill, current, closed, complete } = progress;
+  // The step they are on; the phase is already named by the glowing marker.
+  const where = closed ? "Closed" : complete ? "Complete" : (progress.stepLabel ?? PHASES[current].label);
 
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
-        <span>Progress</span>
-        <span className="text-white/30">
-          {rejected
-            ? "Closed"
-            : `Stage ${Math.min(reached + 1, STAGES.length)} of ${STAGES.length}`}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+          Progress
         </span>
+        <span className="min-w-0 truncate text-xs text-white/50">{where}</span>
       </div>
 
-      <ol className="mt-5 flex items-start">
-        {STAGES.map((stage, index) => {
-          const done = index < reached;
-          const here = index === reached;
-          const isDecision = stage.key === "selected";
-          // A rejection is an outcome, not a win. It keeps its place on the
-          // track but never the accent, which everywhere else means progress.
-          const closed = rejected && isDecision;
+      <ol className="mt-5 grid grid-cols-3" aria-label={`Progress: ${where}`}>
+        {PHASES.map((phase, i) => {
+          const stopped = closed && i >= 1; // the journey ended at Dialogue
+          const done = !stopped && fill[i] >= 1;
+          const here = !closed && !complete && i === current;
+          const pct = stopped ? 0 : Math.round(fill[i] * 100);
 
           return (
-            <li
-              key={stage.key}
-              className="relative flex flex-1 flex-col items-center gap-2 text-center"
-            >
-              {index > 0 ? (
+            <li key={phase.key} className="flex min-w-0 flex-col gap-2">
+              <div className="flex items-center">
                 <span
                   aria-hidden
-                  className={`absolute right-1/2 top-[13px] h-px w-full ${
-                    index <= reached ? "bg-accent/40" : "bg-white/10"
+                  className={`relative z-10 flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-1 transition ${
+                    stopped && i === 1
+                      ? "bg-white/[0.06] text-white/60 ring-white/20"
+                      : done
+                        ? "bg-accent text-white ring-accent"
+                        : here
+                          ? "bg-accent/20 text-accent-soft ring-accent/60 shadow-[0_0_14px_rgba(183,90,68,0.55)]"
+                          : "bg-ink-850 text-white/30 ring-white/10"
                   }`}
-                />
-              ) : null}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : i + 1}
+                </span>
 
-              <span
-                aria-hidden
-                className={`relative z-10 flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-1 transition ${
-                  closed
-                    ? "bg-white/[0.06] text-white/60 ring-white/20"
-                    : done
-                      ? "bg-accent text-white ring-accent"
-                      : here
-                        ? "bg-accent/20 text-accent-soft ring-accent/45"
-                        : "bg-ink-850 text-white/30 ring-white/10"
-                }`}
-              >
-                {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : index + 1}
-              </span>
+                {/* The phase's own progress, as far as the next marker. */}
+                <span aria-hidden className="relative mx-1.5 h-[3px] flex-1 rounded-full bg-white/10">
+                  <span
+                    className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                  {here && pct > 0 && pct < 100 ? (
+                    <span
+                      className="absolute top-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_12px_3px_rgba(183,90,68,0.6)]"
+                      style={{ left: `${pct}%` }}
+                    />
+                  ) : null}
+                </span>
+              </div>
 
               <p
-                className={`px-0.5 text-[11px] leading-tight ${
+                className={`truncate text-[12px] leading-tight ${
                   done || here ? "font-medium text-white" : "text-white/35"
                 }`}
               >
-                {closed ? "Not this cohort" : stage.short}
+                {stopped && i === 1 ? "Not this cohort" : phase.label}
               </p>
             </li>
           );
         })}
       </ol>
     </div>
+  );
+}
+
+/**
+ * The card's one button: prominent when there is something for the applicant
+ * to do ("Book your Dialogue slot", "Confirm and pay"), a quiet way back in
+ * when the next move is the Legend's or the team's.
+ */
+function CardAction({ href, action }: { href: string; action: NextAction }) {
+  return (
+    <Link
+      href={href}
+      className={
+        action.primary
+          ? "mt-6 inline-flex self-start rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+          : "mt-6 inline-flex self-start rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:text-white"
+      }
+    >
+      {action.label}
+      {action.primary ? " →" : ""}
+    </Link>
   );
 }
 
@@ -473,36 +539,3 @@ function Payments({ payments }: { payments: PaymentRecord[] }) {
   );
 }
 
-/** The four steps the applicant walks. Mirrors the wizard's own labels. */
-const STEP_LABELS = ["Your details", "Your cases", "Pick a slot", "Confirm & pay"];
-
-/** An unfinished application: which step, and the way back into it. */
-function DraftProgress({ currentStep, resumeTo }: { currentStep: number; resumeTo: string }) {
-  const step = Math.min(Math.max(currentStep, 1), STEP_LABELS.length);
-
-  return (
-    <div className="mt-6">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
-        <span>
-          Step {step} of {STEP_LABELS.length}
-        </span>
-        <span className="text-white/30">{STEP_LABELS[step - 1]}</span>
-      </div>
-      <div className="mt-2 flex gap-1.5" aria-hidden>
-        {STEP_LABELS.map((label, index) => (
-          <span
-            key={label}
-            className={`h-1 flex-1 rounded-full ${index < step ? "bg-accent" : "bg-white/10"}`}
-          />
-        ))}
-      </div>
-
-      <Link
-        href={resumeTo}
-        className="mt-5 inline-flex self-start rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
-      >
-        Continue application →
-      </Link>
-    </div>
-  );
-}
