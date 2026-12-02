@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Check,
@@ -726,6 +726,11 @@ export function PracticeGrowthCalculator({
   defaultExpectedPatients = 300,
   ctaLabel,
 }: Props) {
+  // Unique per instance: the calculator can be on screen twice at once (the
+  // homepage section and the phone's Visualise your future sheet), and a
+  // repeated id would send a label tap to the other copy's field.
+  const idBase = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const gid = (name: string) => `${name}-${idBase}`;
   const [specs, setSpecs] = useState<Specialization[]>([]);
   // The caller wins where it has an opinion — a course page passes its own
   // specialty, which is that page's subject rather than a guess. Where it says
@@ -1407,14 +1412,14 @@ export function PracticeGrowthCalculator({
 
   return (
     <section
-      aria-labelledby="growth-title"
+      aria-labelledby={gid("growth-title")}
       className={
         compact
           ? "h-full overflow-hidden rounded-xl bg-ink-800"
           : "overflow-hidden rounded-[16px] bg-ink-800"
       }
     >
-      <h2 id="growth-title" className="sr-only">
+      <h2 id={gid("growth-title")} className="sr-only">
         Estimate your practice growth
       </h2>
 
@@ -1424,7 +1429,7 @@ export function PracticeGrowthCalculator({
           {/* Specialization */}
           <div>
             <label
-              htmlFor="growth-specialty"
+              htmlFor={gid("growth-specialty")}
               className="inline-flex items-center gap-2 text-[14px] text-white"
             >
               Specialisation
@@ -1444,7 +1449,7 @@ export function PracticeGrowthCalculator({
             </label>
             <div className="relative mt-2">
               <select
-                id="growth-specialty"
+                id={gid("growth-specialty")}
                 value={specSlug}
                 onChange={(e) => setSpecSlug(e.target.value)}
                 disabled={lockSpecialty || specs.length === 0}
@@ -1476,7 +1481,7 @@ export function PracticeGrowthCalculator({
           {/* Practice location */}
           <div>
             <label
-              htmlFor="growth-location"
+              htmlFor={gid("growth-location")}
               className="inline-flex items-center gap-2 text-[14px] text-white"
             >
               Practice Location
@@ -1496,15 +1501,15 @@ export function PracticeGrowthCalculator({
             </label>
             <div ref={locationBoxRef} className="relative mt-2">
               <input
-                id="growth-location"
+                id={gid("growth-location")}
                 type="text"
                 role="combobox"
                 aria-expanded={placesOpen}
-                aria-controls="growth-location-list"
+                aria-controls={gid("growth-location-list")}
                 aria-autocomplete="list"
                 aria-activedescendant={
                   placesOpen && highlight >= 0
-                    ? `growth-location-opt-${highlight}`
+                    ? `${gid("growth-location-opt")}-${highlight}`
                     : undefined
                 }
                 autoComplete="off"
@@ -1527,7 +1532,7 @@ export function PracticeGrowthCalculator({
 
               {placesOpen && places.length > 0 && (
                 <ul
-                  id="growth-location-list"
+                  id={gid("growth-location-list")}
                   role="listbox"
                   aria-label="Matching places"
                   className="no-scrollbar absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-lg border border-accent/40 bg-ink-850 py-1 shadow-2xl shadow-black/60"
@@ -1537,7 +1542,7 @@ export function PracticeGrowthCalculator({
                     return (
                       <li
                         key={`${s.pincode}-${s.place}`}
-                        id={`growth-location-opt-${i}`}
+                        id={`${gid("growth-location-opt")}-${i}`}
                         role="option"
                         aria-selected={s.pincode === pincode}
                         onMouseEnter={() => setHighlight(i)}
@@ -1585,7 +1590,7 @@ export function PracticeGrowthCalculator({
           {/* Service radius — blue track, the one geographic control. */}
           <div>
             <Field
-              htmlFor="growth-radius"
+              htmlFor={gid("growth-radius")}
               label="Service Radius"
               hint={
                 areaLabel
@@ -1604,7 +1609,7 @@ export function PracticeGrowthCalculator({
               }
             />
             <Slider
-              id="growth-radius"
+              id={gid("growth-radius")}
               min={1}
               max={100}
               step={1}
@@ -1622,7 +1627,7 @@ export function PracticeGrowthCalculator({
           {/* Practice volume + pricing */}
           <div>
             <Field
-              htmlFor="growth-op"
+              htmlFor={gid("growth-op")}
               label="Annual Outpatients"
               hint="Set the number of outpatients you expect to care for each year."
               value={
@@ -1637,7 +1642,7 @@ export function PracticeGrowthCalculator({
               }
             />
             <Slider
-              id="growth-op"
+              id={gid("growth-op")}
               min={0}
               max={40000}
               step={10}
@@ -1650,7 +1655,7 @@ export function PracticeGrowthCalculator({
 
           <div>
             <Field
-              htmlFor="growth-op-fee"
+              htmlFor={gid("growth-op-fee")}
               label="Average Consultation Fee"
               hint="Set the average fee you intend to charge."
               value={
@@ -1665,7 +1670,7 @@ export function PracticeGrowthCalculator({
               }
             />
             <Slider
-              id="growth-op-fee"
+              id={gid("growth-op-fee")}
               min={0}
               max={5000}
               step={10}
@@ -1682,7 +1687,7 @@ export function PracticeGrowthCalculator({
 
           <div>
             <Field
-              htmlFor="growth-ip"
+              htmlFor={gid("growth-ip")}
               label="Annual Procedures"
               hint="Set the number of procedures you expect to perform each year."
               value={
@@ -1697,7 +1702,7 @@ export function PracticeGrowthCalculator({
               }
             />
             <Slider
-              id="growth-ip"
+              id={gid("growth-ip")}
               min={0}
               max={20000}
               step={10}
@@ -1713,7 +1718,7 @@ export function PracticeGrowthCalculator({
               "free location left" line shows), so this keeps a gap every time. */}
           <div className="lg:pb-3">
             <Field
-              htmlFor="growth-ip-fee"
+              htmlFor={gid("growth-ip-fee")}
               label="Average Procedure Fee"
               hint="Set the average fee you intend to charge."
               value={
@@ -1728,7 +1733,7 @@ export function PracticeGrowthCalculator({
               }
             />
             <Slider
-              id="growth-ip-fee"
+              id={gid("growth-ip-fee")}
               min={0}
               max={200000}
               step={100}
@@ -1903,7 +1908,7 @@ export function PracticeGrowthCalculator({
                   <button
                     type="button"
                     onClick={revealCoverage}
-                    aria-controls="coverage-breakdown"
+                    aria-controls={gid("coverage-breakdown")}
                     title="Additional geographical info"
                     aria-label="Additional geographical info — show the pincode coverage breakdown"
                     className="group/geo absolute left-5 top-[4.25rem] z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white/85 ring-1 ring-spark/30 backdrop-blur-sm transition hover:text-white hover:ring-spark/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark"
@@ -2035,7 +2040,7 @@ export function PracticeGrowthCalculator({
                       <button
                         type="button"
                         onClick={revealCoverage}
-                        aria-controls="coverage-breakdown"
+                        aria-controls={gid("coverage-breakdown")}
                         aria-label={`${pincodesCovered ?? "No"} pincodes covered — show the coverage breakdown`}
                         className="group/pin relative mt-2.5 flex w-full flex-wrap items-center gap-x-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-600"
                       >
@@ -2228,7 +2233,7 @@ export function PracticeGrowthCalculator({
                them straight here. Native <details>, so that arrives open on a
                keyboard, on touch, and with no JS at all. */
             <details
-              id="coverage-breakdown"
+              id={gid("coverage-breakdown")}
               ref={coverageRef}
               className="group rounded-lg bg-ink-850"
             >
@@ -2269,13 +2274,13 @@ export function PracticeGrowthCalculator({
                         the finger. */}
                     <div className="mt-4 flex items-center justify-end gap-2">
                       <label
-                        htmlFor="coverage-sort"
+                        htmlFor={gid("coverage-sort")}
                         className="text-[11px] uppercase tracking-wider text-white/40"
                       >
                         Sort
                       </label>
                       <select
-                        id="coverage-sort"
+                        id={gid("coverage-sort")}
                         value={coverageSort}
                         onChange={(e) => setCoverageSort(e.target.value as CoverageSortKey)}
                         className="cursor-pointer rounded-md bg-ink-800 px-2 py-1 text-xs text-white/80 ring-1 ring-white/10 transition hover:text-white focus:outline-none focus:ring-1 focus:ring-accent"

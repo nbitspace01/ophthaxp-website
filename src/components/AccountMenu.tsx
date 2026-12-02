@@ -74,8 +74,17 @@ export function AccountMenu() {
   // Nobody signed in — the icon is the login link itself.
   if (!signedIn) {
     return (
-      // Brings the reader back to this page after logging in.
-      <LoginLink ariaLabel="Log in or create an account" className={`group/tip relative ${iconCls}`}>
+      <>
+      {/* Phones: the words, not an icon — the one thing a first-time visitor
+          needs to find in the header. Same link, same return to this page. */}
+      <LoginLink
+        ariaLabel="Log in or create an account"
+        className="inline-flex h-9 items-center rounded-full px-3 text-[14px] font-medium text-white/90 ring-1 ring-white/15 transition hover:text-accent-soft sm:hidden"
+      >
+        Log in
+      </LoginLink>
+      {/* Brings the reader back to this page after logging in. */}
+      <LoginLink ariaLabel="Log in or create an account" className={`group/tip relative hidden sm:inline-flex ${iconCls.replace("inline-flex ", "")}`}>
         <User className="h-[22px] w-[22px]" strokeWidth={1.6} aria-hidden />
         {/* Hover label, styled like the header tool chips' labels. Right-aligned
             because the icon is the last thing in the header. */}
@@ -86,6 +95,7 @@ export function AccountMenu() {
           Sign up
         </span>
       </LoginLink>
+      </>
     );
   }
 
