@@ -33,6 +33,7 @@ export function JourneySection({
   const cards = content.cards.map((card, i) => ({ ...card, art: ARTS[i % ARTS.length] }));
   return (
     <section
+      id="journey"
       aria-labelledby="journey-title"
       className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14 lg:px-14"
     >

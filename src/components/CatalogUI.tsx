@@ -98,7 +98,7 @@ export function FilterChip({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center rounded-[10px] border px-5 py-3 text-[15px] leading-none transition",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-[10px] border px-5 py-3 text-[15px] leading-none transition",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark/50",
         selected
           ? "border-spark bg-transparent font-medium text-spark"

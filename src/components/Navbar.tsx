@@ -76,7 +76,9 @@ export function Navbar() {
         <nav
           id="mobile-nav"
           aria-label="Menu"
-          className="max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-white/10 px-5 pb-5 pt-2 lg:hidden"
+          // pb-24 on phones: the last links can scroll clear of the bottom tab
+          // bar (MobileTabBar) instead of sitting underneath it.
+          className="max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-white/10 px-5 pb-24 pt-2 sm:pb-5 lg:hidden"
         >
           <ul>
             {LINKS.map((l) => (

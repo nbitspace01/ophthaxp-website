@@ -35,7 +35,7 @@ export default function ContactPage() {
           <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-5">
             <p className="text-xs uppercase tracking-[0.2em] text-white/40">Email</p>
             <a
-              className="mt-2 block text-lg text-accent-soft underline [overflow-wrap:anywhere]"
+              className="mt-2 block text-[15px] text-accent-soft underline [overflow-wrap:anywhere] sm:text-lg"
               href={`mailto:${LEGAL.supportEmail}`}
             >
               {LEGAL.supportEmail}

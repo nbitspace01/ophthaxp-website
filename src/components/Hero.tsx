@@ -23,10 +23,17 @@ const STRIP_MIN = 7;
 export function Hero({
   images,
   content = DEFAULT_HOMEPAGE.hero,
+  quickLinks = [],
 }: {
   images?: HeroImage[];
   /** The headline, taglines and button, from the admin's Homepage tab. */
   content?: HomepageContent["hero"];
+  /**
+   * Phones only: the next sections to read, as a row under the button
+   * ("Making of a Legend ›", "Your Path into LoM ›"), so a first-time visitor
+   * sees where to go without scrolling to find it.
+   */
+  quickLinks?: Array<{ label: string; href: string }>;
 }) {
   let strip = images && images.length > 0 ? images : FALLBACK_HERO_IMAGES;
   while (strip.length < STRIP_MIN) strip = [...strip, ...strip];
@@ -69,6 +76,27 @@ export function Hero({
             {content.ctaLabel}
           </Link>
         </div>
+
+        {quickLinks.length ? (
+          <nav
+            aria-label="On this page"
+            className="animate-fadeUp mt-7 grid border-y border-white/10 [animation-delay:820ms] sm:hidden"
+            style={{ gridTemplateColumns: `repeat(${quickLinks.length}, minmax(0, 1fr))` }}
+          >
+            {quickLinks.map((link, i) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className={`flex items-center justify-center gap-1 px-2 py-3 text-[13px] text-white/80 transition hover:text-white ${
+                  i > 0 ? "border-l border-white/10" : ""
+                }`}
+              >
+                <span className="truncate">{link.label}</span>
+                <span aria-hidden className="text-accent-soft">›</span>
+              </a>
+            ))}
+          </nav>
+        ) : null}
       </div>
     </section>
   );

@@ -10,6 +10,8 @@ import { SmartAssist } from "@/components/SmartAssist";
 import { FaqSection } from "@/components/FaqSection";
 import { LEGAL } from "@/lib/legal";
 import { Footer } from "@/components/Footer";
+import { MobileGrowthTools } from "@/components/MobileGrowthTools";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { fetchHomepageContent } from "@/lib/homepage";
 import { COMING_SOON } from "@/lib/homepageContent";
 import { courseListJsonLd, jsonLdHtml } from "@/lib/seo";
@@ -46,34 +48,65 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(courseLd) }}
       />
       <Navbar />
-      <main>
-        <Hero images={heroImages} content={content.hero} />
-        <JourneySection content={content.journey} />
-        <LegendsVideo featured={featuredProgramme} heading={content.film.heading} />
-        <ProgramsSection
-          doctors={selectDisplayDoctors(doctors).map(publicDoctor)}
-          programs={programs.map(publicProgram)}
-          content={content.programmes}
-        />
-        <HowItWorks
-          eyebrow={content.path.eyebrow}
-          heading={content.path.heading}
-          steps={content.path.steps}
-          emptyText={COMING_SOON}
-        />
-        <HomeRoiSection content={content.roi} />
-        <CertificatesPromo content={content.certificates} />
+      {/* Phones get their own order, so the first screens answer "what is
+          this and what do I do": the hero, then the programmes, then the
+          tools — the rest follows. From `sm` up it is the page as it was
+          (`order` does nothing outside the phone's flex column). */}
+      <main className="flex flex-col sm:block">
+        <div className="order-1">
+          <Hero
+            images={heroImages}
+            content={content.hero}
+            quickLinks={[
+              { label: content.journey.heading, href: "#journey" },
+              { label: content.path.heading, href: "#how-it-works" },
+            ]}
+          />
+        </div>
+        <div className="order-4">
+          <JourneySection content={content.journey} />
+        </div>
+        <div className="order-6">
+          <LegendsVideo featured={featuredProgramme} heading={content.film.heading} />
+        </div>
+        <div className="order-2">
+          <ProgramsSection
+            doctors={selectDisplayDoctors(doctors).map(publicDoctor)}
+            programs={programs.map(publicProgram)}
+            content={content.programmes}
+          />
+        </div>
+        <div className="order-3 sm:hidden">
+          <MobileGrowthTools certificateLabel="Certificate" faqLabel="FAQs" />
+        </div>
+        <div className="order-5">
+          <HowItWorks
+            eyebrow={content.path.eyebrow}
+            heading={content.path.heading}
+            steps={content.path.steps}
+            emptyText={COMING_SOON}
+          />
+        </div>
+        <div className="order-7">
+          <HomeRoiSection content={content.roi} />
+        </div>
+        <div className="order-8">
+          <CertificatesPromo content={content.certificates} />
+        </div>
         {/* <SmartAssist /> */}
-        <FaqSection
-          content={content.faq}
-          support={{
-            email: LEGAL.supportEmail,
-            phone: LEGAL.supportPhone,
-            hours: LEGAL.supportHours,
-          }}
-        />
+        <div className="order-9">
+          <FaqSection
+            content={content.faq}
+            support={{
+              email: LEGAL.supportEmail,
+              phone: LEGAL.supportPhone,
+              hours: LEGAL.supportHours,
+            }}
+          />
+        </div>
       </main>
       <Footer />
+      <MobileTabBar />
     </>
   );
 }

@@ -262,10 +262,9 @@ function ArcCard({
 function PhaseAxis({ left, right }: { left: string; right: string }) {
   return (
     // Below 360px the line and gaps shrink so both labels fit; wider screens unchanged.
-    <div className="phase-axis grid items-center max-[359px]:!gap-2 max-[359px]:![grid-template-columns:auto_minmax(8px,1fr)_auto]" style={{
+    <div className="phase-axis grid items-center text-[9.5px] tracking-[.12em] lg:text-[8px] lg:tracking-[.24em] max-[359px]:!gap-2 max-[359px]:![grid-template-columns:auto_minmax(8px,1fr)_auto]" style={{
       gridTemplateColumns: "auto minmax(28px,1fr) auto",
-      gap: 12, color: "#b8b8bb", fontSize: 8, fontWeight: 650,
-      letterSpacing: ".24em", whiteSpace: "nowrap",
+      gap: 12, color: "#b8b8bb", fontWeight: 650, whiteSpace: "nowrap",
     }}>
       <span>{left}</span>
       <i className="block h-px" style={{ background: "linear-gradient(90deg,#57575b,#252527)" }}/>

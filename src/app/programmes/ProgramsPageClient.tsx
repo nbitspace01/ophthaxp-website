@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import {
   CatalogCard,
   CatalogEmpty,
@@ -130,7 +131,7 @@ export function ProgramsPageClient({
         <div
           role="tablist"
           aria-label="Filter by duration"
-          className="mx-auto flex max-w-5xl flex-wrap justify-center gap-3"
+          className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-auto sm:max-w-5xl sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0"
         >
           {availableBuckets.map((b) => (
             <FilterChip
@@ -224,6 +225,9 @@ export function ProgramsPageClient({
       </main>
 
       <Footer />
+
+
+      <MobileTabBar />
     </>
   );
 }

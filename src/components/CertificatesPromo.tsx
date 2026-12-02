@@ -14,6 +14,7 @@ export function CertificatesPromo({
 
   return (
     <section
+      id="certificates"
       aria-labelledby="certificates-title"
       className="mx-auto max-w-[1600px] py-10 sm:py-14"
     >
