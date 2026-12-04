@@ -127,7 +127,7 @@ function Filled({ outlook }: { outlook: OutlookSnapshot }) {
  */
 function Empty({ loading }: { loading: boolean }) {
   return (
-    <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-14 text-center">
+    <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-10 text-center sm:min-h-[280px] sm:py-14">
       <p className="max-w-md font-sans text-base font-medium leading-snug text-white/85">
         {loading
           ? "Looking for your last outlook…"

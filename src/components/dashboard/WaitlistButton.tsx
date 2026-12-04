@@ -23,11 +23,14 @@ export function WaitlistButton({
   tool,
   label,
   joined: initiallyJoined,
+  compact = false,
 }: {
   tool: string;
   /** The tool's name, for the screen-reader label — three identical buttons otherwise. */
   label: string;
   joined: boolean;
+  /** Header size: 36px tall, beside a status pill; "on the list" on one line. */
+  compact?: boolean;
 }) {
   const [joined, setJoined] = useState(initiallyJoined);
   const [saving, setSaving] = useState(false);
@@ -56,6 +59,15 @@ export function WaitlistButton({
     }
   };
 
+  if (joined && compact) {
+    return (
+      <p className="inline-flex h-9 items-center gap-2 rounded-full bg-emerald-500/[0.08] px-4 text-[13px] font-semibold text-emerald-300/90 ring-1 ring-emerald-400/25">
+        <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+        You&apos;re on the list
+      </p>
+    );
+  }
+
   if (joined) {
     return (
       <div>
@@ -74,7 +86,9 @@ export function WaitlistButton({
         type="button"
         onClick={join}
         disabled={saving}
-        className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-70"
+        className={`inline-flex items-center gap-2 rounded-full bg-accent font-semibold text-white transition ${
+          compact ? "h-9 px-4 text-[13px]" : "px-5 py-2.5 text-sm"
+        } hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-70`}
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
         Count me in

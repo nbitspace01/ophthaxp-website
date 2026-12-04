@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readActivity, type ActivityEvent } from "@/lib/activity";
+import { matchesFromActivity, type MatchCandidate } from "@/lib/activityMatch";
 import { ArrowRight } from "lucide-react";
 import { PointerGlow } from "./PointerGlow";
 
@@ -30,6 +32,8 @@ export interface PathwayMatch {
   duration?: string;
   /** The programme's own highlights, used as the chips on the matched pane. */
   tags?: string[];
+  /** Why this programme was matched, from the doctor's activity (lib/yourMatch.ts). */
+  reason?: string;
 }
 
 export interface PathwayRecord {
@@ -42,13 +46,41 @@ export interface PathwayRecord {
 
 type View = "discovery" | "record";
 
+/** A programme Your Match may pick: what to score it on and what to show. */
+export type YourMatchCandidate = MatchCandidate & Pick<PathwayMatch, "blurb" | "mentor">;
+
 export function PathwaysPanel({
-  match,
+  match: serverMatch,
   record,
+  candidates = [],
+  outlookEvent,
 }: {
   match: PathwayMatch | null;
   record: PathwayRecord;
+  /** The programmes not applied for, for Your Match to score. */
+  candidates?: YourMatchCandidate[];
+  /** The outlook saved on the account, counted with this browser's activity. */
+  outlookEvent?: ActivityEvent;
 }) {
+  /* Your Match from what the doctor has done (lib/activityMatch.ts): pages
+     viewed, Legends opened, filters, films, outlooks. Worked out in the browser,
+     where the activity is kept; until then — or with nothing to go on — the
+     match the page sent is shown. */
+  /** The top three, best first; null until the browser's activity is read. */
+  const [matches, setMatches] = useState<PathwayMatch[] | null>(null);
+  useEffect(() => {
+    const events = readActivity();
+    if (outlookEvent) events.push(outlookEvent);
+    const found = matchesFromActivity(candidates, events, 3);
+    setMatches(
+      found.flatMap((m) => {
+        const c = candidates.find((x) => x.slug === m.slug);
+        return c ? [{ name: c.name, slug: c.slug, blurb: c.blurb, mentor: c.mentor, reason: m.reason }] : [];
+      }),
+    );
+    // Once, on arrival: the activity is read as it stands when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Somebody with an application open is far more likely to have come here to
   // check it, so that is what opens.
   const [view, setView] = useState<View>(record.total > 0 ? "record" : "discovery");
@@ -96,19 +128,37 @@ export function PathwaysPanel({
       <hr className="mt-6 border-white/[0.07]" />
 
       <div className="mt-8 flex flex-1 flex-col">
-        {view === "discovery" ? <Discovery match={match} /> : <Record record={record} />}
+        {view === "discovery" ? (
+          <Discovery matches={matches} programmesAvailable={Boolean(serverMatch) || candidates.length > 0} />
+        ) : (
+          <Record record={record} />
+        )}
       </div>
     </section>
   );
 }
 
-function Discovery({ match }: { match: PathwayMatch | null }) {
-  if (!match) {
+/**
+ * Your Match: up to three programmes suggested from what the doctor has done,
+ * best first, each saying why. With nothing done yet it says so, and points to
+ * the two things that create a match — rather than suggesting a programme for
+ * no reason.
+ */
+function Discovery({
+  matches,
+  programmesAvailable,
+}: {
+  matches: PathwayMatch[] | null;
+  programmesAvailable: boolean;
+}) {
+  const eyebrow = (
+    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">Suggested for you</p>
+  );
+
+  if (!programmesAvailable) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
-          A considered match
-        </p>
+        {eyebrow}
         <p className="mt-4 text-sm leading-relaxed text-white/55">
           The programme list is not loading just now. Everything on offer is one card over.
         </p>
@@ -117,14 +167,85 @@ function Discovery({ match }: { match: PathwayMatch | null }) {
     );
   }
 
+  // Reading this browser's activity: a moment, so nothing flashes in and out.
+  if (matches === null) {
+    return (
+      <>
+        {eyebrow}
+        <div className="mt-4 grid gap-2.5" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[58px] animate-pulse rounded-xl bg-white/[0.04]" />
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (matches.length === 0) {
+    return (
+      <>
+        {eyebrow}
+        <div className="mt-4 rounded-xl bg-white/[0.03] px-4 py-5 ring-1 ring-white/[0.07]">
+          <p className="text-[15px] font-semibold text-white">No match yet</p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-white/55">
+            Explore the programmes or run Visualise your future — your matches will appear here,
+            based on what you look at.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="#explore-programmes"
+              className="rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-accent-deep"
+            >
+              Explore programmes
+            </Link>
+            <Link
+              href="/account/horizon"
+              className="rounded-full bg-white/[0.06] px-4 py-2 text-[13px] font-semibold text-white/85 ring-1 ring-white/10 transition hover:bg-white/[0.1]"
+            >
+              Visualise your future
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
-        A considered match
-      </p>
-      <h2 className="mt-3 font-sans text-xl font-bold leading-tight text-white">{match.name}</h2>
-      <p className="mt-4 text-sm leading-relaxed text-white/55">{match.blurb}</p>
-      <Cta href={`/programmes/${match.slug}`} label="View pathway" />
+      {eyebrow}
+      <ol className="mt-4 grid gap-2.5">
+        {matches.map((m, i) => (
+          <li key={m.slug}>
+            <Link
+              href={`/programmes/${m.slug}`}
+              className={`group/match flex items-start gap-3 rounded-xl px-3.5 py-3 ring-1 transition ${
+                i === 0
+                  ? "bg-accent/10 ring-accent/25 hover:bg-accent/15"
+                  : "bg-white/[0.03] ring-white/[0.07] hover:bg-white/[0.06]"
+              }`}
+            >
+              <span
+                className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11.5px] font-bold tabular-nums ${
+                  i === 0 ? "bg-accent text-white" : "bg-white/10 text-white/75"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-semibold leading-snug text-white">{m.name}</span>
+                {m.reason ? (
+                  <span className="mt-1 block text-[12.5px] leading-relaxed text-white/60">{m.reason}</span>
+                ) : null}
+                {m.mentor ? <span className="mt-0.5 block text-[12px] text-white/40">with {m.mentor}</span> : null}
+              </span>
+              <ArrowRight
+                className="mt-1 h-4 w-4 shrink-0 text-accent transition group-hover/match:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

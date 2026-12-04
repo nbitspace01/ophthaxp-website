@@ -139,6 +139,17 @@ function Tab({
   return (
     <a
       href={onDashboard ? `#${section.id}` : `/account#${section.id}`}
+      onClick={(e) => {
+        // Phones show the tools in Your Space's row, not as Growth Lab cards.
+        if (
+          onDashboard &&
+          section.id === "growth-lab" &&
+          window.matchMedia("(max-width: 639px)").matches
+        ) {
+          e.preventDefault();
+          document.getElementById("your-space")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }}
       aria-current={active ? "true" : undefined}
       /* The hover is the marketing header's, so the two bars feel like one
          site: the label warms to terracotta rather than just brightening. The

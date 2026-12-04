@@ -43,7 +43,50 @@ export function ThreadRail({
   };
 
   return (
-    <div className="p-5 sm:p-7">
+    <div className="p-4 sm:p-7">
+      {/* Phones: the four tools as one row of icon buttons, like an app's tab
+          row — every tool one tap away, instead of a list a screen tall. The
+          panel for the tapped one opens right under it. */}
+      <div className="sm:hidden">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/40">Your LoM thread</p>
+        <div role="tablist" aria-label="Your LoM thread" className="mt-3 grid grid-cols-4 gap-1.5">
+          {THREAD.map((item) => {
+            const selected = item.key === active;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`thread-pane-${item.key}`}
+                onClick={() => onSelect(item.key)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 ring-1 transition ${
+                  selected ? "bg-accent/[0.12] ring-accent/35" : "bg-white/[0.02] ring-white/[0.07]"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid h-9 w-9 place-items-center rounded-full ring-1 ${
+                    selected ? "bg-accent/20 text-accent-soft ring-accent/40" : "bg-ink-850 text-white/55 ring-white/10"
+                  }`}
+                >
+                  <Icon className="h-[17px] w-[17px]" strokeWidth={1.6} />
+                </span>
+                <span
+                  className={`w-full truncate text-center text-[11px] font-semibold ${
+                    selected ? "text-white" : "text-white/60"
+                  }`}
+                >
+                  {item.key === "horizon" ? "Visualise" : item.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="hidden sm:block">
       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">
         Your LoM thread
       </p>
@@ -129,6 +172,7 @@ export function ThreadRail({
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

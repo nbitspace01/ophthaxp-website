@@ -20,7 +20,7 @@ export function MatchedPathwayPane({ match }: { match: PathwayMatch | null }) {
         footnote="The programme list is not loading just now."
         cta={{ label: "Browse programmes", href: "#explore-programmes" }}
       >
-        <div className="flex h-full min-h-[280px] items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-14 text-center">
+        <div className="flex h-full min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-10 text-center sm:min-h-[280px] sm:py-14">
           <p className="max-w-md text-sm leading-relaxed text-white/55">
             Everything on offer is in the Pathways section below.
           </p>

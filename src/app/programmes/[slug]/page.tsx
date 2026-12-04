@@ -13,6 +13,8 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { FaqGrid } from "@/components/FaqGrid";
 import { CourseStickyFooter } from "@/components/CourseStickyFooter";
 import { CourseApplyButton } from "@/components/CourseApplyButton";
+import { TrackActivity } from "@/components/TrackActivity";
+import { specialtyWords } from "@/lib/yourMatch";
 import { ImageBackdrop } from "@/components/ImageBackdrop";
 import { SmartFitImage } from "@/components/SmartFitImage";
 import {
@@ -294,6 +296,15 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(courseLd) }}
       />
       <Navbar />
+      {/* Your Match: this programme was viewed. */}
+      <TrackActivity
+        event={{
+          k: "programme",
+          slug: p.slug,
+          name: p.name.replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim(),
+          words: specialtyWords([...(p.specialties ?? []), p.specialty ?? "", p.name].join(" ")),
+        }}
+      />
       <main className="bg-ink-950 text-white">
         {/* ══════════════════════════════════════════════════════════════
             § 1 — HERO   Portrait column left, copy column right

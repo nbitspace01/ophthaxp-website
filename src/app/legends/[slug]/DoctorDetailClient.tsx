@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { optimizedImageUrl } from "@/lib/imageUrl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackActivity } from "@/lib/activity";
+import { specialtyWords } from "@/lib/yourMatch";
 import { Play, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -97,6 +99,15 @@ export function DoctorDetailClient({
   /** The specialty filter the reader clicked through from on the Legends page. */
   fromSpecialty?: string;
 }) {
+  // Your Match: this Legend's profile was opened.
+  useEffect(() => {
+    trackActivity({
+      k: "legend",
+      slug: doctor.slug,
+      name: doctor.name,
+      words: specialtyWords((doctor.specialty ?? []).join(" ")),
+    });
+  }, [doctor.slug, doctor.name, doctor.specialty]);
   const rootRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const filmVideoRef = useRef<HTMLVideoElement>(null);

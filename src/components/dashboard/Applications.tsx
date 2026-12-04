@@ -404,8 +404,8 @@ function CardAction({ href, action }: { href: string; action: NextAction }) {
       href={href}
       className={
         action.primary
-          ? "mt-6 inline-flex self-start rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
-          : "mt-6 inline-flex self-start rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:text-white"
+          ? "mt-5 inline-flex h-9 items-center self-start whitespace-nowrap rounded-full bg-accent px-4 text-[13px] font-semibold text-white transition hover:bg-accent-deep sm:mt-6 sm:h-auto sm:px-6 sm:py-3 sm:text-[15px]"
+          : "mt-5 inline-flex h-9 items-center self-start whitespace-nowrap rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white/80 transition hover:border-white/25 hover:text-white sm:mt-6 sm:h-auto sm:px-5 sm:py-2.5 sm:text-sm"
       }
     >
       {action.label}

@@ -7,6 +7,7 @@ import { Play, Sparkle, X } from "lucide-react";
 import { HERO_VIDEO_POSTER } from "@/lib/data";
 import type { FeaturedProgramme } from "@/lib/courses";
 import { ImageBackdrop } from "@/components/ImageBackdrop";
+import { trackActivity } from "@/lib/activity";
 
 /**
  * Shown until a course is switched on as "Featured Programme" in the admin;
@@ -235,7 +236,11 @@ const onFullscreenChange = () => {
               <button
                 ref={triggerRef}
                 type="button"
-                onClick={() => setPlaying(true)}
+                onClick={() => {
+                  setPlaying(true);
+                  // Your Match: this programme's film was played.
+                  if (featured?.slug) trackActivity({ k: "video", slug: featured.slug, name: FEATURED.programme });
+                }}
                 aria-label={`Play ‘${FEATURED.cta}’ for ${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}.`}
                 className="mt-3 inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/25 bg-black/40 px-4 py-2.5 text-[14px] font-medium text-white backdrop-blur-sm transition sm:mt-6 sm:gap-2.5 sm:px-6 sm:py-3 sm:text-[15px] sm:hover:border-accent sm:hover:bg-accent"
               >

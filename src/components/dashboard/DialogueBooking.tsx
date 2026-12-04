@@ -62,7 +62,7 @@ export function DialogueBookingButton(props: DialogueBookingProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-6 inline-flex self-start rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+        className="mt-5 inline-flex h-9 items-center self-start whitespace-nowrap rounded-full bg-accent px-4 text-[13px] font-semibold text-white transition hover:bg-accent-deep sm:mt-6 sm:h-auto sm:px-6 sm:py-3 sm:text-[15px]"
       >
         {props.label} →
       </button>

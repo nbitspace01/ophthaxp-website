@@ -18,6 +18,8 @@ import { DOCTORS } from "@/lib/data";
 import type { Doctor, Program, Specialty } from "@/types";
 import { UpdatingNotice } from "@/components/UpdatingNotice";
 import { byFeaturedStamp, cn, featuredStamp } from "@/lib/utils";
+import { trackActivity } from "@/lib/activity";
+import { specialtyWords } from "@/lib/yourMatch";
 
 /**
  * The filter chips, in display order, each with its mark from the Figma icon
@@ -267,7 +269,14 @@ export function ProgramsSection({
               type="button"
               role="tab"
               aria-selected={selected}
-              onClick={() => setActive(tab.key)}
+              onClick={() => {
+                setActive(tab.key);
+                // Your Match: this specialty was looked at.
+                if (tab.key !== "all") {
+                  const words = specialtyWords([...tab.specialties, tab.label].join(" "));
+                  if (words.length) trackActivity({ k: "filter", name: tab.label, words });
+                }
+              }}
               className={cn(
                 "inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] border px-3 py-2 text-[13px] transition sm:px-5 sm:py-3 sm:text-[15px]",
                 selected

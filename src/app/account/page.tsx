@@ -8,6 +8,8 @@ import { doctorName } from "@/lib/utils";
 import { fetchCoursesFromBackend } from "@/lib/courses";
 import { outlookOwnerKey, readOutlookForOwner } from "@/lib/outlookApi";
 import { parseOutlook } from "@/lib/outlookSnapshot";
+import { pickYourMatch, specialtyWords } from "@/lib/yourMatch";
+import type { YourMatchCandidate } from "@/components/dashboard/PathwaysPanel";
 import { waitlistFor } from "@/lib/waitlistApi";
 import { PageHeading } from "@/components/dashboard/PageHeading";
 import { YourSpace } from "@/components/dashboard/YourSpace";
@@ -16,6 +18,8 @@ import { PointerGlow } from "@/components/dashboard/PointerGlow";
 
 import { THREAD } from "@/components/dashboard/thread";
 import { PaymentReturnNotice } from "@/components/dashboard/PaymentReturnNotice";
+import { MobileTabBar } from "@/components/MobileTabBar";
+import { nextActionFor } from "@/lib/applicationStatus";
 import {
   ApplicationList,
   loadApplications,
@@ -96,17 +100,26 @@ export default async function AccountPage({
 
   const applied = new Set(rows.map((row) => row.courseName.trim().toLowerCase()).filter(Boolean));
 
-  /* The suggestion is the first programme they have not already applied for — a
-     card pointing at the thing sitting half-finished below it would be noise.
-     Once they have applied for everything, it falls back to the first. */
-  const suggestion =
-    programs.find((program) => !applied.has(program.name.trim().toLowerCase())) ?? programs[0];
+  /* Your Match: the programme recommended from their activity — the specialty
+     and place of their latest Visualise your future outlook — never one they
+     have already applied for (lib/yourMatch.ts). With no outlook to go on it is
+     the first programme they have not applied for, as before. */
+  const outlook = parseOutlook(storedOutlook);
+  const picked = pickYourMatch({ programs, applied, outlook });
+  const suggestion = picked?.program;
+  /** "Ocular|Surface" — the admin's line break — reads as a space here. */
+  const matchName = suggestion ? suggestion.name.replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim() : "";
+  const matchBlurb = suggestion
+    ? (suggestion.headline || suggestion.tagline || suggestion.description || "").replace(/\s*\|\s*/g, " ").trim()
+    : "";
 
   const match: PathwayMatch | null = suggestion
     ? {
-        name: suggestion.name,
+        name: matchName,
         slug: suggestion.slug,
-        blurb: suggestion.headline || suggestion.tagline || suggestion.description || "",
+        // Left out when it only repeats the name.
+        blurb: matchBlurb.toLowerCase() === matchName.toLowerCase() ? "" : matchBlurb,
+        reason: picked?.reason ?? undefined,
         mentor: suggestion.faculty?.name || suggestion.mentorName,
         duration: durationLabel(suggestion.durationMonths, suggestion.durationWeeks),
         // The programme's own highlights, which are already written as short
@@ -114,6 +127,35 @@ export default async function AccountPage({
         tags: suggestion.highlights?.slice(0, 3),
       }
     : null;
+
+  /* Every programme not applied for, for Your Match to score in the browser
+     against what the doctor has done (lib/activityMatch.ts). */
+  const clean = (text: string) => text.replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim();
+  const candidates: YourMatchCandidate[] = programs
+    .filter((program) => !applied.has(program.name.trim().toLowerCase()))
+    .map((program) => {
+      const name = clean(program.name);
+      const blurb = clean(program.headline || program.tagline || program.description || "");
+      return {
+        slug: program.slug,
+        name,
+        words: specialtyWords([...(program.specialties ?? []), program.specialty ?? "", program.name].join(" ")),
+        nameWords: specialtyWords(program.name),
+        legendSlug: program.faculty?.slug,
+        blurb: blurb.toLowerCase() === name.toLowerCase() ? "" : blurb,
+        mentor: program.faculty?.name || program.mentorName,
+      };
+    });
+  /* The outlook saved on the account counts as activity too, so a doctor on a
+     new device is still matched by it. */
+  const outlookEvent = outlook
+    ? {
+        k: "outlook" as const,
+        name: outlook.specialization,
+        words: specialtyWords(outlook.specialization),
+        at: Date.parse(outlook.savedAt) || Date.now(),
+      }
+    : undefined;
 
   const latest = rows[0];
   const record: PathwayRecord = {
@@ -126,6 +168,45 @@ export default async function AccountPage({
 
   const tools = THREAD.filter((item) => item.key !== "pathways");
 
+  /* Phones: the one thing to do next, at the top (the meeting: key actions up
+     front, less scrolling). The first application waiting on the doctor;
+     otherwise their first outlook; otherwise finding a programme. */
+  const waiting = rows
+    .map((row) => ({
+      row,
+      action: nextActionFor({
+        applicationStatus: row.submitted ? "submitted" : "draft",
+        currentStep: row.currentStep,
+        leadStatus: row.leadStatus,
+      }),
+    }))
+    .find((x) => x.action.primary);
+  const nextStep: { eyebrow: string; title: string; body: string; label: string; href: string } | null = waiting
+    ? {
+        eyebrow: waiting.row.courseName,
+        title: waiting.row.headline.title,
+        body: waiting.row.headline.body,
+        label: waiting.action.label,
+        href: waiting.row.resumeTo,
+      }
+    : !outlook
+      ? {
+          eyebrow: "Visualise your future",
+          title: "Run your first outlook",
+          body: "See the patients you can reach and the impact you can make, for your own pincode. It takes about a minute.",
+          label: "Start",
+          href: "/account/horizon",
+        }
+      : rows.length === 0
+        ? {
+            eyebrow: "Pathways",
+            title: "Find your programme",
+            body: "See the programmes matched to what you have looked at.",
+            label: "See your match",
+            href: "#pathways",
+          }
+        : null;
+
   return (
     <>
       <section id="your-space" aria-labelledby="your-space-title" className="dash-section">
@@ -136,7 +217,7 @@ export default async function AccountPage({
           title="Curated for the Legend in you."
           aside={
             <>
-              <p className="flex items-center justify-end gap-2 text-sm text-white/60">
+              <p className="flex items-center gap-2 text-sm text-white/60 sm:justify-end">
                 <Lock className="h-3.5 w-3.5 text-white/30" aria-hidden />
                 Welcome back, {name}
               </p>
@@ -145,9 +226,32 @@ export default async function AccountPage({
           }
         />
 
+        {nextStep ? (
+          /* Phones only: the card the page opens on. */
+          <Link
+            href={nextStep.href}
+            className="relative mt-6 block overflow-hidden rounded-2xl bg-ink-900 p-4 ring-1 ring-accent/30 transition active:scale-[0.99] sm:hidden"
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-12 h-40 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(183,90,68,0.25),rgba(183,90,68,0))]"
+            />
+            <span className="relative block text-[10.5px] font-semibold uppercase tracking-[0.18em] text-accent-soft">
+              Your next step
+            </span>
+            <span className="relative mt-1 block truncate text-[11.5px] text-white/45">{nextStep.eyebrow}</span>
+            <span className="relative mt-2 block text-[17px] font-bold leading-snug text-white">{nextStep.title}</span>
+            <span className="relative mt-1 block text-[13px] leading-relaxed text-white/60">{nextStep.body}</span>
+            <span className="relative mt-3.5 inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-white">
+              {nextStep.label}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </span>
+          </Link>
+        ) : null}
+
         <YourSpace
           match={match}
-          outlook={parseOutlook(storedOutlook)}
+          outlook={outlook}
           joinedTools={joinedTools}
         />
       </section>
@@ -155,7 +259,9 @@ export default async function AccountPage({
       <section
         id="growth-lab"
         aria-labelledby="growth-lab-title"
-        className="dash-section mt-24 lg:mt-32"
+        /* Phones have the same three tools in the row above (Your Space), so
+           these cards are shown from sm up only. */
+        className="dash-section mt-24 hidden sm:block lg:mt-32"
       >
         <PageHeading
           id="growth-lab-title"
@@ -219,9 +325,9 @@ export default async function AccountPage({
                  programmes: a small pill saying how many, then the Legends
                  themselves as portrait tiles with their names. */
               <div className="relative mt-6 sm:mt-7">
-                <p className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/[0.04] px-3.5 py-1.5 text-[clamp(11.5px,3.2vw,13px)] ring-1 ring-white/[0.08]">
+                <p className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-white/[0.04] px-3.5 py-1.5 text-[clamp(11.5px,3.2vw,13px)] leading-snug ring-1 ring-white/[0.08] sm:rounded-full">
                   <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span className="truncate">
+                  <span className="min-w-0">
                     <span className="font-semibold text-white">
                       Taught by {legends.length} {legends.length === 1 ? "Legend" : "Legends"}
                     </span>
@@ -278,7 +384,7 @@ export default async function AccountPage({
             </div>
           </Link>
 
-          <PathwaysPanel match={match} record={record} />
+          <PathwaysPanel match={match} record={record} candidates={candidates} outlookEvent={outlookEvent} />
         </div>
 
         <div id="applications" className="dash-section mt-16 lg:mt-20">
@@ -298,6 +404,9 @@ export default async function AccountPage({
           </p>
         </div>
       </section>
+      {/* Phones: the same bottom bar as the homepage, so Your Space moves like
+          the rest of the site in the hand. */}
+      <MobileTabBar />
     </>
   );
 }

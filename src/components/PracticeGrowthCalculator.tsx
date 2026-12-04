@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { RoiSignupGate, type RoiQuota } from "@/components/RoiSignupGate";
 import { saveOutlook } from "@/lib/outlookSnapshot";
+import { trackActivity } from "@/lib/activity";
+import { specialtyWords } from "@/lib/yourMatch";
 import {
   practiceImpactPct,
   practiceRevenue,
@@ -1168,6 +1170,12 @@ export function PracticeGrowthCalculator({
         // Kept for the dashboard, whose Horizon pane opens on the last outlook
         // a doctor ran. Never awaited and never allowed to throw: it is a
         // convenience, and the calculator must not care whether it worked.
+        // Your Match: an outlook was run for this specialty.
+        {
+          const specLabel = specs.find((sp) => sp.slug === specSlug)?.label ?? specSlug;
+          const words = specialtyWords(`${specLabel} ${specSlug}`);
+          if (words.length) trackActivity({ k: "outlook", name: specLabel, words });
+        }
         saveOutlook(
           { ...(body.data as RoiResult), district: pinLookup?.district ?? null },
           practice,

@@ -40,7 +40,7 @@ export function PageHeading({
           {title}
         </Heading>
       </div>
-      {aside ? <div className="shrink-0 text-right">{aside}</div> : null}
+      {aside ? <div className="w-full text-left sm:w-auto sm:shrink-0 sm:text-right">{aside}</div> : null}
     </div>
   );
 }
