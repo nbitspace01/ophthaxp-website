@@ -116,6 +116,25 @@ export function combinedStageRank(
   return Math.max(stageRank(leadStatus), stageRankFromStep(currentStep));
 }
 
+/**
+ * Whether an application has really been sent, as the applicant sees it.
+ *
+ * The platform marks an application "submitted" as soon as its details step is
+ * saved, before the applicant has done their Caseroom cases. Filling in data is
+ * not sending an application, so until the applicant's own steps up to booking
+ * are done (or the lead has moved on) it is still theirs to finish: it must
+ * not read as "Submitted" or "Application received".
+ */
+export function isFullySubmitted(input: {
+  applicationStatus?: string;
+  currentStep?: number;
+  leadStatus?: string | null;
+}): boolean {
+  if (input.applicationStatus !== "submitted") return false;
+  const leadMovedOn = String(input.leadStatus ?? "new").trim() !== "new";
+  return leadMovedOn || Number(input.currentStep) >= STEP.booking;
+}
+
 export function isRejected(status: string | null | undefined): boolean {
   return String(status ?? "").trim() === "not_selected";
 }
@@ -158,12 +177,21 @@ export function headlineFor(input: {
   // wizard step is out of date and must not ask them to do what is done.
   const leadMovedOn = String(input.leadStatus ?? "new").trim() !== "new";
   const step = leadMovedOn ? 0 : Number(input.currentStep) || 0;
-  if (step === 2) {
-    return {
-      tone: "progress",
-      title: "Complete your Caseroom",
-      body: "Your Legend has assigned case(s). Submit them to open Dialogue booking.",
-    };
+  // Saved as "submitted" while the applicant's own steps are still to do —
+  // the details are in, the cases are not. That is an unfinished application:
+  // "In progress", never "Application received" / "being reviewed".
+  if (!leadMovedOn && step < STEP.booking) {
+    return step === STEP.cases
+      ? {
+          tone: "draft",
+          title: "Complete your Caseroom",
+          body: "Your details are saved. Your Legend has assigned case(s) — submit them to send your application and open Dialogue booking.",
+        }
+      : {
+          tone: "draft",
+          title: "Not finished yet",
+          body: "Your details are saved. Finish the remaining steps to send your application.",
+        };
   }
   if (step === 3) {
     return {

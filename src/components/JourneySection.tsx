@@ -35,13 +35,13 @@ export function JourneySection({
     <section
       id="journey"
       aria-labelledby="journey-title"
-      className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14 lg:px-14"
+      className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 sm:py-14 lg:px-14"
     >
 
 
       <h2
         id="journey-title"
-        className="mx-auto max-w-3xl text-center text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white"
+        className="mx-auto max-w-3xl text-center text-[clamp(1.35rem,6.4vw,1.75rem)] sm:text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white"
       >
         {content.heading}
       </h2>
@@ -53,7 +53,7 @@ export function JourneySection({
           {COMING_SOON}
         </p>
       ) : (
-      <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-6 xl:grid-cols-5">
+      <ul className="no-scrollbar -mx-5 mt-8 hidden snap-x snap-mandatory scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-4 sm:overflow-x-visible sm:px-0 sm:pb-0 lg:grid-cols-6 xl:grid-cols-5">
         {cards.map((card, i) => (
           <li
             key={`${i}-${card.title}`}
@@ -97,10 +97,6 @@ export function JourneySection({
       </ul>
       )}
 
-      {/* Says out loud what the peeking card only hints at. Rail only. */}
-      <p className="mt-4 text-center text-[12px] uppercase tracking-[0.18em] text-white/35 sm:hidden">
-        {cards.length > 1 ? `Swipe to see all ${cards.length}` : null}
-      </p>
     </section>
   );
 }

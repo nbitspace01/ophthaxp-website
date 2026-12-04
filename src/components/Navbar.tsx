@@ -127,7 +127,20 @@ export function Navbar() {
                   ) : (
                     // A plain link: a full page load scrolls to a homepage
                     // section from any page, which the menu needs nothing more for.
-                    <a href={tool.href} onClick={() => setOpen(false)} className="flex items-center gap-3 py-2.5">
+                    <a
+                      href={tool.href}
+                      onClick={(e) => {
+                        setOpen(false);
+                        // On a phone the Visualise your future section is not
+                        // on the homepage (it opens from Growth tools), so the
+                        // link goes to the Growth tools card instead.
+                        if (tool.key === "horizon" && window.matchMedia("(max-width: 639px)").matches) {
+                          e.preventDefault();
+                          window.location.href = "/#growth-tools";
+                        }
+                      }}
+                      className="flex items-center gap-3 py-2.5"
+                    >
                       {body}
                     </a>
                   )}

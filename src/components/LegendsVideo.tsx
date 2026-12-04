@@ -145,19 +145,20 @@ const onFullscreenChange = () => {
   return (
     <section
       aria-labelledby="legends-title"
-      className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14 lg:px-14"
+      className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 sm:py-14 lg:px-14"
     >
       <h2
         id="legends-title"
-        className="text-center text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white"
+        className="text-center text-[clamp(1.2rem,5.4vw,1.5rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]"
       >
         {heading}
       </h2>
 
       <div
-        className={`relative mt-8 w-full overflow-hidden rounded-[20px] bg-ink-850 sm:mt-14 sm:aspect-[1200/648] ${
-          /* Taller on phones so the badge and the copy each have room. */
-          playing ? "aspect-[16/10]" : "aspect-[4/5]"
+        className={`relative mt-5 w-full overflow-hidden rounded-[16px] bg-ink-850 sm:mt-14 sm:aspect-[1200/648] sm:rounded-[20px] ${
+          /* On a phone the card is the poster plus a short row of copy under
+             it, about half the height it used to take. */
+          playing ? "aspect-[16/10]" : ""
         }`}
       >
         {playing ? (
@@ -185,6 +186,10 @@ const onFullscreenChange = () => {
                 size, over a bright blurred copy of itself that fills any spare
                 edge, so a poster of another shape shows no dark strips. On a
                 phone the box is tall, so the poster sits at the top. */}
+            {/* Phones: the poster on its own, nothing laid over the face; the
+                copy sits under it. From sm up the copy is laid over the
+                poster's right side, as before. */}
+            <div className="relative aspect-video w-full sm:absolute sm:inset-0 sm:aspect-auto">
             {featured?.posterSrc && <ImageBackdrop src={POSTER_SRC} tone="bright" />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -194,7 +199,7 @@ const onFullscreenChange = () => {
                   ? `${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}`
                   : "Senior ophthalmology consultant introducing the Legends of Medicine mentorship cohorts"
               }
-              className={`relative h-full w-full ${featured?.posterSrc ? "object-contain object-top sm:object-center" : "object-cover"}`}
+              className={`relative h-full w-full ${featured?.posterSrc ? "object-contain object-center" : "object-cover"}`}
             />
 
             {/* Scrim — heaviest on the right so the overlay copy stays legible;
@@ -203,25 +208,26 @@ const onFullscreenChange = () => {
                 out on the right; the copy carries a soft shadow instead. */}
             <div
               aria-hidden
-              className={`pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.97)_0%,rgba(0,0,0,0.9)_30%,rgba(0,0,0,0.55)_55%,rgba(0,0,0,0.12)_78%,rgba(0,0,0,0)_92%)] ${
+              className={`pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0)_35%)] ${
                 featured?.posterSrc
                   ? "sm:bg-[linear-gradient(to_left,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.4)_22%,rgba(0,0,0,0.15)_45%,rgba(0,0,0,0)_65%)]"
                   : "sm:bg-[linear-gradient(to_left,rgba(0,0,0,0.97)_0%,rgba(0,0,0,0.9)_20%,rgba(0,0,0,0.55)_45%,rgba(0,0,0,0.12)_75%,rgba(0,0,0,0)_92%)]"
               }`}
             />
 
-            <span className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-black sm:right-8 sm:top-8">
-              <Sparkle className="h-3.5 w-3.5 fill-black" aria-hidden />
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-black sm:right-8 sm:top-8 sm:px-4 sm:py-2 sm:text-[13px]">
+              <Sparkle className="h-3 w-3 fill-black sm:h-3.5 sm:w-3.5" aria-hidden />
               Featured Programme
             </span>
+            </div>
 
-            <div className={`absolute inset-0 flex w-full flex-col items-center justify-end px-6 pb-8 text-center sm:left-auto sm:max-w-[26rem] sm:justify-center sm:px-10 sm:pb-0 ${featured?.posterSrc ? "sm:[text-shadow:0_2px_14px_rgba(0,0,0,0.75)]" : ""}`}>
-              <h3 className="font-serif text-[clamp(1.5rem,2.6vw,2.25rem)] font-medium leading-[1.25] text-white">
+            <div className={`relative flex w-full flex-col items-start px-4 pb-4 pt-3.5 text-left sm:absolute sm:inset-0 sm:left-auto sm:max-w-[26rem] sm:items-center sm:justify-center sm:px-10 sm:pb-0 sm:pt-0 sm:text-center ${featured?.posterSrc ? "sm:[text-shadow:0_2px_14px_rgba(0,0,0,0.75)]" : ""}`}>
+              <h3 className="font-serif text-[19px] font-medium leading-[1.25] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]">
                 {FEATURED.programme}
               </h3>
-              <span className="mt-5 block h-px w-6 bg-white/70" aria-hidden />
+              <span className="mt-5 hidden h-px w-6 bg-white/70 sm:block" aria-hidden />
               {FEATURED.legend && (
-              <p className="mt-5 text-sm text-white/70">
+              <p className="mt-1 text-[13px] text-white/70 sm:mt-5 sm:text-sm">
                 with <span className="font-semibold text-white">{FEATURED.legend}</span>
               </p>
               )}
@@ -231,7 +237,7 @@ const onFullscreenChange = () => {
                 type="button"
                 onClick={() => setPlaying(true)}
                 aria-label={`Play ‘${FEATURED.cta}’ for ${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}.`}
-                className="mt-6 inline-flex items-center gap-2.5 whitespace-nowrap rounded-[10px] border border-white/25 bg-black/40 px-5 py-3 text-[15px] font-medium text-white backdrop-blur-sm transition hover:border-accent hover:bg-accent sm:px-6"
+                className="mt-3 inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/25 bg-black/40 px-4 py-2.5 text-[14px] font-medium text-white backdrop-blur-sm transition sm:mt-6 sm:gap-2.5 sm:px-6 sm:py-3 sm:text-[15px] sm:hover:border-accent sm:hover:bg-accent"
               >
                 <Play className="h-4 w-4" aria-hidden />
                 {FEATURED.cta}

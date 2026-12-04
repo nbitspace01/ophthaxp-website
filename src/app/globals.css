@@ -1184,3 +1184,15 @@ body {
     opacity: 0;
   }
 }
+
+/* The phone's Visualise your future outlook: the map's credit line on one
+   small line instead of two large ones. */
+.roi-map-compact.leaflet-container .leaflet-control-attribution,
+.roi-map-compact .leaflet-control-attribution {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  line-height: 1.4;
+}

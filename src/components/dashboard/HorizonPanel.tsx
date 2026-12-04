@@ -92,7 +92,7 @@ function Filled({ outlook }: { outlook: OutlookSnapshot }) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">
           Latest outlook
         </p>
-        <h4 className="mt-2 font-serif text-[1.25rem] leading-tight text-white sm:text-[1.5rem]">
+        <h4 className="mt-2 font-sans font-extrabold tracking-[-0.015em] text-[1.25rem] leading-tight text-white sm:text-[1.5rem]">
           {outlook.specialization} <span className="text-white/30">·</span> {where}
         </h4>
 
@@ -128,7 +128,7 @@ function Filled({ outlook }: { outlook: OutlookSnapshot }) {
 function Empty({ loading }: { loading: boolean }) {
   return (
     <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-14 text-center">
-      <p className="max-w-md font-serif text-base leading-snug text-white/85">
+      <p className="max-w-md font-sans text-base font-medium leading-snug text-white/85">
         {loading
           ? "Looking for your last outlook…"
           : "Pick a location and a specialty, and see the practice your present choices are quietly building."}

@@ -44,7 +44,7 @@ function StartCard({
       <div className="relative">
         <Eyebrow>{enrollment ? enrollment.program_name : "Ready when you are"}</Eyebrow>
 
-        <h3 className="mt-3 font-serif text-[clamp(1.15rem,1.8vw,1.5rem)] leading-[1.2] text-white">
+        <h3 className="mt-3 font-sans font-bold text-[clamp(1.15rem,1.8vw,1.5rem)] leading-[1.2] text-white">
           New case
         </h3>
 

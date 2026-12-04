@@ -67,6 +67,8 @@ export function ProgramsSection({
   const [pageCount, setPageCount] = useState(1);
   const [activePage, setActivePage] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  /** Phones show the intro as two lines; "Read more" opens the rest in place. */
+  const [introOpen, setIntroOpen] = useState(false);
   const railRef = useRef<HTMLDivElement | null>(null);
 
   /**
@@ -218,23 +220,43 @@ export function ProgramsSection({
     >
       <h2
         id="programs-title"
-        className="text-center text-[clamp(1.75rem,3.1vw,2.6rem)] font-extrabold leading-tight tracking-[-0.015em] text-white"
+        className="whitespace-nowrap text-center text-[clamp(1.2rem,6vw,1.75rem)] font-extrabold leading-tight tracking-[-0.015em] text-white sm:whitespace-normal sm:text-[clamp(1.75rem,3.1vw,2.6rem)]"
       >
         {content.heading}
       </h2>
-      {/* Three lines on a phone, so the programmes themselves are on the first
-          screen; the whole text from `sm` up. */}
-      <p className="mx-auto mt-4 line-clamp-3 text-center text-[15px] leading-relaxed text-white/45 sm:line-clamp-none sm:text-[17px] lg:ml-[133px] lg:mr-[180px]">
+      {/* Two lines on a phone, so the filters and the programmes themselves
+          are on the first screen; "Read more" opens the rest where it is. The
+          whole text from `sm` up. */}
+      <p
+        id="programs-intro"
+        className={cn(
+          "mx-auto mt-3 text-center text-[13px] leading-relaxed text-white/50 sm:mt-4 sm:line-clamp-none sm:text-[17px] sm:text-white/45 lg:ml-[133px] lg:mr-[180px]",
+          introOpen ? "" : "line-clamp-2",
+        )}
+      >
         {content.intro}
       </p>
+      {content.intro ? (
+        <button
+          type="button"
+          aria-expanded={introOpen}
+          aria-controls="programs-intro"
+          onClick={() => setIntroOpen((v) => !v)}
+          className="mx-auto mt-1 block text-[12px] font-medium text-accent-soft sm:hidden"
+        >
+          {introOpen ? "Read less" : "Read more"}
+        </button>
+      ) : null}
 
-      {/* Specialty tabs. Seven chips wrap to four rows on a phone, so there they
-          are one scrolling row instead, bled to both edges like the rail below.
-          Wrapped and centred from sm up, as designed. */}
+      {/* Specialty tabs. On a phone every chip is on screen at once, on two
+          lines (smaller, without the icon), so a filter like Practice Mastery
+          is seen without a sideways scroll — the only sideways swipe in the
+          section is the programme rail below. Wrapped and centred from sm up,
+          as designed. */}
       <div
         role="tablist"
         aria-label="Specialty filters"
-        className="no-scrollbar -mx-5 mt-8 flex max-w-5xl gap-2.5 overflow-x-auto px-5 pb-1 sm:mx-auto sm:mt-14 sm:flex-wrap sm:justify-center sm:gap-3 sm:overflow-x-visible sm:px-0 sm:pb-0"
+        className="mx-auto mt-6 flex max-w-5xl flex-wrap justify-center gap-2 sm:mt-14 sm:gap-3"
       >
         {FILTERS.map((tab) => {
           const selected = active === tab.key;
@@ -247,13 +269,13 @@ export function ProgramsSection({
               aria-selected={selected}
               onClick={() => setActive(tab.key)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] border px-4 py-2.5 text-[14px] transition sm:px-5 sm:py-3 sm:text-[15px]",
+                "inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] border px-3 py-2 text-[13px] transition sm:px-5 sm:py-3 sm:text-[15px]",
                 selected
                   ? "border-spark bg-transparent font-medium text-spark"
-                  : "border-transparent bg-ink-800 text-white/70 hover:bg-ink-700 hover:text-white",
+                  : "border-transparent bg-ink-800 text-white/70 sm:hover:bg-ink-700 sm:hover:text-white",
               )}
             >
-              <Icon className="h-[22px] w-[22px]" />
+              <Icon className="hidden h-[22px] w-[22px] sm:block" />
               {tab.label}
             </button>
           );
@@ -265,7 +287,7 @@ export function ProgramsSection({
           scrolled-past cards slide off the left exactly the way upcoming ones
           bleed off the right — while keeping the first card on the content
           column. Body has overflow-x: clip, so it adds no page scrollbar. */}
-      <div className="relative mt-10 sm:mt-14">
+      <div className="relative mt-6 sm:mt-14">
         {/* Only where there is somewhere to go. pageCount is 1 whenever the
             track already fits, so a rail holding one or two cards shows no
             arrows rather than a pair of buttons that do nothing — the same
@@ -323,7 +345,7 @@ export function ProgramsSection({
                 <Link
                   key={courseSlug}
                   href={`/programmes/${courseSlug}`}
-                  className="group relative aspect-[306/482] w-[31vw] min-w-[108px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 hover:-translate-y-1 hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:w-[306px]"
+                  className="group relative aspect-[306/430] w-[40vw] min-w-[140px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:aspect-[306/482] sm:w-[306px] sm:hover:-translate-y-1 sm:hover:border-accent/60"
                 >
                   {isNew && (
                     <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
@@ -335,28 +357,29 @@ export function ProgramsSection({
                       src={image}
                       alt={`${d.name}${courseName ? `, ${courseName}` : ""}${d.city ? ` — ${d.city}` : ""}`}
                       fill
-                      sizes="(max-width: 640px) 31vw, 306px"
-                      className="object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+                      sizes="(max-width: 640px) 40vw, 306px"
+                      className="object-cover object-top transition duration-500 sm:group-hover:scale-[1.04]"
                     />
                   ) : (
                     <div className="absolute inset-0 bg-gradient-to-br from-accent-deep/50 to-black" />
                   )}
-                  {/* Bottom-up scrim so the title stays readable over any portrait. */}
+                  {/* Bottom-up scrim so the title stays readable over any portrait. Lower
+                      on a phone, so it stops below the face. */}
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0)_100%)]"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] sm:h-3/5 bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0)_100%)]"
                   />
                   {/* Title is the programme; the mentor is the credit line under
                       it. Every card in the rail has both - one without a
                       programme never got this far. */}
-                  <div className="absolute inset-x-0 bottom-0 px-1.5 pb-3 pt-8 text-center sm:px-5 sm:pb-6 sm:pt-12">
-                    <p className="font-serif text-[13px] font-medium leading-[1.15] text-white text-center sm:text-[26px] sm:leading-[1.12]">
+                  <div className="absolute inset-x-0 bottom-0 px-2.5 pb-3 pt-6 text-center sm:px-5 sm:pb-6 sm:pt-12">
+                    <p className="font-serif text-[clamp(12px,3.6vw,14px)] font-medium leading-[1.2] text-white text-center sm:text-[26px] sm:leading-[1.12]">
                       {courseName.split("|").map((line, i) => (
                         <span key={i}>{i > 0 && <br />}{line}</span>
                       ))}
                     </p>
-                    <span className="mx-auto mt-1.5 block h-px w-4 bg-white/70 sm:mt-3 sm:w-5 transition-all duration-300 group-hover:w-10" aria-hidden />
-                    <p className="mt-1.5 text-[10px] leading-tight text-white/70 sm:mt-3 sm:text-[13px]">
+                    <span className="mx-auto mt-1.5 block h-px w-4 bg-white/70 sm:mt-3 sm:w-5 transition-all duration-300 sm:group-hover:w-10" aria-hidden />
+                    <p className="mt-1.5 text-[clamp(10px,2.8vw,11px)] leading-tight text-white/70 sm:mt-3 sm:text-[13px]">
                       with <span className="font-semibold text-white">{d.name}</span>
                     </p>
                   </div>
@@ -372,7 +395,7 @@ export function ProgramsSection({
         {pageCount > 1 && activePage < pageCount - 1 ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute right-[calc(50%-50vw)] top-0 z-[5] h-[max(170px,49vw)] w-10 bg-gradient-to-l from-black to-transparent sm:h-[482px] sm:w-28"
+            className="pointer-events-none absolute right-[calc(50%-50vw)] top-0 z-[5] h-[max(200px,56vw)] w-10 bg-gradient-to-l from-black to-transparent sm:h-[482px] sm:w-28"
           />
         ) : null}
 
@@ -381,7 +404,7 @@ export function ProgramsSection({
           <div
             role="tablist"
             aria-label="Program list pages"
-            className="mt-8 flex items-center justify-center gap-2"
+            className="mt-5 flex items-center justify-center gap-2 sm:mt-8"
           >
             {Array.from({ length: pageCount }).map((_, i) => {
               const selected = i === activePage;
@@ -405,23 +428,25 @@ export function ProgramsSection({
 
         {/* Says out loud what the dots only hint at, for someone new here. */}
         {pageCount > 1 ? (
-          <p className="mt-4 text-center text-[12px] uppercase tracking-[0.18em] text-white/40">
+          <p className="mt-3 text-center text-[11px] uppercase tracking-[0.16em] text-white/40 sm:mt-4 sm:text-[12px] sm:tracking-[0.18em]">
             <span className="sm:hidden">Swipe to see all {filtered.length} programmes →</span>
             <span className="hidden sm:inline">Use the arrows to see all {filtered.length} programmes</span>
           </p>
         ) : null}
       </div>
 
-      <div className="mt-9 flex flex-wrap justify-center gap-3 sm:mt-12">
+      {/* Side by side on one line at every size: on a phone each takes half the
+          row, with a smaller label. */}
+      <div className="mt-6 flex justify-center gap-2 sm:mt-12 sm:gap-3">
         <Link
           href="/programmes"
-          className="rounded-[10px] bg-accent px-7 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="flex-1 whitespace-nowrap rounded-[10px] bg-accent px-1.5 py-3 text-center text-[clamp(12px,3.75vw,14px)] font-semibold sm:flex-none sm:px-7 sm:py-3.5 sm:text-[15px] text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
           {content.programmesCtaLabel}
         </Link>
         <Link
           href="/legends"
-          className="rounded-[10px] bg-ink-700 px-7 py-3.5 text-[15px] font-medium text-white/85 transition hover:bg-ink-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="flex-1 whitespace-nowrap rounded-[10px] bg-ink-700 px-1.5 py-3 text-center text-[clamp(12px,3.75vw,14px)] font-medium sm:flex-none sm:px-7 sm:py-3.5 sm:text-[15px] text-white/85 transition hover:bg-ink-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
           {content.legendsCtaLabel}
         </Link>

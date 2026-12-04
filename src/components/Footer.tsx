@@ -206,14 +206,14 @@ export function Footer() {
             {/* Tagline — fades in last, beneath the settled word */}
             <span
               ref={taglineRef}
-              className="mt-5 select-none text-center uppercase text-white/70 sm:mt-7"
+              /* Smaller and less spread out on a phone, so the line sits well
+                 inside the screen; as designed from sm up. */
+              className="mt-4 select-none whitespace-nowrap text-center text-[clamp(8px,2.5vw,10px)] uppercase tracking-[0.22em] text-white/70 sm:mt-7 sm:text-[clamp(0.6rem,1.1vw,0.95rem)] sm:tracking-[0.32em]"
               style={{
                 opacity: 0,
                 fontFamily:
                   "ui-sans-serif, system-ui, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
                 fontWeight: 500,
-                letterSpacing: "0.32em",
-                fontSize: "clamp(0.6rem, 1.1vw, 0.95rem)",
               }}
             >
               ACCESS. KNOWLEDGE. BREAKTHROUGH
@@ -242,32 +242,34 @@ export function Footer() {
             className="absolute inset-x-0 bottom-0 z-30 will-change-transform"
             style={{ transform: "translate3d(0,28vh,0)", opacity: 0 }}
           >
-            <div className="flex justify-center pb-10">
+            {/* Phones: a smaller button, and the copyright and the links each
+                on one line in smaller text. From sm up, as designed. */}
+            <div className="flex justify-center pb-6 sm:pb-10">
               <button
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                className="rounded-full border border-white/60 px-8 py-3 text-xs font-medium uppercase tracking-[0.22em] text-white transition-colors duration-300 hover:bg-white hover:text-black"
+                className="rounded-full border border-white/60 px-6 py-2.5 text-[clamp(10px,3vw,11.5px)] font-medium uppercase tracking-[0.2em] text-white transition-colors duration-300 hover:bg-white hover:text-black sm:px-8 sm:py-3 sm:text-xs sm:tracking-[0.22em]"
               >
                 Back to Top
               </button>
             </div>
-            <div className="mx-auto flex w-full max-w-[1500px] flex-col items-center justify-between gap-2 px-6 pb-6 text-sm text-white/70 sm:flex-row sm:px-16 lg:px-24">
-              <span>© {year} Legends of Medicine · All Rights Reserved</span>
+            <div className="mx-auto flex w-full max-w-[1500px] flex-col items-center justify-between gap-1.5 px-4 pb-5 text-[clamp(10.5px,3.25vw,12.5px)] text-white/65 sm:flex-row sm:gap-2 sm:px-16 sm:pb-6 sm:text-sm sm:text-white/70 lg:px-24">
+              <span className="whitespace-nowrap">© {year} Legends of Medicine · All Rights Reserved</span>
               <nav
                 aria-label="Footer legal links"
-                className="flex flex-wrap items-center justify-center"
+                className="flex items-center justify-center whitespace-nowrap sm:flex-wrap"
               >
                 <Link href="/privacy" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Privacy Policy
                 </Link>
-                <span aria-hidden className="px-2 text-white/40">|</span>
+                <span aria-hidden className="px-1.5 text-white/40 sm:px-2">|</span>
                 <Link href="/terms" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Terms
                 </Link>
-                <span aria-hidden className="px-2 text-white/40">|</span>
+                <span aria-hidden className="px-1.5 text-white/40 sm:px-2">|</span>
                 <Link href="/refunds" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Refunds
                 </Link>
-                <span aria-hidden className="px-2 text-white/40">|</span>
+                <span aria-hidden className="px-1.5 text-white/40 sm:px-2">|</span>
                 <Link href="/contact" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Contact
                 </Link>

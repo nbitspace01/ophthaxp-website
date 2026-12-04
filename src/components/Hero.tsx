@@ -2,8 +2,11 @@ import Link from "next/link";
 import { HERO_IMAGES as FALLBACK_HERO_IMAGES } from "@/lib/data";
 import type { HeroImage } from "@/lib/courses";
 import { HeroBand } from "./HeroBand";
-import { optimizedImageUrl } from "@/lib/imageUrl";
+import { HeroMobilePortrait } from "./HeroMobilePortrait";
 import { HeroRotatingText } from "./HeroRotatingText";
+import { HeroQuickLinks, type HeroQuickLink } from "./HeroQuickLinks";
+import type { JourneyCard } from "./JourneyMobile";
+import { resolvePathSteps, type PathStep } from "./HowItWorks";
 import { DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
 
 /** Columns needed to span the widest breakpoint. */
@@ -25,6 +28,8 @@ export function Hero({
   images,
   content = DEFAULT_HOMEPAGE.hero,
   quickLinks = [],
+  journey,
+  path,
 }: {
   images?: HeroImage[];
   /** The headline, taglines and button, from the admin's Homepage tab. */
@@ -32,12 +37,22 @@ export function Hero({
   /**
    * Phones only: the next sections to read, as a row under the button
    * ("Making of a Legend ›", "Your Path into LoM ›"), so a first-time visitor
-   * sees where to go without scrolling to find it.
+   * sees where to go without scrolling to find it. A link marked
+   * `opens` opens Making of a Legend or Your Path into LoM in a panel over
+   * the hero.
    */
-  quickLinks?: Array<{ label: string; href: string }>;
+  quickLinks?: HeroQuickLink[];
+  /** The Making of a Legend heading and cards, for that panel. */
+  journey?: { heading: string; cards: JourneyCard[] };
+  /** The Your Path into LoM heading and steps, for its panel. */
+  path?: { heading: string; steps?: PathStep[] };
 }) {
-  let strip = images && images.length > 0 ? images : FALLBACK_HERO_IMAGES;
+  const source = images && images.length > 0 ? images : FALLBACK_HERO_IMAGES;
+  let strip = source;
   while (strip.length < STRIP_MIN) strip = [...strip, ...strip];
+  // The phone portrait shows each Legend once, in the admin's order.
+  const seen = new Set<string>();
+  const legends = source.filter((img) => (seen.has(img.src) ? false : (seen.add(img.src), true)));
 
   return (
     <section
@@ -54,68 +69,49 @@ export function Hero({
 
       {/* Phones: one Legend at the right, the headline beside them on the left,
           like an app's opening screen rather than a shrunken band of portraits.
-          The first of the Legends switched on for the hero in the admin. */}
-      {strip[0] ? (
-        <div aria-hidden className="pointer-events-none absolute right-0 top-0 h-[420px] w-[62%] sm:hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={optimizedImageUrl(strip[0].src, 640)}
-            alt=""
-            className="h-full w-full object-cover object-top"
-          />
-          <span className="absolute inset-0 bg-gradient-to-r from-black via-black/30 to-transparent" />
-          <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black to-transparent" />
-        </div>
-      ) : null}
+          Each Legend switched on for the hero in the admin takes a turn,
+          cross-fading from one to the next. */}
+      <HeroMobilePortrait legends={legends} />
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-10 pt-14 text-left sm:px-10 sm:pb-16 sm:pt-6 sm:text-center">
+      {/* On a phone every size below is tied to the screen width (designed at
+          390px), so a 320px phone shows the same layout a step smaller instead
+          of squeezed, and a 430px phone a step larger. From sm up each value
+          is the one it always was. */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-[clamp(1.5rem,7vw,2.5rem)] pt-[clamp(2.25rem,12vw,3.5rem)] text-left sm:px-10 sm:pb-16 sm:pt-6 sm:text-center">
         {/* The headline lands just behind the last portrait, so the band and
             the words read as one arrival rather than two. */}
         <h1
           id="hero-title"
           className="animate-fadeUp max-w-[64%] text-white [animation-delay:520ms] sm:max-w-none"
         >
-          <span className="block font-display text-[clamp(2.5rem,5.5vw,5rem)] leading-[0.98] tracking-[-0.01em]">
+          <span className="block font-display text-[clamp(1.9rem,10.3vw,2.75rem)] leading-[0.98] tracking-[-0.01em] sm:text-[clamp(2.5rem,5.5vw,5rem)]">
             {content.titleLead} <span className="text-accent">{content.titleHighlight}</span>
           </span>
-          <span className="mt-2 block font-display text-[clamp(1.5rem,3.3vw,3rem)] uppercase leading-tight tracking-[0.005em]">
+          <span className="mt-[clamp(0.25rem,2vw,0.5rem)] block whitespace-nowrap font-display text-[clamp(15px,5.1vw,22px)] uppercase leading-tight tracking-[0.01em] sm:mt-2 sm:whitespace-normal sm:text-[clamp(1.5rem,3.3vw,3rem)] sm:tracking-[0.005em]">
             {content.subtitle}
           </span>
         </h1>
 
-        <p className="animate-fadeUp mt-3 max-w-[60%] text-[15px] text-white/60 [animation-delay:640ms] sm:mx-auto sm:max-w-2xl sm:text-lg">
+        {/* One line on a phone for every tagline: it may run across the
+            portrait, so a soft shadow keeps it readable there. */}
+        <p className="animate-fadeUp mt-[clamp(0.5rem,3vw,0.75rem)] whitespace-nowrap text-[clamp(11px,3.6vw,15px)] leading-snug text-white/75 [animation-delay:640ms] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:mx-auto sm:mt-3 sm:max-w-2xl sm:whitespace-normal sm:text-lg sm:leading-normal sm:text-white/60 sm:[text-shadow:none]">
           <HeroRotatingText phrases={content.taglines} />
         </p>
 
-        <div className="animate-fadeUp mt-6 flex justify-start [animation-delay:740ms] sm:mt-5 sm:justify-center">
+        <div className="animate-fadeUp mt-[clamp(1rem,6vw,1.5rem)] flex justify-start [animation-delay:740ms] sm:mt-5 sm:justify-center">
           <Link
             href={content.ctaLink}
-            className="inline-flex items-center justify-center rounded-[10px] bg-accent px-7 py-3.5 text-base font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            className="inline-flex items-center justify-center rounded-[10px] bg-accent px-[clamp(0.9rem,5vw,1.25rem)] py-[clamp(0.5rem,2.6vw,0.65rem)] text-[clamp(13px,3.6vw,14.5px)] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:px-7 sm:py-3.5 sm:text-base"
           >
             {content.ctaLabel}
           </Link>
         </div>
 
-        {quickLinks.length ? (
-          <nav
-            aria-label="On this page"
-            className="animate-fadeUp mt-7 grid border-y border-white/10 [animation-delay:820ms] sm:hidden"
-            style={{ gridTemplateColumns: `repeat(${quickLinks.length}, minmax(0, 1fr))` }}
-          >
-            {quickLinks.map((link, i) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className={`flex items-center justify-center gap-1 px-2 py-3 text-[13px] text-white/80 transition hover:text-white ${
-                  i > 0 ? "border-l border-white/10" : ""
-                }`}
-              >
-                <span className="truncate">{link.label}</span>
-                <span aria-hidden className="text-accent-soft">›</span>
-              </a>
-            ))}
-          </nav>
-        ) : null}
+        <HeroQuickLinks
+          links={quickLinks}
+          journey={journey}
+          path={path ? { heading: path.heading, steps: resolvePathSteps(path.steps) } : undefined}
+        />
       </div>
     </section>
   );

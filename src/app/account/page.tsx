@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Lock, Share2 } from "lucide-react";
 import { buildMetadata } from "@/lib/seo";
@@ -12,6 +13,7 @@ import { PageHeading } from "@/components/dashboard/PageHeading";
 import { YourSpace } from "@/components/dashboard/YourSpace";
 import { ToolCard } from "@/components/dashboard/ToolCard";
 import { PointerGlow } from "@/components/dashboard/PointerGlow";
+
 import { THREAD } from "@/components/dashboard/thread";
 import { PaymentReturnNotice } from "@/components/dashboard/PaymentReturnNotice";
 import {
@@ -84,6 +86,14 @@ export default async function AccountPage({
     user ? waitlistFor(user.email).catch(() => [] as string[]) : ([] as string[]),
   ]);
 
+  /** Each Legend who teaches a programme, once, with their photo. */
+  const legends: { name: string; image?: string }[] = [];
+  for (const program of programs) {
+    const name = program.faculty?.name || program.mentorName;
+    if (!name || legends.some((l) => l.name === name)) continue;
+    legends.push({ name, image: program.faculty?.imageUrl || program.doctorImage });
+  }
+
   const applied = new Set(rows.map((row) => row.courseName.trim().toLowerCase()).filter(Boolean));
 
   /* The suggestion is the first programme they have not already applied for — a
@@ -108,7 +118,8 @@ export default async function AccountPage({
   const latest = rows[0];
   const record: PathwayRecord = {
     total: rows.length,
-    submitted: rows.filter((row) => row.submitted).length,
+    // Only applications really sent — not ones with just the details saved.
+    submitted: rows.filter((row) => row.fullySubmitted).length,
     latestTitle: latest?.headline.title ?? null,
     latestBody: latest?.headline.body ?? null,
   };
@@ -198,8 +209,63 @@ export default async function AccountPage({
               />
             </div>
 
-            <div className="relative mt-auto pt-16">
-              <h3 className="font-serif text-[clamp(1.5rem,2.6vw,2.25rem)] font-medium leading-[1.25] text-white">
+            {/* What there is to explore, in the space under the label: the
+                Legends who teach the programmes, as a row of overlapping round
+                photos, and a line saying how many programmes and Legends there
+                are. Decoration inside one link: the whole card goes to the
+                programmes. */}
+            {legends.length ? (
+              /* The space under the label, filled with who is behind the
+                 programmes: a small pill saying how many, then the Legends
+                 themselves as portrait tiles with their names. */
+              <div className="relative mt-6 sm:mt-7">
+                <p className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/[0.04] px-3.5 py-1.5 text-[clamp(11.5px,3.2vw,13px)] ring-1 ring-white/[0.08]">
+                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="truncate">
+                    <span className="font-semibold text-white">
+                      Taught by {legends.length} {legends.length === 1 ? "Legend" : "Legends"}
+                    </span>
+                    <span className="text-white/50">
+                      {" "}· {programs.length} {programs.length === 1 ? "programme" : "programmes"} to choose from
+                    </span>
+                  </span>
+                </p>
+                {/* The Legends side by side, each a small round photo with the
+                    name under it. */}
+                <ul className="mt-5 grid max-w-[600px] grid-cols-5 gap-2 sm:gap-4">
+                  {legends.slice(0, 5).map((legend) => (
+                    <li key={legend.name} title={legend.name} className="flex min-w-0 flex-col items-center text-center">
+                      <div className="relative h-[clamp(44px,12vw,64px)] w-[clamp(44px,12vw,64px)] overflow-hidden rounded-full bg-ink-850 ring-2 ring-white/10 transition duration-500 group-hover:ring-accent/40">
+                        {legend.image ? (
+                          <Image
+                            src={legend.image}
+                            alt=""
+                            fill
+                            sizes="64px"
+                            className="object-cover object-top transition duration-700 group-hover:scale-[1.05]"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent-deep/60 to-black text-[14px] font-semibold text-white/80">
+                            {legend.name.replace(/^dr\.?\s*/i, "").charAt(0)}
+                          </span>
+                        )}
+                      </div>
+                      {/* Names from sm up; a phone column is too narrow for one,
+                          and the name is on the photo's title there. */}
+                      <p className="mt-2 hidden w-full truncate text-[11.5px] font-medium leading-tight text-white/65 sm:block">
+                        {legend.name}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                {legends.length > 5 ? (
+                  <p className="mt-2 text-[12px] text-accent-soft">+{legends.length - 5} more Legends</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="relative mt-auto pt-8">
+              <h3 className="font-sans font-extrabold tracking-[-0.015em] text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.25] text-white">
                 Explore Programmes
               </h3>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-white/55">
@@ -216,7 +282,7 @@ export default async function AccountPage({
         </div>
 
         <div id="applications" className="dash-section mt-16 lg:mt-20">
-          <h3 className="font-serif text-lg text-white sm:text-xl">Your applications</h3>
+          <h3 className="font-sans font-extrabold tracking-[-0.015em] text-lg text-white sm:text-xl">Your applications</h3>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/45">
             Everything you have started or submitted, where it has got to, and what you have been
             charged.

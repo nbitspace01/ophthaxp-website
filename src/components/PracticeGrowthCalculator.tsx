@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowLeft,
   Check,
   ChevronDown,
   ChevronRight,
@@ -227,7 +228,7 @@ function Field({
     <div className="flex items-center justify-between gap-3">
       <label
         htmlFor={htmlFor}
-        className="inline-flex items-center gap-2 text-[14px] text-white"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap text-[clamp(12.5px,3.6vw,14px)] text-white sm:gap-2 sm:text-[14px]"
       >
         {label}
         <span
@@ -513,12 +514,12 @@ function PeopleUnit() {
 /** Ten figures, the first `filled` of them solid and the rest faded back. */
 function FigureRow({ filled, tone }: { filled: number; tone: "accent" | "white" }) {
   return (
-    <div className="mt-2.5 flex gap-1.5" aria-hidden>
+    <div className="mt-2.5 flex gap-[2px] sm:gap-1.5" aria-hidden>
       {Array.from({ length: 10 }).map((_, i) => (
         <svg
           key={i}
           viewBox="0 0 15 24"
-          className={`h-5 w-[13px] shrink-0 ${
+          className={`h-4 w-[clamp(6px,2.2vw,10px)] shrink-0 sm:h-5 sm:w-[13px] ${
             tone === "accent" ? "text-accent" : "text-white"
           } ${i < filled ? "" : "opacity-30"}`}
           fill="currentColor"
@@ -626,6 +627,15 @@ interface Props {
   defaultPincode?: string;
   defaultRadiusKm?: number;
   defaultExpectedPatients?: number;
+  /**
+   * Two screens instead of one, for the phone's Visualise your future panel:
+   * the inputs first, then — as soon as an outlook comes back — the outlook on
+   * its own screen (numbers first, then the map), with "Edit inputs" to go
+   * back. Off everywhere else, which keeps the side-by-side layout.
+   */
+  stepFlow?: boolean;
+  /** Shown above the first field (the inputs screen only, in step flow). */
+  inputsIntro?: React.ReactNode;
   /** Override the bottom CTA label. Defaults differ by mode:
    *  - link mode (no onCtaClick): "Know more"
    *  - button mode (onCtaClick set): "Speak to Legends of Medicine Concierge" */
@@ -725,7 +735,15 @@ export function PracticeGrowthCalculator({
   defaultRadiusKm,
   defaultExpectedPatients = 300,
   ctaLabel,
+  stepFlow = false,
+  inputsIntro,
 }: Props) {
+  /** Which of the two screens is showing, when `stepFlow` is on. */
+  const [view, setView] = useState<"inputs" | "outlook">("inputs");
+  /** The phone's pincode list shows the first few rows until asked for all. */
+  const [showAllPins, setShowAllPins] = useState(false);
+  const onInputs = stepFlow && view === "inputs";
+  const onOutlook = stepFlow && view === "outlook";
   // Unique per instance: the calculator can be on screen twice at once (the
   // homepage section and the phone's Visualise your future sheet), and a
   // repeated id would send a label tap to the other copy's field.
@@ -1310,6 +1328,43 @@ export function PracticeGrowthCalculator({
    * keeps its own open flag, and mirroring it here would only give us two.
    */
   const coverageRef = useRef<HTMLDetailsElement>(null);
+
+  /**
+   * Below lg the form and the outlook are stacked, so the outlook arrives below
+   * the button that asked for it, a long scroll down. After the reader presses
+   * the button, the outlook is brought up to them as soon as it lands, so it
+   * reads as the answer on the same screen. Only after a press: re-runs from
+   * moving a slider leave the page where it is.
+   */
+  const outputRef = useRef<HTMLDivElement | null>(null);
+  const revealOnResult = useRef(false);
+  useEffect(() => {
+    if (!revealOnResult.current || calcLoading) return;
+    if (!result && !calcError && !lockedReason) return;
+    revealOnResult.current = false;
+    if (stepFlow) {
+      setView("outlook");
+      return;
+    }
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const el = outputRef.current;
+    if (!el) return;
+    // A frame later, so the map and the cards have their height before the
+    // scroll is measured.
+    requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [result, calcLoading, calcError, lockedReason, stepFlow]);
+
+  /** Each screen of the step flow opens at its top, inside the panel. */
+  const rootRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!stepFlow) return;
+    const root = rootRef.current;
+    let el: HTMLElement | null = root?.parentElement ?? null;
+    while (el && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) {
+      el = el.parentElement;
+    }
+    if (el) el.scrollTo({ top: 0 });
+  }, [view, stepFlow]);
   const hasCoveragePanel =
     !compact && showMap && (coverage.length > 0 || densityFallback);
 
@@ -1412,6 +1467,7 @@ export function PracticeGrowthCalculator({
 
   return (
     <section
+      ref={rootRef}
       aria-labelledby={gid("growth-title")}
       className={
         compact
@@ -1425,12 +1481,13 @@ export function PracticeGrowthCalculator({
 
       <div className="grid lg:grid-cols-[372px_minmax(0,1fr)]">
         {/* ─────────── LEFT: practice profile ─────────── */}
-        <div className={`space-y-2.5 border-b border-white/[0.07] px-5 py-3.5 lg:flex lg:flex-col lg:border-b-0 lg:border-r ${showOutlook ? "lg:pb-[46px]" : ""}`}>
+        <div className={`space-y-2.5 border-b border-white/[0.07] px-4 py-3.5 sm:px-5 lg:flex lg:flex-col lg:border-b-0 lg:border-r ${showOutlook ? "lg:pb-[46px]" : ""} ${onOutlook ? "hidden" : ""} ${onInputs ? "border-b-0" : ""}`}>
+          {inputsIntro}
           {/* Specialization */}
           <div>
             <label
               htmlFor={gid("growth-specialty")}
-              className="inline-flex items-center gap-2 text-[14px] text-white"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap text-[clamp(12.5px,3.6vw,14px)] text-white sm:gap-2 sm:text-[14px]"
             >
               Specialisation
               <span
@@ -1482,7 +1539,7 @@ export function PracticeGrowthCalculator({
           <div>
             <label
               htmlFor={gid("growth-location")}
-              className="inline-flex items-center gap-2 text-[14px] text-white"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap text-[clamp(12.5px,3.6vw,14px)] text-white sm:gap-2 sm:text-[14px]"
             >
               Practice Location
               <span
@@ -1754,6 +1811,7 @@ export function PracticeGrowthCalculator({
               // calculation — calling it here as well would fire two identical
               // requests. Once armed the effect no longer reacts to this button,
               // so later clicks re-run it directly.
+              revealOnResult.current = true;
               if (!hasGenerated) setHasGenerated(true);
               else void computeRoi();
             }}
@@ -1807,13 +1865,38 @@ export function PracticeGrowthCalculator({
             the sticky header and its blur ghosted the nav links. Contained
             here, the column as a whole sits below the header where it belongs,
             and the wall still covers the map inside it. */}
-        <div className="relative z-0 flex min-w-0 flex-col">
+        <div ref={outputRef} className={`relative z-0 flex min-w-0 scroll-mt-20 flex-col ${onInputs ? "hidden" : ""}`}>
+          {/* The outlook screen's header: back to the inputs, and what this
+              outlook was worked out for, on one line. */}
+          {onOutlook ? (
+            <div className="order-first flex items-center gap-2.5 border-b border-white/[0.07] px-3.5 py-3">
+              <button
+                type="button"
+                onClick={() => setView("inputs")}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] bg-ink-700 px-3 py-2 text-[13px] font-medium text-white/90 transition hover:bg-ink-600"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden /> Edit inputs
+              </button>
+              <p className="min-w-0 flex-1 truncate text-right text-[12px] text-white/55">
+                {[specs.find((sp) => sp.slug === specSlug)?.label, pinLookup?.city || pinLookup?.district || regionLabel, radiusKm !== null ? `${radiusKm} km` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          ) : null}
           {/* Catchment view. Empty until the reader asks for an outlook — no map,
               no rings, no numbers, because a catchment nobody chose is a figure
               nobody should read. Once there is a result the map takes over and
               every overlay comes with it. The overlays need z-index: Leaflet's
               own control layers sit at 1000 in this same stacking context. */}
-          <div className="relative z-0 min-h-[240px] flex-1 overflow-hidden bg-[#0f0f10] lg:min-h-[300px]">
+          <div className={`relative z-0 flex-1 overflow-hidden bg-[#0f0f10] lg:min-h-[300px] ${onOutlook ? "order-last h-[clamp(320px,92vw,420px)] flex-none" : "min-h-[240px]"}`}>
+            {/* The phone's outlook screen: a bar across the top of the box holds
+                the place, the pincode breakdown button and the radius control,
+                and the map fills the rest — so nothing is laid over the map
+                and its own place names stay readable. */}
+            {onOutlook ? (
+              <div aria-hidden className="absolute inset-x-0 top-0 z-[1050] h-[52px] border-b border-white/[0.07] bg-ink-850" />
+            ) : null}
             {/* z-0 above is load-bearing: Leaflet numbers its own panes up to
                 1000 and its controls above that, and with no stacking context
                 of its own the map would compare those against the whole page —
@@ -1830,9 +1913,16 @@ export function PracticeGrowthCalculator({
 
             {showMap && mapCenter && radiusKm !== null ? (
               <>
-                <CatchmentMap center={mapCenter} radiusKm={radiusKm} points={mapPoints} />
+                <div className={onOutlook ? "absolute inset-x-0 bottom-0 top-[52px]" : "contents"}>
+                  <CatchmentMap
+                    center={mapCenter}
+                    radiusKm={radiusKm}
+                    points={mapPoints}
+                    className={onOutlook ? "roi-map-compact" : undefined}
+                  />
+                </div>
 
-                <span className="pointer-events-none absolute left-5 top-5 z-[1100] inline-flex items-center gap-2 rounded-full bg-black/70 py-2 pl-3 pr-4 text-[13px] text-white backdrop-blur-sm">
+                <span className={`pointer-events-none absolute left-5 top-5 z-[1100] items-center gap-2 rounded-full bg-black/70 py-2 pl-3 pr-4 text-[13px] text-white backdrop-blur-sm ${onOutlook ? "hidden" : "inline-flex"}`}>
                   {/* Same lit orb as the empty state, at chip scale, so the
                       placeholder and the live map read as one thing. */}
                   <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
@@ -1868,7 +1958,7 @@ export function PracticeGrowthCalculator({
                     moved in fives while the readout said 1 km, so the first
                     press jumped to 6 and skipped past every radius a small
                     practice actually has. */}
-                <div className="absolute right-5 top-5 z-[1100] flex items-center gap-0.5 rounded-full bg-black/70 p-1 text-white ring-1 ring-white/15 backdrop-blur-sm">
+                <div className={`absolute z-[1100] flex items-center gap-0.5 rounded-full p-1 text-white ring-1 ring-white/15 ${onOutlook ? "right-3 top-[6px] bg-ink-700" : "right-5 top-5 bg-black/70 backdrop-blur-sm"}`}>
                   <button
                     type="button"
                     onClick={() => setRadiusKm((r) => Math.max(1, (r ?? 6) - 1))}
@@ -1911,7 +2001,9 @@ export function PracticeGrowthCalculator({
                     aria-controls={gid("coverage-breakdown")}
                     title="Additional geographical info"
                     aria-label="Additional geographical info — show the pincode coverage breakdown"
-                    className="group/geo absolute left-5 top-[4.25rem] z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white/85 ring-1 ring-spark/30 backdrop-blur-sm transition hover:text-white hover:ring-spark/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark"
+                    className={`group/geo absolute left-5 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white/85 ring-1 ring-spark/30 backdrop-blur-sm transition hover:text-white hover:ring-spark/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark ${
+                      onOutlook ? "!left-3 top-2" : "top-[4.25rem]"
+                    }`}
                   >
                     <span
                       aria-hidden
@@ -1928,7 +2020,11 @@ export function PracticeGrowthCalculator({
 
                 {/* Sits a line above the bottom edge to clear the map's
                     attribution, which is required and cannot leave the corner. */}
-                <p className="pointer-events-none absolute bottom-8 left-5 z-[1100] max-w-[46%] text-[12px] leading-relaxed text-white/45 sm:max-w-xs">
+                <p className={`pointer-events-none absolute z-[1100] text-[12px] ${
+                  onOutlook
+                    ? `top-0 block h-[52px] truncate leading-[52px] text-white/80 ${hasCoveragePanel ? "left-[56px]" : "left-3.5"} right-[148px]`
+                    : "bottom-8 left-5 max-w-[46%] leading-relaxed text-white/45 sm:max-w-xs"
+                }`}>
                   {placeLabel || regionLabel || "Pick a location"}
                 </p>
               </>
@@ -1980,8 +2076,8 @@ export function PracticeGrowthCalculator({
               reading a panel about patients reached and disease burden is not
               being shown a return on investment. */}
           {showOutlook && (
-            <div className="relative border-t border-white/[0.07] p-3.5 sm:p-4">
-              <span className="absolute -top-[17px] left-5 inline-flex items-center gap-2 rounded-t-lg bg-ink-800 px-4 py-2 text-[13px] text-white/85">
+            <div className={`relative p-3.5 sm:p-4 ${onOutlook ? "order-2 border-b border-white/[0.07]" : "border-t border-white/[0.07]"}`}>
+              <span className={`inline-flex items-center gap-2 text-white/85 ${onOutlook ? "mb-2.5 text-[14px] font-semibold" : "absolute -top-[17px] left-5 rounded-t-lg bg-ink-800 px-4 py-2 text-[13px]"}`}>
                 Your Practice Outlook
                 <ChevronDown className="h-3.5 w-3.5 text-white/50" aria-hidden />
               </span>
@@ -1993,14 +2089,18 @@ export function PracticeGrowthCalculator({
                   because it is one dial and does not stack. The two wrappers
                   below dissolve into that grid there (lg:contents) and only
                   stack their cards on narrower screens. */}
-              <div className="grid gap-2.5 lg:grid-cols-[229fr_257fr_257fr]">
+              {/* Below lg: two columns. Population and disease burden — the
+                  burden is a share of that population — sit side by side on one
+                  row; the area leads across the full width, and the financials
+                  and the gauge follow. */}
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[229fr_257fr_257fr]">
                 {/* The ground, and who is standing on it */}
-                <div className="flex flex-col gap-2.5 lg:contents">
+                <div className="contents">
                   {/* The circle before any population is counted into it: how
                       much ground it covers, and how many pincodes that ground
                       is spread across. It leads the grid because it is the
                       premise every other card is measured over. */}
-                  <div className="relative flex-1 rounded-xl bg-ink-600 p-3.5 lg:col-start-1 lg:row-start-1">
+                  <div className="relative order-1 col-span-2 flex-1 rounded-xl bg-ink-600 p-3.5 lg:order-none lg:col-span-1 lg:col-start-1 lg:row-start-1">
                     <div
                       aria-hidden
                       className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
@@ -2057,8 +2157,8 @@ export function PracticeGrowthCalculator({
                     )}
                   </div>
 
-                  <div className="flex flex-1 flex-col rounded-xl bg-ink-600 p-3.5 lg:col-start-2 lg:row-start-1">
-                    <p className="inline-flex items-center gap-1.5 text-[13px] text-[#A5A5A5]">
+                  <div className="order-2 flex min-w-0 flex-1 flex-col rounded-xl bg-ink-600 p-3 sm:p-3.5 lg:order-none lg:col-start-2 lg:row-start-1">
+                    <p className="inline-flex items-center gap-1.5 text-[12px] text-[#A5A5A5] sm:text-[13px]">
                       Catchment Population
                       <span
           className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
@@ -2086,9 +2186,9 @@ export function PracticeGrowthCalculator({
                 </div>
 
                 {/* The need, and what meeting it is worth */}
-                <div className="flex flex-col gap-2.5 lg:contents">
-                  <div className="flex-1 rounded-xl bg-accent p-3.5 lg:col-start-2 lg:row-start-2">
-                    <p className="inline-flex items-center gap-1.5 text-[13px] text-white">
+                <div className="contents">
+                  <div className="order-3 flex min-w-0 flex-1 flex-col rounded-xl bg-accent p-3 sm:p-3.5 lg:order-none lg:col-start-2 lg:row-start-2">
+                    <p className="inline-flex items-center gap-1.5 text-[12px] text-white sm:text-[13px]">
                       Estimated Disease Burden
                       <span
           className="group/info relative -m-1 inline-flex cursor-help rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
@@ -2115,7 +2215,7 @@ export function PracticeGrowthCalculator({
                   {/* flex-1 is the one departure from the original: this card
                       used to be the whole column, and now shares it with the
                       burden card above. */}
-                  <div className="relative flex flex-1 flex-col justify-center rounded-xl bg-ink-600 p-3.5 lg:col-start-1 lg:row-start-2">
+                  <div className="relative order-4 col-span-2 flex flex-1 flex-col justify-center rounded-xl bg-ink-600 p-3.5 lg:order-none lg:col-span-1 lg:col-start-1 lg:row-start-2">
                     <div
                       aria-hidden
                       className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
@@ -2147,7 +2247,7 @@ export function PracticeGrowthCalculator({
                 </div>
 
                 {/* Impact — the right-hand column, across both rows */}
-                <div className="flex flex-col rounded-xl bg-ink-600 p-3.5 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+                <div className="order-5 col-span-2 flex flex-col rounded-xl bg-ink-600 p-3.5 lg:order-none lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1">
                   <p className="inline-flex items-center gap-2 text-[13px] text-[#A5A5A5]">
                     Your Clinical Impact
                     <span
@@ -2222,8 +2322,8 @@ export function PracticeGrowthCalculator({
       {/* Both notes explain a population count, so they wait for one to exist —
           otherwise the resting panel carries a footer about numbers it is not
           showing, and pushes its own controls off the bottom of the screen. */}
-      {!compact && showMap && (
-        <div className="border-t border-white/[0.07] p-4 sm:p-5">
+      {!compact && showMap && !onInputs && (
+        <div className={`border-t border-white/[0.07] ${onOutlook ? "space-y-2.5 p-3" : "p-4 sm:p-5"}`}>
           {(coverage.length > 0 || densityFallback) && (
             /* Collapsed like the method note under it. The table can run to
                dozens of rows, so left open it buries everything under a scroll
@@ -2235,22 +2335,39 @@ export function PracticeGrowthCalculator({
             <details
               id={gid("coverage-breakdown")}
               ref={coverageRef}
-              className="group rounded-lg bg-ink-850"
+              className={`group bg-ink-850 ${onOutlook ? "rounded-xl ring-1 ring-white/[0.06]" : "rounded-lg"}`}
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-2.5 transition hover:brightness-110 [&::-webkit-details-marker]:hidden">
+              <summary className={`flex cursor-pointer list-none items-center justify-between transition hover:brightness-110 [&::-webkit-details-marker]:hidden ${onOutlook ? "gap-3 px-3.5 py-3" : "gap-3 px-5 py-2.5"}`}>
+                {onOutlook ? (
+                  /* Phone: an icon, the title, and the one-line summary under it. */
+                  <>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 ring-1 ring-accent/25">
+                      <Layers className="h-4 w-4 text-accent-soft" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[clamp(13px,3.7vw,14.5px)] font-semibold leading-snug text-white">
+                        Additional Geographical Info
+                      </span>
+                      <span className="mt-0.5 block text-[clamp(11px,3.1vw,12px)] leading-snug text-white/55">
+                        {coverageSummary}
+                      </span>
+                    </span>
+                  </>
+                ) : (
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                   <span className="text-sm font-semibold text-white">
                     Additional Geographical Info
                   </span>
                   <span className="text-xs text-white/60">{coverageSummary}</span>
                 </span>
+                )}
                 <ChevronDown
                   aria-hidden
                   className="h-4 w-4 shrink-0 text-white/45 transition-transform duration-200 group-open:rotate-180"
                 />
               </summary>
 
-              <div className="px-5 pb-5">
+              <div className={onOutlook ? "px-3.5 pb-3.5" : "px-5 pb-5"}>
                 {densityFallback ? (
                   <p className="rounded-lg bg-ink-800 p-3 text-xs leading-relaxed text-white/60">
                     No population-grid cells fall inside this radius, so the catchment
@@ -2260,7 +2377,7 @@ export function PracticeGrowthCalculator({
                   </p>
                 ) : (
                   <>
-                    <p className="mt-1 text-xs leading-relaxed text-white/45">
+                    <p className={`leading-relaxed text-white/45 ${onOutlook ? "text-[11.5px]" : "mt-1 text-xs"}`}>
                       The model centres your selected radius on the mapped centre point
                       of your practice pincode and accounts for every surrounding pincode
                       that overlaps it. Use the coverage and care-need estimates to
@@ -2272,7 +2389,7 @@ export function PracticeGrowthCalculator({
                         Native select: it opens without JS and gets the OS picker on
                         touch, where a custom menu over a scrolling table would fight
                         the finger. */}
-                    <div className="mt-4 flex items-center justify-end gap-2">
+                    <div className={`flex items-center justify-end gap-2 ${onOutlook ? "mt-3" : "mt-4"}`}>
                       <label
                         htmlFor={gid("coverage-sort")}
                         className="text-[11px] uppercase tracking-wider text-white/40"
@@ -2293,6 +2410,65 @@ export function PracticeGrowthCalculator({
                       </select>
                     </div>
 
+                    {onOutlook ? (
+                      /* Phone: one row per pincode, nothing to scroll sideways.
+                         Pincode and area on the left, people who need care on the
+                         right, and the coverage bar with distance and share under
+                         them. The first six, then "Show all". */
+                      <>
+                        <ul className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-ink-800/60 ring-1 ring-white/5">
+                          {(showAllPins ? sortedCoverage : sortedCoverage.slice(0, 6)).map((c) => {
+                            const isHome = c.pincode === result?.pincode;
+                            const pct = c.exposurePct >= 99.95 ? "100%" : `${c.exposurePct.toFixed(1)}%`;
+                            return (
+                              <li key={c.pincode} className={`px-3 py-2.5 ${isHome ? "bg-accent/10" : ""}`}>
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <p className="flex items-center gap-2 text-[13px] font-semibold tabular-nums text-white">
+                                      {c.pincode}
+                                      {isHome ? (
+                                        <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent-soft">
+                                          yours
+                                        </span>
+                                      ) : null}
+                                    </p>
+                                    <p className="mt-0.5 truncate text-[12px] text-white/60">
+                                      {c.office ? cleanAreaName(c.office) : "—"}
+                                    </p>
+                                  </div>
+                                  <div className="shrink-0 text-right">
+                                    <p className="text-[13px] font-semibold tabular-nums text-white">
+                                      {formatNumber(reconciledPrevalence.get(c.pincode) ?? 0)}
+                                    </p>
+                                    <p className="text-[10.5px] text-white/45">need care</p>
+                                  </div>
+                                </div>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                                    <div
+                                      className="h-full rounded-full bg-accent"
+                                      style={{ width: `${Math.max(2, Math.min(100, c.exposurePct))}%` }}
+                                    />
+                                  </div>
+                                  <span className="shrink-0 text-[11px] tabular-nums text-white/55">
+                                    {isHome ? "centre" : `${c.distanceKm.toFixed(1)} km`} · {pct} covered
+                                  </span>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {sortedCoverage.length > 6 ? (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllPins((v) => !v)}
+                            className="mt-2 w-full rounded-lg bg-ink-800 py-2 text-[12.5px] font-medium text-accent-soft ring-1 ring-white/10 transition hover:bg-ink-700"
+                          >
+                            {showAllPins ? "Show fewer" : `Show all ${sortedCoverage.length} pincodes`}
+                          </button>
+                        ) : null}
+                      </>
+                    ) : (
                     <div className="mt-2 max-h-72 overflow-y-auto rounded-lg ring-1 ring-white/5">
                       <table className="w-full border-collapse text-left text-xs">
                         <thead className="sticky top-0 z-10 bg-ink-800">
@@ -2372,8 +2548,8 @@ export function PracticeGrowthCalculator({
                         </tbody>
                       </table>
                     </div>
-
-                    <p className="mt-3 text-right text-xs text-white/55">
+                    )}
+                    <p className={`mt-3 text-xs text-white/55 ${onOutlook ? "text-center" : "text-right"}`}>
                       {formatNumber(coverage.length)} pincode
                       {coverage.length === 1 ? "" : "s"} ·{" "}
                       <span className="font-semibold text-white/80">
@@ -2393,22 +2569,38 @@ export function PracticeGrowthCalculator({
               scrolling this far met. Native <details> so it works without JS,
               on keyboard, and on touch. */}
           <details
-            className={`group rounded-lg bg-ink-850 ${hasCoveragePanel ? "mt-3" : ""}`}
+            className={`group bg-ink-850 ${onOutlook ? "rounded-xl ring-1 ring-white/[0.06]" : `rounded-lg ${hasCoveragePanel ? "mt-3" : ""}`}`}
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-2.5 transition hover:brightness-110 [&::-webkit-details-marker]:hidden">
+            <summary className={`flex cursor-pointer list-none items-center justify-between transition hover:brightness-110 [&::-webkit-details-marker]:hidden ${onOutlook ? "gap-3 px-3.5 py-3" : "gap-3 px-5 py-2.5"}`}>
               {/* Same treatment as the breakdown row above it: two sibling
                   accordions that sit one above the other have to read as a
                   pair, and one of them dimmed looks disabled rather than
                   secondary. */}
+              {onOutlook ? (
+                <>
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 ring-1 ring-accent/25">
+                    <Sparkles className="h-4 w-4 text-accent-soft" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[clamp(13px,3.7vw,14.5px)] font-semibold leading-snug text-white">
+                      How the Intelligence Layer Is Built
+                    </span>
+                    <span className="mt-0.5 block text-[clamp(11px,3.1vw,12px)] leading-snug text-white/55">
+                      Data sources and method
+                    </span>
+                  </span>
+                </>
+              ) : (
               <span className="text-sm font-semibold text-white">
                 How the Intelligence Layer Is Built
               </span>
+              )}
               <ChevronDown
                 aria-hidden
                 className="h-4 w-4 shrink-0 text-white/45 transition-transform duration-200 group-open:rotate-180"
               />
             </summary>
-            <p className="px-5 pb-4 text-xs leading-relaxed text-white/55">
+            <p className={`leading-relaxed text-white/55 ${onOutlook ? "px-3.5 pb-3.5 text-[12px]" : "px-5 pb-4 text-xs"}`}>
               India is mapped into approximately 200 m population cells, allowing the
               model to estimate the people within your selected radius cell by
               cell&mdash;not by multiplying area by average density. It combines Google

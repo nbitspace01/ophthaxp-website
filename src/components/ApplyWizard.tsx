@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Lock, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
-import { AdmissionCaseChat } from "@/components/AdmissionCaseChat";
+import { AdmissionCaseSteps } from "@/components/AdmissionCaseSteps";
 import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 import { keepPhoneChars } from "@/lib/utils";
 
@@ -1038,30 +1038,23 @@ export function ApplyWizard({
               </div>
             </div>
           ) : null}
-          {/* A conversation with the Legend, as in Caseroom: each case is asked
-              in turn and answered in the reply box. Same answers, same order. */}
+          {/* Bio, then one step per case; a plain diagnosis box for each, and a
+              Submit bar that stays in view. Same answers, same order. */}
           {cases.length ? (
-            <AdmissionCaseChat
+            <AdmissionCaseSteps
               cases={cases}
               answers={caseAnswers}
               onAnswersChange={setCaseAnswers}
               mentorName={mentorName}
+              onSubmit={() => void submitCases()}
+              busy={busy}
+              onEditBio={busy ? undefined : () => goTo(1)}
             />
           ) : null}
           <div className="mt-6 flex items-center gap-3">
             <SecondaryButton onClick={() => goTo(1)} disabled={busy}>
               ← Back
             </SecondaryButton>
-            {casesState === "ready" ? (
-              <PrimaryButton
-                busy={busy}
-                busyLabel="Submitting…"
-                onClick={() => void submitCases()}
-                type="button"
-              >
-                Submit cases →
-              </PrimaryButton>
-            ) : null}
           </div>
         </Panel>
       ) : null}

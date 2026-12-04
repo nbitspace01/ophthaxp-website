@@ -59,17 +59,19 @@ export function ToolCard({ item, joined = false }: { item: ThreadItem; joined?: 
         />
       </div>
 
-      <div className="relative mt-auto pt-14">
-        <h2 className="font-serif text-[clamp(1.35rem,2.2vw,1.875rem)] leading-[1.2] text-white">
+      {/* A fixed step under the label, not pushed to the bottom: pushed down,
+          the card opened a large empty gap between the label and the name. */}
+      <div className="relative mb-8 mt-8 sm:mt-10">
+        <h2 className="font-sans font-extrabold tracking-[-0.015em] text-[clamp(1.35rem,2.2vw,1.875rem)] leading-[1.2] text-white">
           {item.name}
         </h2>
         {item.attribution ? (
-          <p className="mt-1 font-serif text-base italic text-white/45">{item.attribution}</p>
+          <p className="mt-1 font-sans text-base font-medium text-white/45">{item.attribution}</p>
         ) : null}
         <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/55">{item.blurb}</p>
       </div>
 
-      <div className="relative mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.09] pt-4">
+      <div className="relative mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.09] pt-4">
         {/* A card that is not open says so once, in the chip. Repeating the
             same two words on the left of the same row reads as a mistake —
             that half of the row carries the waitlist button instead. */}
@@ -101,7 +103,7 @@ export function ToolCard({ item, joined = false }: { item: ThreadItem; joined?: 
      the card answering the cursor. Any further and three cards in a row start
      bobbing as the pointer crosses them. */
   const shell =
-    "group relative flex min-h-[420px] flex-col overflow-hidden rounded-[22px] bg-ink-900/70 p-6 ring-1 ring-white/[0.08] transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_22px_60px_-24px_rgba(0,0,0,0.95)] hover:ring-accent/30 sm:p-8";
+    "group relative flex h-full flex-col overflow-hidden rounded-[22px] bg-ink-900/70 p-6 ring-1 ring-white/[0.08] transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_22px_60px_-24px_rgba(0,0,0,0.95)] hover:ring-accent/30 sm:p-8";
 
   if (item.comingSoon) {
     return <div className={shell}>{body}</div>;

@@ -320,7 +320,7 @@ function DialogueBookingDialog({
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-6 sm:px-8">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-soft">Dialogue</p>
-            <h2 id="dialogue-booking-title" className="mt-1 truncate font-serif text-[20px] leading-[1.25] text-white">
+            <h2 id="dialogue-booking-title" className="mt-1 truncate font-sans text-[20px] font-bold leading-[1.25] text-white">
               {courseName}
             </h2>
             <p className="mt-0.5 text-sm text-white/55">with {legend}</p>
@@ -503,7 +503,7 @@ function DialogueBookingDialog({
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
                 <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden />
               </div>
-              <h3 className="mt-4 font-serif text-[22px] text-white">Your Dialogue is booked</h3>
+              <h3 className="mt-4 font-sans font-extrabold tracking-[-0.015em] text-[22px] text-white">Your Dialogue is booked</h3>
               <p className="mt-2 text-sm text-white/70">
                 Your call with {legend}
                 {doneLabel ? (

@@ -134,7 +134,7 @@ export function FaqGrid({
 
   return (
     <div className="scroll-mt-28">
-      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      <div className="grid gap-[clamp(8px,2.6vw,12px)] sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {items.map((item, i) => (
           <div key={item.q} className="flex">
             <button
@@ -149,7 +149,7 @@ export function FaqGrid({
                    cards out to a screen and a half each way. The question
                    itself sets the height there; the grid keeps the even rows
                    from sm up. */
-                "group flex w-full flex-col justify-start gap-2.5 rounded-[18px] border p-4 text-left transition-colors duration-300 ease-out motion-reduce:transition-none sm:min-h-[128px] sm:gap-4 sm:p-6",
+                "group flex w-full flex-col justify-start gap-1.5 rounded-[16px] border p-[clamp(12px,3.8vw,16px)] text-left sm:rounded-[18px] transition-colors duration-300 ease-out motion-reduce:transition-none sm:min-h-[128px] sm:gap-4 sm:p-6",
                 item.isPrompt
                   ? "border-accent/40 bg-accent/10 hover:bg-accent/20"
                   : i === openIndex
@@ -159,22 +159,23 @@ export function FaqGrid({
               )}
             >
               {item.tag ? (
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/35">
+                <span className="text-[clamp(9.5px,2.7vw,11px)] font-medium uppercase tracking-[0.12em] text-white/35 sm:text-[11px]">
                   {item.tag}
                 </span>
               ) : (
                 <span aria-hidden className="h-[13px]" />
               )}
 
-              <span className="flex w-full items-start justify-between gap-4">
-                <span className="text-[15px] font-semibold leading-[24px] text-white sm:text-base sm:leading-[26px]">
+              <span className="flex w-full items-start justify-between gap-3 sm:gap-4">
+                {/* Smaller and lighter on a phone; as designed from sm up. */}
+                <span className="text-[clamp(13px,3.7vw,14.5px)] font-medium leading-[1.5] text-white/90 sm:text-base sm:font-semibold sm:leading-[26px] sm:text-white">
                   {item.q}
                 </span>
 
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition",
+                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition sm:h-7 sm:w-7",
                     i === openIndex
                       ? "border-accent/50 bg-accent/10 text-white"
                       : "border-white/15 text-white/60 group-hover:border-white/35 group-hover:text-white",
@@ -197,7 +198,7 @@ export function FaqGrid({
         <div
           ref={backdropRef}
           className={cn(
-            "fixed inset-0 z-[200] flex items-center justify-center p-5",
+            "fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-5",
             closing ? "faq-backdrop-out" : "faq-backdrop-in",
           )}
           onClick={(e) => {
@@ -237,7 +238,7 @@ export function FaqGrid({
               className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent"
             />
 
-            <div className="relative max-h-[70vh] overflow-y-auto p-5 sm:p-6">
+            <div className="relative max-h-[82svh] overflow-y-auto p-[clamp(14px,4.4vw,20px)] sm:max-h-[70vh] sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <span className="truncate rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-soft ring-1 ring-accent/25">
                   {card.tag ?? "Question"}
@@ -252,11 +253,13 @@ export function FaqGrid({
                 </button>
               </div>
 
-              <h3 className="mt-3.5 text-[17px] font-bold leading-[26px] text-white sm:text-[19px] sm:leading-[28px]">
+              <h3 className="mt-3 text-[clamp(14.5px,4.2vw,16.5px)] font-semibold leading-[1.45] text-white sm:mt-3.5 sm:text-[19px] sm:font-bold sm:leading-[28px]">
                 {card.popupTitle ?? card.q}
               </h3>
 
-              <p className="mt-2.5 text-justify text-[14.5px] leading-[25px] text-white/75 sm:text-[15px] sm:leading-[26px]">
+              {/* Left-aligned on a phone: justified text in a narrow box opens wide
+                  gaps between words. */}
+              <p className="mt-2 text-left text-[clamp(13px,3.6vw,14px)] leading-[1.65] text-white/70 sm:mt-2.5 sm:text-justify sm:text-[15px] sm:leading-[26px] sm:text-white/75">
                 {card.a}
               </p>
 

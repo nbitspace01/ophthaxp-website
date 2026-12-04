@@ -250,7 +250,7 @@ export function LevelMeter({ xp }: { xp: number }) {
       <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <div>
           <Eyebrow>Current level</Eyebrow>
-          <p className="mt-2 font-serif text-[clamp(1.25rem,2.2vw,1.75rem)] leading-none text-white">
+          <p className="mt-2 font-sans font-bold text-[clamp(1.25rem,2.2vw,1.75rem)] leading-none text-white">
             {levelName(level)}
           </p>
         </div>
@@ -308,7 +308,7 @@ export function StatCard({ label, value }: { label: string; value: string | numb
          mt-3, and a gap on top of that would be double the designed step. */
       className="flex items-baseline justify-between gap-3 p-4 sm:flex-col sm:items-stretch sm:gap-0 sm:p-6"
     >
-      <p className="relative font-serif text-[clamp(1.5rem,2.6vw,2rem)] leading-none tabular-nums text-white">
+      <p className="relative font-sans font-bold text-[clamp(1.5rem,2.6vw,2rem)] leading-none tabular-nums text-white">
         {value}
       </p>
       <p className="relative text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45 transition duration-300 group-hover:text-white/65 sm:mt-3 sm:text-left">

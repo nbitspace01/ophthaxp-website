@@ -2,6 +2,7 @@ import { DEFAULT_HOMEPAGE, type HomepageContent } from "@/lib/homepageContent";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { certificateName } from "@/components/CertificatePlate";
+import { CertificateCard } from "@/components/CertificateCard";
 
 export function CertificatesPromo({
   content = DEFAULT_HOMEPAGE.certificates,
@@ -49,45 +50,7 @@ export function CertificatesPromo({
 
         {/* Right — dark certificate card */}
         <div className="grid place-items-center px-8 pb-12 sm:px-16 sm:pb-14 lg:px-16 lg:py-16">
-          <div
-            className="cert-float relative w-full max-w-[460px]"
-            style={{ filter: "none" }}
-          >
-            {/* Shadow card behind */}
-            <div
-              className="absolute inset-0 rounded-[16px] bg-black"
-              style={{ transform: "translate(14px, 14px)", opacity: 1 }}
-            />
-            {/* Main dark card */}
-            <div
-              className="relative rounded-[16px] bg-[#1A1716] px-10 py-10 text-center"
-              style={{ border: "1.5px solid #8B4433" }}
-            >
-              <div
-                className="pointer-events-none absolute inset-[10px] rounded-[10px]"
-                style={{ border: "1px solid #8B4433", opacity: 0.45 }}
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/lom-icon-loading.svg" alt="Legends of Medicine" className="mx-auto mb-4 h-7 w-auto" />
-              <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white">
-                Legends of Medicine
-              </p>
-              <p className="mt-6 text-[1.05rem] font-bold uppercase tracking-[0.08em] text-white sm:text-[1.25rem]">
-                {recipientName}
-              </p>
-              <p className="mt-2 text-[11px] leading-[1.6] text-white/60">
-                Specialty Development Programme
-              </p>
-              <p className="mt-6 text-[1.35rem] leading-none text-[#C97B50]"
-                style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}
-              >
-                Legends of Medicine
-              </p>
-              <p className="mt-4 text-[8px] font-semibold uppercase tracking-[0.26em] text-white/30">
-                Cohort 2026
-              </p>
-            </div>
-          </div>
+          <CertificateCard recipientName={recipientName} />
         </div>
       </div>
     </section>

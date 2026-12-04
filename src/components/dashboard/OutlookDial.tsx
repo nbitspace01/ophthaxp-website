@@ -117,7 +117,7 @@ export function OutlookDial({
         x={CENTRE}
         y={CENTRE - 2}
         textAnchor="middle"
-        className="fill-white font-serif"
+        className="fill-white font-sans font-bold"
         style={{ fontSize: "22px" }}
       >
         {radiusKm} km

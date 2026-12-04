@@ -50,7 +50,7 @@ const WAVE_PATH =
  * along the journey you are. The last step is the journey completed, so its
  * badge is solid to the brim — no surface left to move.
  */
-function StepBadge({ n, total }: { n: number; total: number }) {
+export function StepBadge({ n, total }: { n: number; total: number }) {
   const clipId = `how-badge-clip-${n}`;
   const full = n === total;
   const surface = 15 - (n - 1) * 4;
@@ -232,6 +232,27 @@ function Chip({
 /** A step written in the admin; any part left blank keeps the standard one. */
 export type PathStep = { label?: string; title?: string; description?: string; image?: string };
 
+/**
+ * The steps as shown: the given ones (the admin's), each blank part falling
+ * back to the standard step at that position, or the standard three. Shared
+ * with the phone hero's "Your Path into LoM" popup so both show the same.
+ */
+export function resolvePathSteps(custom?: PathStep[]) {
+  return custom && custom.length > 0
+    ? custom.map((s, i) => {
+        const base = STEPS[i] ?? STEPS[STEPS.length - 1];
+        return {
+          n: i + 1,
+          label: s.label || base.label,
+          title: s.title || base.title,
+          description: s.description || base.description,
+          src: s.image || base.src,
+          position: s.image ? "center" : base.position,
+        };
+      })
+    : STEPS;
+}
+
 export function HowItWorks({
   heading,
   eyebrow,
@@ -251,20 +272,7 @@ export function HowItWorks({
   // Course page: the course's own steps when it has any. A blank part (or a
   // step beyond the standard three) falls back to the standard step at that
   // position, so a card is never left without a picture or a title.
-  const STEPS_SHOWN =
-    custom && custom.length > 0
-      ? custom.map((s, i) => {
-          const base = STEPS[i] ?? STEPS[STEPS.length - 1];
-          return {
-            n: i + 1,
-            label: s.label || base.label,
-            title: s.title || base.title,
-            description: s.description || base.description,
-            src: s.image || base.src,
-            position: s.image ? "center" : base.position,
-          };
-        })
-      : STEPS;
+  const STEPS_SHOWN = resolvePathSteps(custom);
   return (
     <section
       id="how-it-works"

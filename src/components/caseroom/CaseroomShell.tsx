@@ -58,7 +58,7 @@ export function CaseroomShell() {
     return (
       <div className="grid place-items-center py-32 text-center">
         <TypingDots label="Opening Caseroom" />
-        <p className="mt-5 font-serif text-lg text-white">Caseroom</p>
+        <p className="mt-5 font-sans font-bold text-lg text-white">Caseroom</p>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export function CaseroomShell() {
   if (state.status === "failed") {
     return (
       <div className="mx-auto grid max-w-md gap-5 py-24 text-center">
-        <h1 className="font-serif text-lg text-white">Caseroom is not answering</h1>
+        <h1 className="font-sans font-bold text-lg text-white">Caseroom is not answering</h1>
         <ErrorNote>{state.message}</ErrorNote>
         <Link
           href="/account"

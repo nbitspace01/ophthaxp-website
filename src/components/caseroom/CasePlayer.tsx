@@ -805,7 +805,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
   if (startError) {
     return (
       <div className="mx-auto grid max-w-md gap-5 py-24 text-center">
-        <p className="font-serif text-lg text-white">
+        <p className="font-sans font-bold text-lg text-white">
           {review ? "Could not open the case" : "Could not start the case"}
         </p>
         <ErrorNote>{startError}</ErrorNote>
@@ -837,7 +837,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     return (
       <div className="grid place-items-center py-32 text-center">
         <TypingDots label="Opening the case" />
-        <p className="mt-5 font-serif text-lg text-white">Opening the case…</p>
+        <p className="mt-5 font-sans font-bold text-lg text-white">Opening the case…</p>
       </div>
     );
   }
@@ -846,7 +846,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     return (
       <div className="grid place-items-center py-32 text-center">
         <TypingDots label="Writing a fresh patient" />
-        <p className="mt-5 font-serif text-lg text-white">Writing a fresh patient…</p>
+        <p className="mt-5 font-sans font-bold text-lg text-white">Writing a fresh patient…</p>
         <p className="mt-2 text-sm text-white/40">Grounded in a real published case report.</p>
       </div>
     );
@@ -869,7 +869,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     <Panel as="aside" className="quiet-scroll lg:h-full lg:overflow-y-auto">
       <Eyebrow>The patient</Eyebrow>
       {session.blurb ? (
-        <p className="mt-3 font-serif text-base leading-snug text-white/90">{session.blurb}</p>
+        <p className="mt-3 font-sans text-base font-medium leading-snug text-white/90">{session.blurb}</p>
       ) : null}
 
       <div className="mt-6 grid gap-5">
