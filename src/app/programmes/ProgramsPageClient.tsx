@@ -131,7 +131,7 @@ export function ProgramsPageClient({
         <div
           role="tablist"
           aria-label="Filter by duration"
-          className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-auto sm:max-w-5xl sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0"
+          className="mx-auto flex max-w-5xl flex-wrap justify-center gap-2 sm:gap-3"
         >
           {availableBuckets.map((b) => (
             <FilterChip
@@ -144,13 +144,13 @@ export function ProgramsPageClient({
           ))}
         </div>
 
-        <div className="mt-8 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 border-t border-white/10 pt-5 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pt-6">
           <SearchField
             id="program-search"
             label="Search programmes"
             value={query}
             onChange={setQuery}
-            placeholder="Search by programme, mentor or city…"
+            placeholder="Search programme, mentor, city…"
             className="w-full sm:max-w-sm"
           />
           <ResultCount
@@ -162,7 +162,7 @@ export function ProgramsPageClient({
           />
         </div>
 
-        <div className="mt-10">
+        <div className="mt-5 sm:mt-10">
           {programs.length === 0 ? (
             <UpdatingNotice
               title="Our programmes are"

@@ -14,15 +14,15 @@ export function CertificateCard({
   compact?: boolean;
 }) {
   return (
-    <div className="cert-float relative w-full max-w-[460px]" style={{ filter: "none" }}>
+    <div className={`cert-float relative w-full ${compact ? "max-w-[236px]" : "max-w-[460px]"}`} style={{ filter: "none" }}>
       {/* Shadow card behind */}
       <div
         className="absolute inset-0 rounded-[16px] bg-black"
-        style={{ transform: compact ? "translate(9px, 9px)" : "translate(14px, 14px)", opacity: 1 }}
+        style={{ transform: compact ? "translate(6px, 6px)" : "translate(14px, 14px)", opacity: 1 }}
       />
       {/* Main dark card */}
       <div
-        className={`relative rounded-[16px] bg-[#1A1716] text-center ${compact ? "px-6 py-7" : "px-10 py-10"}`}
+        className={`relative rounded-[16px] bg-[#1A1716] text-center ${compact ? "px-4 py-5" : "px-10 py-10"}`}
         style={{ border: "1.5px solid #8B4433" }}
       >
         <div
@@ -33,24 +33,24 @@ export function CertificateCard({
         <img
           src="/brand/lom-icon-loading.svg"
           alt="Legends of Medicine"
-          className={`mx-auto w-auto ${compact ? "mb-3 h-6" : "mb-4 h-7"}`}
+          className={`mx-auto w-auto ${compact ? "mb-2 h-5" : "mb-4 h-7"}`}
         />
         <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white">Legends of Medicine</p>
         <p
           className={`font-bold uppercase tracking-[0.08em] text-white ${
-            compact ? "mt-4 text-[clamp(14px,4.2vw,17px)]" : "mt-6 text-[1.05rem] sm:text-[1.25rem]"
+            compact ? "mt-3 text-[13px]" : "mt-6 text-[1.05rem] sm:text-[1.25rem]"
           }`}
         >
           {recipientName}
         </p>
         <p className="mt-2 text-[11px] leading-[1.6] text-white/60">Specialty Development Programme</p>
         <p
-          className={`leading-none text-[#C97B50] ${compact ? "mt-4 text-[1.15rem]" : "mt-6 text-[1.35rem]"}`}
+          className={`leading-none text-[#C97B50] ${compact ? "mt-3 text-[0.95rem]" : "mt-6 text-[1.35rem]"}`}
           style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}
         >
           Legends of Medicine
         </p>
-        <p className={`text-[8px] font-semibold uppercase tracking-[0.26em] text-white/30 ${compact ? "mt-3" : "mt-4"}`}>
+        <p className={`text-[8px] font-semibold uppercase tracking-[0.26em] text-white/30 ${compact ? "mt-2.5" : "mt-4"}`}>
           Cohort 2026
         </p>
       </div>

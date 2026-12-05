@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LegendArt, type LegendArtKind } from "./LegendArt";
-import { BottomSheet } from "./MobileGrowthTools";
+import { BottomSheet } from "./BottomSheet";
 
 export type JourneyCard = { title: string; subtitle: string; body: string };
 type Card = JourneyCard & { art: LegendArtKind };

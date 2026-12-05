@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { optimizedImageUrl } from "@/lib/imageUrl";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Clock, MonitorSmartphone, Users } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { LegendTrailer } from "@/components/LegendTrailer";
 import { CourseMastery } from "@/components/CourseMastery";
 import { CourseRoadmap } from "@/components/CourseRoadmap";
 import { PracticeGrowthCalculator } from "@/components/PracticeGrowthCalculator";
-import { HowItWorks } from "@/components/HowItWorks";
+import { VisualiseCardSheet } from "@/components/VisualiseCardSheet";
+import { HowItWorks, resolvePathSteps } from "@/components/HowItWorks";
+import { ProgrammeSheetsMobile } from "@/components/ProgrammeSheetsMobile";
 import { FaqGrid } from "@/components/FaqGrid";
 import { CourseStickyFooter } from "@/components/CourseStickyFooter";
 import { CourseApplyButton } from "@/components/CourseApplyButton";
 import { TrackActivity } from "@/components/TrackActivity";
 import { specialtyWords } from "@/lib/yourMatch";
-import { ImageBackdrop } from "@/components/ImageBackdrop";
 import { SmartFitImage } from "@/components/SmartFitImage";
 import {
   certificateName,
@@ -37,12 +38,12 @@ export const dynamic = "force-dynamic";
 
 /* The page column, shared with every section on the home page: 1200px of
    content inside 120px gutters at the 1440 design width. */
-const SHELL = "mx-auto max-w-[1600px] px-8 sm:px-16 lg:px-24";
-const SECTION = `${SHELL} py-16 sm:py-24`;
+const SHELL = "mx-auto max-w-[1600px] px-5 sm:px-16 lg:px-24";
+const SECTION = `${SHELL} py-10 sm:py-24`;
 /* Figma sets the section headings at 46px — a step above the home page's 41.6,
    which is why this is spelled out rather than reusing the shared clamp. */
 const HEADING =
-  "text-[clamp(1.75rem,3.4vw,2.875rem)] font-extrabold leading-tight tracking-[-0.015em] text-white";
+  "text-[clamp(1.4rem,6.6vw,1.75rem)] font-extrabold leading-tight tracking-[-0.015em] text-white sm:text-[clamp(1.75rem,3.4vw,2.875rem)]";
 
 
 /* Shown when the course row carries no highlights of its own. */
@@ -314,10 +315,12 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               below it. It used to sit behind the copy across the whole screen,
               and a poster with words of its own then ran into the title. */}
           {heroImage && (
-            <div className="relative aspect-[4/3] w-full overflow-hidden lg:hidden">
-              <ImageBackdrop src={heroImage} />
+            /* At the picture's own shape, full width: a fixed 4:3 box with the
+               picture fitted inside left wide posters in bands of black. Capped
+               so a tall portrait cannot take the whole screen. */
+            <div className="relative w-full overflow-hidden lg:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={optimizedImageUrl(heroImage, 1200)} alt="" className="relative h-full w-full object-contain object-top" aria-hidden />
+              <img src={optimizedImageUrl(heroImage, 1200)} alt="" className="relative block h-auto max-h-[62svh] w-full object-cover object-top" aria-hidden />
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black to-transparent" />
             </div>
           )}
@@ -356,7 +359,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               </p>
               <h1
                 id="program-title"
-                className="mb-[14px] font-serif text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] text-white max-[359px]:text-[30px] sm:pr-14 sm:text-[46px]"
+                className="mb-[14px] font-sans text-[clamp(1.6rem,8.2vw,2rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-white sm:pr-14 sm:font-serif sm:text-[46px] sm:font-semibold sm:leading-[1.08] sm:tracking-[-0.025em]"
               >
                 {(p.name || p.headline || "").split("|").map((line, i) => (
                   <span key={i}>{i > 0 && <br />}{line}</span>
@@ -460,7 +463,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             <h2 id="legend-title" className={`mt-3 ${HEADING}`}>
               What Becomes Possible
             </h2>
-            <div className="relative mt-5 sm:mt-7 mx-auto max-w-[85%]">
+            <div className="relative mt-5 sm:mt-7 mx-auto sm:max-w-[85%]">
               <LegendTrailer
                 src={p.trailerVideoUrl}
                 poster={p.filmThumbnailUrl || heroImage}
@@ -478,7 +481,25 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         )}
 
         {/* § 4 — THE DIFFERENCE IT MAKES   Shared ROI calculator */}
-        <div className={SHELL}>
+        {(() => {
+          const specialtyWord = p.specialty
+            ? SPECIALTY_LABELS[p.specialty.toLowerCase()]?.split(" ")[0] ??
+              p.specialty.split("-")[0].charAt(0).toUpperCase() + p.specialty.split("-")[0].slice(1)
+            : "Medicine";
+          return (
+            /* Phones: a card that opens the calculator in a popup (inputs,
+               then the outlook). The inline calculator from sm up. */
+            <div className={`${SHELL} sm:hidden`}>
+              <VisualiseCardSheet
+                title={`Your Future in ${specialtyWord}`}
+                courseName={plainName(p.name)}
+                courseSlug={p.slug}
+                defaultSpecialty={p.specialty}
+              />
+            </div>
+          );
+        })()}
+        <div className={`${SHELL} hidden sm:block`}>
           <div className="mb-8">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
               A Working View of the Future
@@ -524,49 +545,93 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         {/* The three cards per course from the admin (Your Path Card 1-3);
             each input left blank keeps the standard one. The heading and
             the note under the cards are fixed. */}
+        {/* Phones: Your Path and the Certificate as two buttons, each opening
+            its section in a popup — as on the homepage. */}
+        <div className={`${SHELL} -mt-4 pb-8 sm:hidden`}>
+          <ProgrammeSheetsMobile
+            pathHeading="Your Path into the Programme"
+            pathSteps={resolvePathSteps(p.pathSteps)}
+            pathNote="The Dialogue carries a fee. If you join the cohort, it is adjusted in full against the programme fee."
+            certificateTitle="Certificate"
+            certificateSubtitle="The Recognition"
+            certificate={
+              <div className="overflow-hidden rounded-2xl bg-[#DED0BB] px-[clamp(16px,5vw,22px)] pb-[clamp(20px,6vw,26px)] pt-[clamp(16px,5vw,22px)]">
+                <h3 className="text-[clamp(22px,6.6vw,26px)] font-bold leading-tight tracking-tight text-[#1A1410]">
+                  Among the{" "}
+                  <em className="font-normal" style={{ fontFamily: "var(--font-playfair), serif", fontStyle: "italic" }}>Few</em>
+                </h3>
+                <p className="mt-2 whitespace-pre-line break-words text-[clamp(12.5px,3.6vw,14px)] leading-[1.65] text-[#4A3F35]">
+                  {p.certificateText || COMING_SOON}
+                </p>
+                <div className="mt-5 flex justify-center pr-1.5">
+                  <div className="cert-float relative w-full max-w-[236px]" style={{ filter: "none" }}>
+                    <div className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-[14px] bg-black" />
+                    <div className="relative rounded-[14px] bg-[#1A1716] px-4 py-5 text-center" style={{ border: "1.5px solid #8B4433" }}>
+                      <div className="pointer-events-none absolute inset-[8px] rounded-[9px]" style={{ border: "1px solid #8B4433", opacity: 0.45 }} />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/brand/lom-icon-loading.svg" alt="Legends of Medicine" className="mx-auto mb-2 h-5 w-auto" />
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.26em] text-white">Legends of Medicine</p>
+                      <p className="mt-3 text-[13px] font-bold uppercase tracking-[0.06em] text-white">{recipientName}</p>
+                      <p className="mt-1.5 text-[10px] leading-[1.5] text-white/60">{p.headline || plainName(p.name)}</p>
+                      <p className="mt-0.5 text-[9px] text-white/40">Guided by {signatory.name}</p>
+                      <p className="mt-3 text-[0.95rem] leading-none text-[#C97B50]" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}>{signatory.name}</p>
+                      {(p.launchYear || (p.startDate && p.startDateSet !== false)) && (
+                        <p className="mt-2.5 text-[7.5px] font-semibold uppercase tracking-[0.26em] text-white/30">
+                          Cohort {p.launchYear ?? new Date(p.startDate).getFullYear()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          />
+        </div>
+
+        <div className="hidden sm:block">
         <HowItWorks
           heading="Your Path into the Programme"
           align="left"
           steps={p.pathSteps}
         />
-        <p className={`${SHELL} -mt-8 mb-6 text-center text-[14px] font-sans text-[#888]`}>
+        <p className={`${SHELL} -mt-8 mb-6 text-center text-[14px] font-sans leading-relaxed text-[#888]`}>
           The Dialogue carries a fee. If you join the cohort, it is adjusted in full against the programme fee.
         </p>
 
         {/* The plate is ours and it is drawn live, so it carries the reader's
             own name and this programme's mentor. */}
-        <section aria-labelledby="cert-title" className="mx-auto max-w-[1600px] py-16 sm:py-24">
+        <section aria-labelledby="cert-title" className="mx-auto max-w-[1600px] py-24">
           {/* Beige recognition card — full-width of the max-width container, padding inside */}
           <div className="overflow-hidden rounded-[20px] bg-[#DED0BB] lg:grid lg:grid-cols-[42%_58%] lg:items-center lg:min-h-[440px]">
             {/* Left — text */}
-            <div className="px-8 py-12 sm:px-16 sm:py-14 lg:px-24 lg:py-16">
+            <div className="px-5 py-7 sm:px-16 sm:py-14 lg:px-24 lg:py-16">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B05A3A]">
                 The Recognition
               </p>
-              <h2 id="cert-title" className="mt-3 text-[clamp(2rem,4vw,3rem)] font-bold leading-tight tracking-tight text-[#1A1410]">
+              <h2 id="cert-title" className="mt-2 text-[clamp(1.6rem,7vw,2rem)] font-bold leading-tight tracking-tight text-[#1A1410] sm:mt-3 sm:text-[clamp(2rem,4vw,3rem)]">
                 Among the{" "}
                 <em className="font-normal not-italic" style={{ fontFamily: "var(--font-playfair), serif", fontStyle: "italic" }}>Few</em>
               </h2>
               {/* Written per course in the admin (Certificate · Description);
                   "Coming soon" until it is filled in, like the other course
                   details. */}
-              <p className="mt-4 whitespace-pre-line break-words text-justify hyphens-none text-[17px] leading-[1.8] text-[#4A3F35]">
+              <p className="mt-2.5 whitespace-pre-line break-words text-left text-[13.5px] leading-[1.65] text-[#4A3F35] hyphens-none sm:mt-4 sm:text-justify sm:text-[17px] sm:leading-[1.8]">
                 {p.certificateText || COMING_SOON}
               </p>
             </div>
             {/* Right — dark certificate card */}
-            <div className="grid place-items-center px-8 pb-12 sm:px-16 sm:pb-14 lg:px-16 lg:py-16">
-              <div className="cert-float relative w-full max-w-[460px]" style={{ filter: "none" }}>
-                <div className="absolute inset-0 rounded-[16px] bg-black" style={{ transform: "translate(14px, 14px)", opacity: 1 }} />
-                <div className="relative rounded-[16px] bg-[#1A1716] px-10 py-10 text-center" style={{ border: "1.5px solid #8B4433" }}>
+            <div className="grid place-items-center px-5 pb-9 pt-1 sm:px-16 sm:pb-14 sm:pt-0 lg:px-16 lg:py-16">
+              <div className="cert-float relative w-full max-w-[268px] -rotate-2 sm:max-w-[460px] sm:rotate-0" style={{ filter: "none" }}>
+                <div className="absolute inset-0 translate-x-[7px] translate-y-[8px] rounded-[16px] bg-black/85 sm:translate-x-[14px] sm:translate-y-[14px] sm:bg-black" />
+                <div className="relative rounded-[16px] bg-[#1A1716] px-5 py-6 text-center sm:px-10 sm:py-10" style={{ border: "1.5px solid #8B4433" }}>
                   <div className="pointer-events-none absolute inset-[10px] rounded-[10px]" style={{ border: "1px solid #8B4433", opacity: 0.45 }} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/lom-icon-loading.svg" alt="Legends of Medicine" className="mx-auto mb-4 h-7 w-auto" />
+                  <img src="/brand/lom-icon-loading.svg" alt="Legends of Medicine" className="mx-auto mb-3 h-6 w-auto sm:mb-4 sm:h-7" />
                   <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white">Legends of Medicine</p>
-                  <p className="mt-6 font-serif text-[1.1rem] font-bold uppercase tracking-[0.06em] text-white sm:text-[1.35rem]">{recipientName}</p>
+                  <p className="mt-4 font-serif text-[1rem] font-bold uppercase tracking-[0.06em] text-white sm:mt-6 sm:text-[1.35rem]">{recipientName}</p>
                   <p className="mt-2 text-[11px] leading-[1.6] text-white/60">{p.headline || plainName(p.name)}</p>
                   <p className="mt-0.5 text-[10px] text-white/40">Guided by {signatory.name}</p>
-                  <p className="mt-6 font-serif text-[1.35rem] italic leading-none text-[#C97B50]">{signatory.name}</p>
+                  <p className="mt-4 font-serif text-[1.15rem] italic leading-none text-[#C97B50] sm:mt-6 sm:text-[1.35rem]">{signatory.name}</p>
                   {(p.launchYear || (p.startDate && p.startDateSet !== false)) && (
                     <p className="mt-4 text-[8px] font-semibold uppercase tracking-[0.26em] text-white/30">
                       Cohort {p.launchYear ?? new Date(p.startDate).getFullYear()}
@@ -577,15 +642,80 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             </div>
           </div>
         </section>
+        </div>
 
         {/* ══════════════════════════════════════════════════════════════
             § 7 — INVESTMENT
         ══════════════════════════════════════════════════════════════ */}
         {(
           <section aria-labelledby="investment-title" className={SECTION}>
-            <div className="rounded-[16px] border border-[#2A2A2A] bg-[#0F0F0F] lg:flex">
+            {/* Phones: the fee as a ticket — the price under a warm glow, a
+                perforated tear line, the four facts as a list with icons, then
+                the same two buttons. From sm up, the card as designed. */}
+            <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,#1c1310_0%,#111010_45%,#0c0c0c_100%)] ring-1 ring-accent/20 sm:hidden">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(207,108,81,0.28),rgba(207,108,81,0))]"
+              />
+              <div className="relative px-5 pb-5 pt-5">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-accent-soft">Programme Fee</p>
+                <p className="mt-2 text-[clamp(2rem,10vw,2.5rem)] font-bold leading-none tracking-tight text-white">
+                  {priceText ? `₹${priceText}` : "Fee announced soon"}
+                </p>
+                <p className="mt-2.5 text-[12.5px] leading-[1.6] text-white/55">
+                  Covers the complete {heroDuration ? heroDuration.toLowerCase() + " " : ""}programme journey, including all Legend-led engagements, and access to the LoM learning ecosystem.
+                </p>
+              </div>
+
+              {/* Tear line: a dashed rule between two notches cut in the sides. */}
+              <div aria-hidden className="relative h-5">
+                <span className="absolute -left-2.5 top-0 h-5 w-5 rounded-full bg-black ring-1 ring-accent/20" />
+                <span className="absolute -right-2.5 top-0 h-5 w-5 rounded-full bg-black ring-1 ring-accent/20" />
+                <span className="absolute inset-x-5 top-1/2 border-t border-dashed border-white/15" />
+              </div>
+
+              <div className="relative px-5 pb-5 pt-2">
+                <dl className="divide-y divide-white/[0.06]">
+                  {[
+                    { Icon: Clock, label: "Duration", value: heroDuration || COMING_SOON },
+                    { Icon: MonitorSmartphone, label: "Format", value: p.format ?? "Hybrid · Live virtual & in-person" },
+                    { Icon: Users, label: "Cohort", value: p.cohortSize ? `${p.cohortSize} doctors` : COMING_SOON },
+                    { Icon: BadgeCheck, label: "Admission", value: p.admissionText ?? "Following a Dialogue with the Legend" },
+                  ].map(({ Icon, label, value }) => (
+                    <div key={label} className="flex items-start gap-3 py-2.5">
+                      <span className="mt-px grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/15 ring-1 ring-accent/20">
+                        <Icon className="h-3.5 w-3.5 text-accent-soft" aria-hidden />
+                      </span>
+                      <dt className="w-[clamp(62px,19.5vw,76px)] shrink-0 pt-[5px] text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40">{label}</dt>
+                      <dd className="min-w-0 flex-1 pt-[3px] text-[13px] font-medium leading-snug text-white">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-4 flex flex-col gap-2">
+                  <CourseApplyButton
+                    courseId={p.id}
+                    courseSlug={p.slug}
+                    courseName={plainName(p.name)}
+                    mentorName={faculty?.name}
+                    brochureUrl={p.brochureUrl}
+                    label={enrollLabel}
+                    variant="accent"
+                    block
+                  />
+                  <Link
+                    href="/contact"
+                    className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[12px] border border-white/15 bg-white/[0.02] px-6 text-[13.5px] font-semibold text-white transition active:bg-white/[0.06]"
+                  >
+                    Speak to Concierge
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            <div className="hidden rounded-[16px] border border-[#2A2A2A] bg-[#0F0F0F] sm:block lg:flex">
               {/* Left — fee + description */}
-              <div className="flex flex-col border-b border-[#2A2A2A] p-6 sm:p-8 lg:w-[52%] lg:border-b-0">
+              <div className="flex flex-col border-b border-[#2A2A2A] p-5 sm:p-8 lg:w-[52%] lg:border-b-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                   Programme Fee
                 </p>
@@ -603,32 +733,32 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               <div className="hidden lg:block w-px self-stretch my-8 bg-[#2A2A2A]" />
               {/* Right — stats grid + buttons */}
               <div className="flex flex-col justify-between p-5 sm:p-7 lg:w-[48%]">
-                <div className="grid grid-cols-2">
-                  <div className="py-5 pr-8">
+                <div className="grid grid-cols-2 gap-x-4 sm:gap-x-0">
+                  <div className="py-3 sm:py-5 sm:pr-8">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#666]">Duration</p>
-                    <p className="mt-1.5 text-[14px] font-medium text-white">{heroDuration || COMING_SOON}</p>
-                    <div className="mt-4 h-px bg-[#2A2A2A]" />
+                    <p className="mt-1 text-[13.5px] font-medium leading-snug text-white sm:mt-1.5 sm:text-[14px]">{heroDuration || COMING_SOON}</p>
+                    <div className="mt-3 h-px bg-[#2A2A2A] sm:mt-4" />
                   </div>
-                  <div className="py-5 pl-8">
+                  <div className="py-3 sm:py-5 sm:pl-8">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#666]">Format</p>
-                    <p className="mt-1.5 text-[14px] font-medium text-white">{p.format ?? "Hybrid · Live virtual & in-person"}</p>
-                    <div className="mt-4 h-px bg-[#2A2A2A]" />
+                    <p className="mt-1 text-[13.5px] font-medium leading-snug text-white sm:mt-1.5 sm:text-[14px]">{p.format ?? "Hybrid · Live virtual & in-person"}</p>
+                    <div className="mt-3 h-px bg-[#2A2A2A] sm:mt-4" />
                   </div>
-                  <div className="py-5 pr-8">
+                  <div className="py-3 sm:py-5 sm:pr-8">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#666]">Cohort</p>
-                    <p className="mt-1.5 text-[14px] font-medium text-white">
+                    <p className="mt-1 text-[13.5px] font-medium leading-snug text-white sm:mt-1.5 sm:text-[14px]">
                       {p.cohortSize ? `${p.cohortSize} doctors` : COMING_SOON}
                     </p>
-                    <div className="mt-4 h-px bg-[#2A2A2A]" />
+                    <div className="mt-3 h-px bg-[#2A2A2A] sm:mt-4" />
                   </div>
-                  <div className="py-5 pl-8">
+                  <div className="py-3 sm:py-5 sm:pl-8">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#666]">Admission</p>
-                    <p className="mt-1.5 text-[14px] font-medium text-white">{p.admissionText ?? "Following a Dialogue with the Legend"}</p>
-                    <div className="mt-4 h-px bg-[#2A2A2A]" />
+                    <p className="mt-1 text-[13.5px] font-medium leading-snug text-white sm:mt-1.5 sm:text-[14px]">{p.admissionText ?? "Following a Dialogue with the Legend"}</p>
+                    <div className="mt-3 h-px bg-[#2A2A2A] sm:mt-4" />
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <div className="mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:gap-3">
                   <CourseApplyButton
                     courseId={p.id}
                     courseSlug={p.slug}
@@ -648,7 +778,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                 </div>
               </div>
             </div>
-            <p className="mt-4 text-[11px] text-[#555]">
+            <p className="mt-3 text-[11px] leading-relaxed text-[#666] sm:mt-4 sm:leading-normal sm:text-[#555]">
               Any Dialogue fee already paid will be adjusted in full against the programme fee upon joining the cohort.
             </p>
           </section>
@@ -658,15 +788,18 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             § 7 — SUPPORTING DETAIL   FAQs · Certificate · other Legends
         ══════════════════════════════════════════════════════════════ */}
         <section aria-labelledby="course-faq-title" className={SECTION}>
-          <h2 id="course-faq-title" className={`text-center ${HEADING}`}>
+          <h2 id="course-faq-title" className={`sm:text-center ${HEADING}`}>
             Frequently asked questions
           </h2>
           {faqItems.length > 0 ? (
-            <div className="mt-10 sm:mt-16">
+            <p className="mt-1.5 text-[12.5px] text-white/45 sm:hidden">Tap a question to read the answer.</p>
+          ) : null}
+          {faqItems.length > 0 ? (
+            <div className="mt-5 sm:mt-16">
               <FaqGrid key={p.slug} items={faqItems} label={plainName(p.name)} />
             </div>
           ) : (
-            <p className="mx-auto mt-6 max-w-[560px] text-center text-[15px] leading-[1.7] text-[#A5A5A5]">
+            <p className="mt-4 max-w-[560px] text-left text-[13.5px] leading-[1.7] text-[#A5A5A5] sm:mx-auto sm:mt-6 sm:text-center sm:text-[15px]">
               Questions about this programme are coming soon. Until then,{" "}
               <Link href="/contact" className="text-white underline-offset-4 hover:underline">
                 speak to our concierge
@@ -676,7 +809,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
           )}
         </section>
 
-        <div className={`${SHELL} pb-24`}>
+        <div className={`${SHELL} pb-28 sm:pb-24`}>
           <Link
             href="/programmes"
             className="inline-flex items-center gap-2 text-sm text-[#A5A5A5] transition hover:text-white"

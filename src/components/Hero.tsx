@@ -84,10 +84,10 @@ export function Hero({
           id="hero-title"
           className="animate-fadeUp max-w-[64%] text-white [animation-delay:520ms] sm:max-w-none"
         >
-          <span className="block font-display text-[clamp(1.9rem,10.3vw,2.75rem)] leading-[0.98] tracking-[-0.01em] sm:text-[clamp(2.5rem,5.5vw,5rem)]">
+          <span className="block font-display text-[clamp(1.6rem,8.6vw,2.3rem)] leading-[1] tracking-[-0.01em] sm:text-[clamp(2.5rem,5.5vw,5rem)]">
             {content.titleLead} <span className="text-accent">{content.titleHighlight}</span>
           </span>
-          <span className="mt-[clamp(0.25rem,2vw,0.5rem)] block whitespace-nowrap font-display text-[clamp(15px,5.1vw,22px)] uppercase leading-tight tracking-[0.01em] sm:mt-2 sm:whitespace-normal sm:text-[clamp(1.5rem,3.3vw,3rem)] sm:tracking-[0.005em]">
+          <span className="mt-[clamp(0.25rem,2vw,0.5rem)] block whitespace-nowrap font-display text-[clamp(12.5px,4.2vw,18px)] uppercase leading-tight tracking-[0.01em] sm:mt-2 sm:whitespace-normal sm:text-[clamp(1.5rem,3.3vw,3rem)] sm:tracking-[0.005em]">
             {content.subtitle}
           </span>
         </h1>

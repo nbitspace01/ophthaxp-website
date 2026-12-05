@@ -46,7 +46,7 @@ export function CourseApplyButton({
   const VARIANTS: Record<string, string> = {
     primary: `rounded-full bg-accent px-8 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/30 transition hover:bg-accent-deep focus-visible:ring-accent`,
     outline: `rounded-full border border-accent/50 bg-accent/10 px-8 py-3 text-sm font-semibold text-accent transition hover:bg-accent hover:text-white focus-visible:ring-accent`,
-    accent: `rounded-[12px] border-[1.5px] border-accent bg-accent px-7 py-3.5 text-sm font-semibold text-white transition hover:border-accent-deep hover:bg-accent-deep focus-visible:ring-accent flex items-center justify-center gap-2`,
+    accent: `rounded-[12px] border-[1.5px] border-accent bg-accent h-10 px-4 text-[13.5px] font-semibold text-white whitespace-nowrap sm:h-auto transition hover:border-accent-deep hover:bg-accent-deep focus-visible:ring-accent flex items-center justify-center gap-2 sm:px-7 sm:py-3.5 sm:text-sm`,
     "accent-outline": `rounded-[12px] border-[1.5px] border-[#4A4A4A] bg-ink-800 px-7 py-3 text-sm font-medium text-[#A0A0A0] transition hover:border-white/25 hover:text-white focus-visible:ring-white/40`,
   };
   const cls = `${widthCls} ${VARIANTS[variant] ?? VARIANTS.primary} ${focusCls}`;

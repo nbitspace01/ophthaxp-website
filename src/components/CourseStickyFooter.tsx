@@ -27,7 +27,7 @@ interface Props {
 
 /** The accent pill, shared by the link and the fallback button. */
 const APPLY_CLS =
-  "rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-accent/30 transition hover:bg-accent-deep sm:px-5 sm:py-2.5 sm:text-sm";
+  "inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-accent px-2 text-[clamp(11.5px,3.5vw,13px)] font-semibold text-white shadow-lg shadow-accent/30 transition hover:bg-accent-deep sm:h-auto sm:px-5 sm:py-2.5 sm:text-sm";
 
 /**
  * Persistent footer bar shown on the course detail page. Slides in after the
@@ -77,15 +77,17 @@ export function CourseStickyFooter({
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4 lg:px-16">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-8 sm:py-4 lg:px-16">
           {/* Left: faculty identity */}
-          <div className="flex min-w-0 items-center gap-3">
+          {/* The Legend and the programme from sm up; on a phone the bar is the
+              two buttons, half each. */}
+          <div className="hidden min-w-0 items-center gap-3 sm:flex">
             {facultyImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={optimizedImageUrl(facultyImageUrl, 128)}
                 alt={facultyName || courseName}
-                className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover sm:h-11 sm:w-11"
+                className="h-9 w-9 max-w-none shrink-0 rounded-full border border-white/15 object-cover object-top sm:h-11 sm:w-11"
                 onError={(e) => {
                   // If the URL 404s, hide the broken image so the initials fallback shows.
                   (e.currentTarget as HTMLImageElement).style.display = "none";
@@ -94,7 +96,7 @@ export function CourseStickyFooter({
             ) : (
               <div
                 aria-hidden
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-accent/40 to-accent-deep/60 text-[12px] font-semibold uppercase tracking-wider text-white/85 sm:h-11 sm:w-11 sm:text-[13px]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-accent/40 to-accent-deep/60 text-[12px] font-semibold uppercase tracking-wider text-white/85 sm:h-11 sm:w-11 sm:text-[13px]"
               >
                 {(facultyName || courseName || "")
                   .split(/\s+/)
@@ -105,7 +107,9 @@ export function CourseStickyFooter({
                   .toUpperCase()}
               </div>
             )}
-            <div className="min-w-0">
+            {/* The name and Legend from sm up; a phone bar has room for the
+                photo and the two buttons only. */}
+            <div className="hidden min-w-0 sm:block">
               <p className="truncate text-sm font-semibold text-white sm:text-[15px]">
                 {courseName || facultyTitle}
               </p>
@@ -127,11 +131,11 @@ export function CourseStickyFooter({
               routes into one application was the bug: they resume differently,
               they say different things to somebody who has already applied,
               and which you got depended on whether you scrolled. */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:gap-3">
             <button
               type="button"
               onClick={() => setBrochureOpen(true)}
-              className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:border-white/40 hover:bg-white/10 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-white/5 px-2 text-[clamp(11.5px,3.5vw,13px)] font-semibold text-white transition hover:border-white/40 hover:bg-white/10 sm:h-auto sm:px-5 sm:py-2.5 sm:text-sm"
             >
               Know More
             </button>

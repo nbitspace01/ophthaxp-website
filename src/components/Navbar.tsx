@@ -84,7 +84,7 @@ export function Navbar() {
             {LINKS.map((l) => (
               <li key={l.label}>
                 <Link
-                  href={l.href}
+                  href={l.label === "Access" ? "/account" : l.href}
                   onClick={() => setOpen(false)}
                   className="block py-3 text-sm font-medium uppercase tracking-[0.08em] text-white/85"
                 >

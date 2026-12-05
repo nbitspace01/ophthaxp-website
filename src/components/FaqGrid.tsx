@@ -149,7 +149,7 @@ export function FaqGrid({
                    cards out to a screen and a half each way. The question
                    itself sets the height there; the grid keeps the even rows
                    from sm up. */
-                "group flex w-full flex-col justify-start gap-1.5 rounded-[16px] border p-[clamp(12px,3.8vw,16px)] text-left sm:rounded-[18px] transition-colors duration-300 ease-out motion-reduce:transition-none sm:min-h-[128px] sm:gap-4 sm:p-6",
+                "group flex w-full flex-col justify-start gap-1.5 rounded-[16px] border px-[clamp(12px,3.8vw,16px)] py-3.5 text-left active:scale-[0.99] sm:rounded-[18px] sm:active:scale-100 transition-colors duration-300 ease-out motion-reduce:transition-none sm:min-h-[128px] sm:gap-4 sm:p-6",
                 item.isPrompt
                   ? "border-accent/40 bg-accent/10 hover:bg-accent/20"
                   : i === openIndex
@@ -163,19 +163,26 @@ export function FaqGrid({
                   {item.tag}
                 </span>
               ) : (
-                <span aria-hidden className="h-[13px]" />
+                <span aria-hidden className="hidden h-[13px] sm:block" />
               )}
 
-              <span className="flex w-full items-start justify-between gap-3 sm:gap-4">
+              <span className="flex w-full items-center justify-between gap-3 sm:items-start sm:gap-4">
+                {/* Phones: the question's number, in the accent, before it. */}
+                <span
+                  aria-hidden
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-[11px] font-bold tabular-nums text-accent-soft ring-1 ring-accent/20 sm:hidden"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 {/* Smaller and lighter on a phone; as designed from sm up. */}
-                <span className="text-[clamp(13px,3.7vw,14.5px)] font-medium leading-[1.5] text-white/90 sm:text-base sm:font-semibold sm:leading-[26px] sm:text-white">
+                <span className="min-w-0 flex-1 text-[clamp(13px,3.7vw,14.5px)] font-medium leading-[1.5] text-white/90 sm:text-base sm:font-semibold sm:leading-[26px] sm:text-white">
                   {item.q}
                 </span>
 
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition sm:h-7 sm:w-7",
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition sm:mt-0.5 sm:h-7 sm:w-7",
                     i === openIndex
                       ? "border-accent/50 bg-accent/10 text-white"
                       : "border-white/15 text-white/60 group-hover:border-white/35 group-hover:text-white",

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type { CourseModule } from "@/types";
+import { BottomSheet } from "./BottomSheet";
 
 const VISIBLE = 5;
 
@@ -81,6 +82,18 @@ const ARC_CSS = `
   .phase-tile:hover:before {
     opacity:.62;
     animation:phaseEdgeReveal 1.1s cubic-bezier(.22,.61,.36,1) both;
+  }
+
+  /* Phones: each tile as tall as its words (a fixed 145px each stacked four
+     tiles a phase into most of a screen), the copy in the flow, the drawing
+     still behind it on the right. */
+  @media (max-width:639px){
+    .phase-tile{height:auto;padding:12px 13px}
+    .phase-tile .phase-tile-copy{position:relative !important;left:auto !important;top:auto !important;bottom:auto !important;width:74% !important}
+    .phase-tile .phase-tile-copy h4{font-size:15px !important;margin-bottom:5px !important}
+    .phase-tile .phase-wire{width:44%}
+    /* The section heading in the brand sans, as the page's other headings. */
+    #roadmap-title{font-family:var(--font-jakarta),ui-sans-serif,system-ui,sans-serif !important;font-size:clamp(1.4rem,6.6vw,1.75rem) !important;font-weight:800 !important;letter-spacing:-.015em !important;line-height:1.25 !important}
   }
 `;
 
@@ -262,7 +275,7 @@ function ArcCard({
 function PhaseAxis({ left, right }: { left: string; right: string }) {
   return (
     // Below 360px the line and gaps shrink so both labels fit; wider screens unchanged.
-    <div className="phase-axis grid items-center text-[9.5px] tracking-[.12em] lg:text-[8px] lg:tracking-[.24em] max-[359px]:!gap-2 max-[359px]:![grid-template-columns:auto_minmax(8px,1fr)_auto]" style={{
+    <div className="phase-axis grid items-center text-[8.5px] tracking-[.08em] sm:text-[9.5px] sm:tracking-[.12em] lg:text-[8px] lg:tracking-[.24em] max-[359px]:!gap-2 max-[359px]:![grid-template-columns:auto_minmax(8px,1fr)_auto]" style={{
       gridTemplateColumns: "auto minmax(28px,1fr) auto",
       gap: 12, color: "#b8b8bb", fontWeight: 650, whiteSpace: "nowrap",
     }}>
@@ -367,7 +380,7 @@ function ArcPanelMobile({
   onPrev: () => void; onNext: () => void;
 }) {
   return (
-    <div className="flex flex-col bg-[#141618] p-6">
+    <div className="flex flex-col bg-[#141618] p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
           Phase {String(index + 1).padStart(2, "0")}
@@ -378,22 +391,22 @@ function ArcPanelMobile({
           </span>
         )}
       </div>
-      <h3 className="font-serif mt-3 text-[26px] leading-[1.1] text-white" style={{ fontWeight: 550 }}>
+      <h3 className="mt-3 font-sans text-[19px] font-bold leading-[1.2] text-white sm:font-serif sm:text-[26px] sm:font-[550] sm:leading-[1.1]">
         {item.title}{item.subtitle ? ` ${item.subtitle}` : ""}
       </h3>
       {item.description && (
-        <p className="font-serif italic mt-2 whitespace-pre-line break-words text-[13px] text-[#aaa8aa] leading-[1.6]">{item.description}</p>
+        <p className="mt-2 whitespace-pre-line break-words font-sans text-[13px] leading-[1.6] text-[#aaa8aa] sm:font-serif sm:italic">{item.description}</p>
       )}
       <div className="mt-5">
         <PhaseAxis left="WITH THE LEGEND" right="THE EXPERIENCE" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 mt-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 mt-2.5 sm:mt-3">
           <ArcCard heading="The Judgement"   body={item.judgement}     accent="blue"   wire={<WireJudgement/>}/>
           <ArcCard heading="Inside the Work" body={item.insideTheWork} accent="orange" wire={<WireWork/>}/>
         </div>
       </div>
       <div className="mt-4">
         <PhaseAxis left="IN YOUR PRACTICE" right="THE TRANSFORMATION" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 mt-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 mt-2.5 sm:mt-3">
           <ArcCard heading="Applied in Your Practice" body={item.appliedInPractice} accent="orange" wire={<WirePractice/>}/>
           <ArcCard heading="What Changes"             body={item.whatChanges}       accent="blue"   wire={<WireChange/>}/>
         </div>
@@ -424,11 +437,19 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
   const [animKey, setAnimKey] = useState(0);
   const phaseRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const chosen = useRef(false);
+  /** Phones: the chosen phase opens in a popup from the foot of the screen. */
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   function select(i: number) {
     chosen.current = true;
     setActive(i);
     setAnimKey((k) => k + 1);
+  }
+
+  /** A tap on a phase in the list: on a phone, open it in the popup. */
+  function choose(i: number) {
+    select(i);
+    if (window.matchMedia("(max-width: 639px)").matches) setSheetOpen(true);
   }
 
   // On a phone the chosen phase opens its content right under itself, so the
@@ -437,12 +458,15 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
   useEffect(() => {
     if (!chosen.current) return;
     if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    // On a phone the phase is in the popup; the list stays where it is.
+    if (window.matchMedia("(max-width: 639px)").matches) return;
     phaseRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [active]);
 
   return (
-    <section aria-labelledby="roadmap-title" className="w-full pt-[42px] pb-[42px]"
-      style={{ paddingLeft: "clamp(24px,8.34vw,120px)", paddingRight: "clamp(24px,8.34vw,120px)" }}>
+    /* Phones: 16px at the sides, so the phase cards get the width and stay
+       short; from sm up the designed margin. */
+    <section aria-labelledby="roadmap-title" className="w-full px-4 pt-[42px] pb-[42px] sm:px-[clamp(24px,8.34vw,120px)]">
       <style dangerouslySetInnerHTML={{ __html: ARC_CSS }} />
 
       {/* Header */}
@@ -476,7 +500,63 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
         style={{ gridTemplateColumns: "350px minmax(0,1fr)", gap: "clamp(28px,3vw,46px)" }}>
 
         {/* Left nav */}
-        <div className="relative lg:min-h-[600px] overflow-hidden">
+        {/* Phones: the phases as a timeline — a glowing line with a numbered
+            dot for each, and one short row per phase (its title and whether it
+            is in person or online). Tapping a row opens the phase in the popup
+            below. From sm up, the list and panels as designed. */}
+        <ol aria-label="Programme phases" className="relative sm:hidden">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-5 left-[15px] top-5 w-px bg-gradient-to-b from-[#cf6c51] via-[#cf6c51]/40 to-[#469cf2]/50"
+          />
+          {items.map((item, i) => {
+            const isActive = i === active && chosen.current;
+            const mode = (item.phase ?? "").split("·").pop()?.trim();
+            const inPerson = /in[\s-]?person|clinic|hands-on/i.test(item.phase ?? "");
+            return (
+              <li key={i} className="relative">
+                <button
+                  type="button"
+                  onClick={() => choose(i)}
+                  aria-haspopup="dialog"
+                  className="group flex w-full items-center gap-3 py-1 text-left"
+                >
+                  <span
+                    className={`relative z-[1] grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums ring-1 transition ${
+                      isActive
+                        ? "bg-accent text-white ring-accent shadow-[0_0_14px_rgba(207,108,81,0.55)]"
+                        : i === 0
+                          ? "bg-[#2a1712] text-[#f0b3a1] ring-accent/60"
+                          : "bg-[#0d0d0e] text-white/55 ring-white/15"
+                    }`}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span
+                    className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2.5 ring-1 transition ${
+                      isActive ? "bg-accent/10 ring-accent/30" : "bg-white/[0.025] ring-white/[0.07] group-active:bg-white/[0.06]"
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 block text-[14px] font-semibold leading-snug text-white">
+                        {[item.title, item.subtitle].filter(Boolean).join(" ")}
+                      </span>
+                      {mode ? (
+                        <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] ${inPerson ? "text-[#e9a08c]" : "text-[#8fbfe9]"}`}>
+                          <TypeIcon phase={item.phase} />
+                          {mode}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-white/35 transition group-active:translate-x-0.5" aria-hidden />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="relative hidden overflow-hidden sm:block lg:min-h-[600px]">
           {/* Vertical progress line */}
           <span className="hidden lg:block absolute"
             style={{ left:32, top:37, width:1, height:814, background:"#292929", zIndex:0 }}>
@@ -489,12 +569,12 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
             }}/>
           </span>
 
-          <div className="relative [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-t border-[#292929] pl-[8px] lg:max-h-[600px] lg:overflow-y-auto">
+          <div className="relative [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-t border-[#292929] sm:pl-[8px] lg:max-h-[600px] lg:overflow-y-auto">
             {items.map((item, i) => {
               const isActive = i === active;
               return (
                 <div key={i}>
-                <button type="button" onClick={() => select(i)}
+                <button type="button" onClick={() => choose(i)}
                   ref={(el) => { phaseRefs.current[i] = el; }}
                   aria-expanded={isActive}
                   className="relative w-full scroll-mt-24 text-left grid transition-all"
@@ -544,10 +624,11 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
                     </small>
                   )}
                 </button>
-                {/* Phones and tablets: the chosen phase's content opens right
-                    here, under its title, instead of below the whole list. */}
+                {/* Tablets: the chosen phase's content opens right here, under
+                    its title, instead of below the whole list. Phones open it
+                    in a popup instead (below). */}
                 {isActive ? (
-                  <div className="mb-3 lg:hidden">
+                  <div className="mb-3 hidden sm:block lg:hidden">
                     <ArcPanelMobile
                       item={items[active]} index={active} total={items.length}
                       onPrev={() => select(Math.max(0, active - 1))}
@@ -560,6 +641,23 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
             })}
           </div>
         </div>
+
+        {/* Phones: the chosen phase in a popup, with Prev / Next inside it. */}
+        {sheetOpen ? (
+          <BottomSheet
+            title={title}
+            subtitle={`Phase ${String(active + 1).padStart(2, "0")} of ${String(items.length).padStart(2, "0")}`}
+            onClose={() => setSheetOpen(false)}
+          >
+            <div className="overflow-hidden rounded-xl">
+              <ArcPanelMobile
+                item={items[active]} index={active} total={items.length}
+                onPrev={() => select(Math.max(0, active - 1))}
+                onNext={() => select(Math.min(items.length - 1, active + 1))}
+              />
+            </div>
+          </BottomSheet>
+        ) : null}
 
         {/* Desktop panel */}
         <ArcPanel

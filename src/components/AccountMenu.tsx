@@ -119,9 +119,9 @@ export function AccountMenu() {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-11 z-50 w-60 overflow-hidden rounded-xl bg-ink-850 py-1.5 ring-1 ring-white/15 shadow-xl shadow-black/50"
+          className="absolute right-0 top-10 z-50 w-[13rem] overflow-hidden rounded-xl bg-ink-850 py-1 ring-1 ring-white/15 shadow-xl shadow-black/50 sm:top-11 sm:w-60 sm:py-1.5"
         >
-          <p className="truncate px-4 py-2 text-xs text-white/45">
+          <p className="truncate px-3.5 py-1.5 text-[11px] text-white/45 sm:px-4 sm:py-2 sm:text-xs">
             {account?.user?.email}
           </p>
 
@@ -129,7 +129,7 @@ export function AccountMenu() {
             href="/account"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block px-4 py-2.5 text-sm text-white/85 transition hover:bg-white/5 hover:text-white"
+            className="block px-3.5 py-2 text-[13px] text-white/85 transition hover:bg-white/5 hover:text-white sm:px-4 sm:py-2.5 sm:text-sm"
           >
             Your space
           </Link>
@@ -139,7 +139,7 @@ export function AccountMenu() {
               href={resumeHref}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="block px-4 py-2.5 text-sm text-white/85 transition hover:bg-white/5 hover:text-white"
+              className="block px-3.5 py-2 text-[13px] text-white/85 transition hover:bg-white/5 hover:text-white sm:px-4 sm:py-2.5 sm:text-sm"
             >
               Continue where you left off
             </Link>
@@ -149,12 +149,13 @@ export function AccountMenu() {
             type="button"
             role="menuitem"
             onClick={handleLogout}
-            className="block w-full px-4 py-2.5 text-left text-sm text-white/60 transition hover:bg-white/5 hover:text-white"
+            className="block w-full px-3.5 py-2 text-left text-[13px] text-white/60 transition hover:bg-white/5 hover:text-white sm:px-4 sm:py-2.5 sm:text-sm"
           >
             Log out
           </button>
         </div>
       ) : null}
+
     </div>
   );
 }

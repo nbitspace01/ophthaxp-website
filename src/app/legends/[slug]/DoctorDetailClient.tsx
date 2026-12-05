@@ -197,6 +197,21 @@ export function DoctorDetailClient({
 
   // The selected film plays in place, in the stage, rather than in a popup.
   const [filmPlaying, setFilmPlaying] = useState(false);
+
+  /* Phones: the story opens on its first part, with "Read the full story" —
+     in full it runs to several screens of text. Only when it is long enough to
+     need it; from 621px up it is always shown in full (legend-profile.css). */
+  const storyRef = useRef<HTMLDivElement>(null);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [storyLong, setStoryLong] = useState(false);
+  useEffect(() => {
+    const el = storyRef.current;
+    if (!el) return;
+    const measure = () => setStoryLong(el.scrollHeight > 420);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   // The selected film (cards and dots move at once) and the one on stage,
   // which follows after the poster has faded out.
   const startFilm = doctor.films && doctor.films.length === 3 ? 1 : 0;
@@ -646,6 +661,12 @@ export function DoctorDetailClient({
                 </h2>
               </header>
               <div className="editorial-rule" aria-hidden="true" />
+              <div
+                ref={storyRef}
+                id="legend-story-body"
+                className="story-clip"
+                data-collapsed={storyLong && !storyOpen ? "" : undefined}
+              >
               {hasStory ? (
               <article className="legend-editorial reveal" aria-label={`The story of ${doctor.name}`}>
                 <div className="editorial-column editorial-column-one">
@@ -695,6 +716,19 @@ export function DoctorDetailClient({
                 ))}
               </article>
               )}
+              </div>
+              {storyLong ? (
+                <button
+                  type="button"
+                  className="story-toggle"
+                  aria-expanded={storyOpen}
+                  aria-controls="legend-story-body"
+                  onClick={() => setStoryOpen((v) => !v)}
+                >
+                  {storyOpen ? "Show less" : "Read the full story"}
+                  <span aria-hidden>{storyOpen ? "↑" : "↓"}</span>
+                </button>
+              ) : null}
               <footer className="editorial-footer">
                 <span>The Legend’s Story</span>
                 <span>{doctor.name}</span>

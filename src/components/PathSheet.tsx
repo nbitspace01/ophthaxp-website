@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { BottomSheet } from "./MobileGrowthTools";
+import { BottomSheet } from "./BottomSheet";
 import { SmartFitFill } from "./SmartFitImage";
 import { StepBadge } from "./HowItWorks";
 
@@ -104,9 +104,16 @@ export function PathSheet({
           </div>
         </div>
 
-        <div aria-live="polite" className="mt-[clamp(8px,1.8svh,14px)]">
-          <h3 className="text-[clamp(16px,4.6vw,18px)] font-semibold leading-tight text-white">{step.title}</h3>
-          <p className="mt-2 text-[clamp(13px,3.7vw,14.5px)] leading-relaxed text-white/65">{step.description}</p>
+        {/* Every step's words are laid in the same cell, only the current one
+            shown, so the cell is always as tall as the longest step and the
+            panel keeps one height from step to step. */}
+        <div aria-live="polite" className="mt-[clamp(8px,1.8svh,14px)] grid">
+          {steps.map((s, k) => (
+            <div key={s.n} aria-hidden={k !== i} className={`[grid-area:1/1] ${k === i ? "" : "invisible"}`}>
+              <h3 className="text-[clamp(16px,4.6vw,18px)] font-semibold leading-tight text-white">{s.title}</h3>
+              <p className="mt-2 text-[clamp(13px,3.7vw,14.5px)] leading-relaxed text-white/65">{s.description}</p>
+            </div>
+          ))}
         </div>
       </div>
     </BottomSheet>

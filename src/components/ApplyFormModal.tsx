@@ -690,7 +690,7 @@ export function ApplyFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="apply-modal-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-8 modal-fade-in"
+      className="fixed inset-0 z-[60] flex items-end justify-center modal-fade-in sm:items-center sm:px-4 sm:py-8"
     >
       <button
         type="button"
@@ -701,13 +701,13 @@ export function ApplyFormModal({
 
       <div
         ref={dialogRef}
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-ink-850 p-6 ring-1 ring-white/15 modal-pop-in sm:p-8"
+        className="relative z-10 max-h-[90svh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[22px] bg-ink-850 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 ring-1 ring-white/15 modal-pop-in sm:max-h-[90vh] sm:rounded-xl sm:p-8"
       >
         <button
           type="button"
           aria-label="Close"
           onClick={handleClose}
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
+          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/10 hover:text-white sm:right-4 sm:top-4 sm:bg-transparent"
         >
           <X className="h-4 w-4" />
         </button>
@@ -737,7 +737,7 @@ export function ApplyFormModal({
             </p>
             <h3
               id="apply-modal-title"
-              className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.25rem)] uppercase leading-[1.05] tracking-[-0.01em] text-white"
+              className="mt-1.5 pr-8 font-display text-[clamp(1.3rem,6.4vw,1.55rem)] uppercase leading-[1.08] tracking-[-0.01em] text-white sm:mt-2 sm:pr-0 sm:text-[clamp(1.75rem,3.4vw,2.25rem)] sm:leading-[1.05]"
             >
               {stage === "booking"
                 ? "Your application is in"
@@ -746,7 +746,7 @@ export function ApplyFormModal({
                   : copy.title}
             </h3>
             {courseName ? (
-              <p className="mt-1 text-sm text-white/75">For {courseName}</p>
+              <p className="mt-1 text-[13px] text-white/65 sm:text-sm sm:text-white/75">For {courseName}</p>
             ) : null}
 
             {showStepper ? (
@@ -779,12 +779,12 @@ export function ApplyFormModal({
             ) : (
               <form
                 onSubmit={isBrochure ? handleBrochureSubmit : handleStepOne}
-                className="mt-6 grid gap-4"
+                className="mt-4 grid gap-3 sm:mt-6 sm:gap-4"
               >
                 <input type="hidden" name="courseId" value={courseId} />
 
                 {user ? null : (
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                     <Field label="First Name" required>
                       <input
                         ref={firstFieldRef}
@@ -949,7 +949,7 @@ export function ApplyFormModal({
                 <button
                   type="submit"
                   disabled={status === "submitting"}
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-[10px] bg-accent px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-1 inline-flex items-center justify-center gap-2 rounded-[10px] bg-accent px-6 py-3 text-[14.5px] font-semibold sm:mt-2 sm:py-3.5 sm:text-[15px] text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {status === "submitting" ? (
                     <>
@@ -1300,7 +1300,7 @@ function SuccessPanel({
 }
 
 const inputCls =
-  "w-full rounded-[10px] border border-transparent bg-ink-800 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/35 hover:bg-ink-700 focus:border-accent focus:bg-ink-800";
+  "w-full rounded-[10px] border border-transparent bg-ink-800 px-3.5 py-2.5 text-[15px] sm:px-4 sm:py-3 text-white outline-none transition placeholder:text-white/35 hover:bg-ink-700 focus:border-accent focus:bg-ink-800";
 
 function Field({
   label,
@@ -1313,7 +1313,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-white/70">
+      <span className="mb-1 block text-[11.5px] font-semibold text-white/70 sm:mb-1.5 sm:text-xs">
         {label}
         {required ? <span className="ml-1 text-accent">*</span> : null}
       </span>

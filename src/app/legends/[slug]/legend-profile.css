@@ -1003,3 +1003,23 @@
   .lom-legend .programme-cta,
   .lom-legend .new-pill{font-size:11px}
 }
+
+/* Phones: left-aligned body text. Justified text in a narrow column opens
+   wide gaps between words. */
+@media (max-width:620px){
+  .lom-legend .editorial-column p,
+  .lom-legend .editorial-copy p,
+  .lom-legend .programme-copy>p,
+  .lom-legend .legend-intro,
+  .lom-legend .editorial-column p:not(.editorial-highlight),
+  .lom-legend .programme-copy p:not(.section-kicker){text-align:left;hyphens:manual}
+}
+
+/* Phones: the story collapsed to its first part, with a fade and a button. */
+.lom-legend .story-toggle{display:none}
+@media (max-width:620px){
+  .lom-legend .story-clip[data-collapsed]{max-height:360px;overflow:hidden;position:relative}
+  .lom-legend .story-clip[data-collapsed]::after{content:"";position:absolute;inset:auto 0 0;height:110px;background:linear-gradient(0deg,#070707,rgba(7,7,7,0));pointer-events:none}
+  .lom-legend .story-toggle{display:inline-flex;align-items:center;gap:8px;margin:14px 0 6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(198,95,71,.55);background:rgba(198,95,71,.12);color:#f0ece6;font-size:13px;font-weight:600;letter-spacing:.01em}
+  .lom-legend .story-toggle span{color:var(--copper)}
+}

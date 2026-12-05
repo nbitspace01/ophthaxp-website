@@ -47,23 +47,23 @@ export function CatalogHero({
         className="pointer-events-none absolute inset-x-0 -top-32 h-[440px] bg-radial-fade"
       />
 
-      <div className="relative mx-auto max-w-[1440px] px-5 pb-10 pt-12 text-center sm:px-10 sm:pb-12 sm:pt-16 lg:px-[120px]">
-        <h1 className="animate-fadeUp font-display text-[clamp(2.25rem,5vw,4rem)] uppercase leading-[0.98] tracking-[-0.01em] text-white">
+      <div className="relative mx-auto max-w-[1440px] px-5 pb-6 pt-8 text-center sm:px-10 sm:pb-12 sm:pt-16 lg:px-[120px]">
+        <h1 className="animate-fadeUp font-display text-[clamp(1.9rem,9vw,2.5rem)] uppercase leading-[0.98] tracking-[-0.01em] text-white sm:text-[clamp(2.25rem,5vw,4rem)]">
           {titleLead} <span className="text-accent">{titleAccent}</span>
         </h1>
 
-        <p className="animate-fadeUp mx-auto mt-5 max-w-[46rem] text-sm leading-relaxed text-white/45 [animation-delay:120ms] sm:text-[15px]">
+        <p className="animate-fadeUp mx-auto mt-3 max-w-[46rem] text-[13px] leading-relaxed text-white/50 [animation-delay:120ms] sm:mt-5 sm:text-[15px] sm:text-white/45">
           {subtitle}
         </p>
 
         {stats.length > 0 && (
-          <dl className="animate-fadeUp mt-9 flex flex-wrap items-center justify-center gap-x-10 gap-y-5 [animation-delay:200ms] sm:gap-x-16">
+          <dl className="animate-fadeUp mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 [animation-delay:200ms] sm:mt-9 sm:gap-x-16">
             {stats.map((s) => (
               <div key={s.label} className="flex flex-col items-center gap-1.5">
-                <dd className="font-display text-[28px] leading-none text-white">
+                <dd className="font-display text-[22px] leading-none text-white sm:text-[28px]">
                   {s.value}
                 </dd>
-                <dt className="text-[11px] uppercase tracking-[0.18em] text-white/35">
+                <dt className="text-[10px] uppercase tracking-[0.16em] text-white/35 sm:text-[11px] sm:tracking-[0.18em]">
                   {s.label}
                 </dt>
               </div>
@@ -98,11 +98,11 @@ export function FilterChip({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-[10px] border px-5 py-3 text-[15px] leading-none transition",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-[10px] border px-3 py-2 text-[13px] leading-none transition sm:px-5 sm:py-3 sm:text-[15px]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark/50",
         selected
           ? "border-spark bg-transparent font-medium text-spark"
-          : "border-transparent bg-ink-800 text-white/70 hover:bg-ink-700 hover:text-white",
+          : "border-transparent bg-ink-800 text-white/70 sm:hover:bg-ink-700 sm:hover:text-white",
       )}
     >
       {children}
@@ -141,7 +141,7 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-[46px] w-full rounded-[10px] border border-transparent bg-ink-800 pl-11 pr-10 text-[15px] text-white placeholder-white/35 transition hover:bg-ink-700 focus:border-accent focus:bg-ink-800 focus:outline-none"
+        className="h-[42px] w-full rounded-[10px] border border-transparent bg-ink-800 pl-11 pr-10 text-[14px] text-white sm:h-[46px] sm:text-[15px] placeholder-white/35 transition hover:bg-ink-700 focus:border-accent focus:bg-ink-800 focus:outline-none"
       />
       {value && (
         <button
@@ -238,7 +238,7 @@ export function CatalogCard({
   return (
     <Link
       href={href}
-      className="group relative aspect-[306/482] overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 hover:-translate-y-1 hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+      className="group relative aspect-[2/3] overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 sm:aspect-[306/482] sm:hover:-translate-y-1 sm:hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
     >
       {imageUrl ? (
         rawImage ? (
@@ -247,7 +247,7 @@ export function CatalogCard({
             src={optimizedImageUrl(imageUrl, 828)}
             alt={imageAlt}
             loading={priority ? "eager" : "lazy"}
-            className="absolute inset-0 h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+            className="absolute inset-0 h-full w-full object-cover object-top transition duration-500 sm:group-hover:scale-[1.04]"
           />
         ) : (
           <Image
@@ -255,8 +255,8 @@ export function CatalogCard({
             alt={imageAlt}
             fill
             priority={priority}
-            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 23vw"
-            className="object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+            sizes="(max-width: 640px) 48vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 23vw"
+            className="object-cover object-top transition duration-500 sm:group-hover:scale-[1.04]"
           />
         )
       ) : (
@@ -266,7 +266,7 @@ export function CatalogCard({
           aria-hidden
           className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(160deg,#2A2A2A_0%,#000000_100%)]"
         >
-          <span className="font-display text-[8rem] leading-none text-white/[0.06]">
+          <span className="font-display text-[5rem] leading-none text-white/[0.06] sm:text-[8rem]">
             {title.trim().charAt(0).toUpperCase()}
           </span>
         </div>
@@ -275,41 +275,54 @@ export function CatalogCard({
       {/* Bottom-up scrim, so the title holds over any portrait. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0)_100%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-[linear-gradient(to_top,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.55)_50%,rgba(0,0,0,0)_100%)] sm:h-3/5 sm:bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0)_100%)]"
       />
 
       {isNew && (
-        <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-black">
+        <span className="absolute left-2 top-2 z-10 rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
           New
         </span>
       )}
       {tag && (
-        <span className="absolute right-3 top-3 z-10 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-md">
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-md sm:right-3 sm:top-3 sm:px-3 sm:py-1 sm:text-[11px]">
           {tag}
         </span>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 px-5 pb-6 pt-12 text-center">
-        <p className="font-serif text-[24px] font-medium leading-[1.12] text-white text-center">
+      {/* Phones: only the name, at the very foot of the photo — the face is
+          left clear and the whole card is the link. From sm up: the name, the
+          credit, the meta line and the call to action, as designed. */}
+      <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2.5 text-center sm:px-5 sm:pb-6 sm:pt-12">
+        <p className="line-clamp-3 font-serif text-[clamp(13px,3.9vw,15px)] font-medium leading-[1.15] text-white text-center [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] sm:line-clamp-none sm:text-[24px] sm:leading-[1.12] sm:[text-shadow:none]">
           {title.split("|").map((line, i) => (
-            <span key={i}>{i > 0 && <br />}{line}</span>
+            /* The admin's "|" breaks the line from sm up; on a phone's narrow
+               card it is a space, so the title wraps where it fits. */
+            <span key={i}>
+              {i > 0 && (
+                <>
+                  <span className="sm:hidden"> </span>
+                  <br className="hidden sm:inline" />
+                </>
+              )}
+              {line}
+            </span>
           ))}
         </p>
         <span
           aria-hidden
-          className="mx-auto mt-3 block h-px w-5 bg-white/70 transition-all duration-300 group-hover:w-10"
+          className="mx-auto mt-3 hidden h-px w-5 bg-white/70 transition-all duration-300 sm:block sm:group-hover:w-10"
         />
         {credit && (
-          <p className="mt-3 line-clamp-1 text-[13px] text-white/70">{credit}</p>
+          <p className="mt-3 hidden line-clamp-1 text-[13px] text-white/70 sm:block">{credit}</p>
         )}
         {metaLine && (
-          <p className="mt-1.5 line-clamp-1 text-[12px] text-white/45">{metaLine}</p>
+          <p className="mt-1.5 hidden line-clamp-1 text-[12px] text-white/45 sm:block">{metaLine}</p>
         )}
-        <span className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent-soft">
+        <span className="mt-4 hidden items-center gap-1.5 text-[12px] font-semibold text-accent-soft sm:inline-flex">
           {cta}
           <ArrowRight
             aria-hidden
-            className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
+            className="h-3 w-3 transition-transform duration-300 sm:h-3.5 sm:w-3.5 sm:group-hover:translate-x-1"
           />
         </span>
       </div>
@@ -350,7 +363,7 @@ export function CatalogEmpty({
 /** The grid both pages hang their cards in — the rail's card width, wrapped. */
 export function CatalogGrid({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3 xl:grid-cols-4">
       {children}
     </div>
   );

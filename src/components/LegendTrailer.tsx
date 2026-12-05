@@ -151,6 +151,9 @@ export function LegendTrailer({
   }
 
   const progress = duration ? (time / duration) * 100 : 0;
+  /** Phones: before the first play the frame is the poster and the play
+      button only; the controls come in once it has played. */
+  const idleOnPhone = !playing && time === 0 ? "hidden sm:block" : "";
 
   return (
     <div ref={wrapRef} id="legend-trailer-wrap" className={frame}>
@@ -200,8 +203,8 @@ export function LegendTrailer({
           aria-label="Play"
           className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center"
         >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-white/40 transition hover:bg-white/30 sm:h-20 sm:w-20">
-            <Play className="h-7 w-7 translate-x-[2px] fill-white text-white sm:h-9 sm:w-9" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-white/40 transition hover:bg-white/30 sm:h-20 sm:w-20">
+            <Play className="h-[18px] w-[18px] translate-x-[1px] fill-white text-white sm:h-9 sm:w-9 sm:translate-x-[2px]" />
           </span>
         </button>
       )}
@@ -209,12 +212,12 @@ export function LegendTrailer({
       {/* Bottom scrim — carries the title block and the controls. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[185px] bg-gradient-to-t from-black via-black/80 to-transparent"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-[120px] bg-gradient-to-t from-black via-black/80 to-transparent sm:h-[185px] ${idleOnPhone}`}
       />
 
-      <div className="absolute inset-x-4 bottom-4 sm:inset-x-10 sm:bottom-6">
+      <div className={`absolute inset-x-3 bottom-2 sm:inset-x-10 sm:bottom-6 ${idleOnPhone}`}>
         <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0">
+          <div className="hidden min-w-0 sm:block">
             <p className="truncate text-base font-medium text-white sm:text-xl">
               {name}
             </p>
@@ -222,7 +225,7 @@ export function LegendTrailer({
               {subtitle}
             </p>
           </div>
-          <p className="shrink-0 text-sm tabular-nums text-[#A5A5A5] sm:text-[15px]">
+          <p className="ml-auto shrink-0 text-[12px] tabular-nums text-[#A5A5A5] sm:ml-0 sm:text-[15px]">
             {clock(time)} / {clock(duration)}
           </p>
         </div>
@@ -241,7 +244,7 @@ export function LegendTrailer({
             if (e.key === "ArrowRight") skip(5);
             if (e.key === "ArrowLeft") skip(-5);
           }}
-          className="group mt-4 cursor-pointer py-2"
+          className="group mt-1 cursor-pointer py-2 sm:mt-4"
         >
           <div className="h-0.5 w-full rounded-full bg-[#D9D9D9]/40">
             <div
