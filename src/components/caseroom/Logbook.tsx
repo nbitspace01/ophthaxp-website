@@ -57,13 +57,13 @@ function LogbookRow({ entry }: { entry: HistoryEntry }) {
     <div className="border-b border-white/[0.06] last:border-b-0">
       {/* The history link sits beside the row rather than in it: the row is
           itself a button, and a button cannot hold a link. */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => hasDetail && setOpen((o) => !o)}
           aria-expanded={hasDetail ? open : undefined}
           disabled={!hasDetail}
-          className="group/row flex min-w-0 flex-1 items-center gap-3.5 py-4 text-left transition disabled:cursor-default sm:gap-4"
+          className="group/row flex min-w-0 flex-1 items-center gap-3 py-3.5 sm:gap-3.5 sm:py-4 text-left transition disabled:cursor-default sm:gap-4"
         >
           <span
             aria-hidden
@@ -72,9 +72,10 @@ function LogbookRow({ entry }: { entry: HistoryEntry }) {
           />
 
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium text-white/90">{entry.title}</span>
+            {/* Phones: the whole title, wrapping; larger screens keep one line. */}
+            <span className="block break-words text-[14.5px] font-medium leading-snug text-white/90 sm:truncate sm:text-[15px]">{entry.title}</span>
 
-            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-white/40">
+            <span className="mt-1 hidden flex-wrap items-center gap-x-2 text-[12px] text-white/40 sm:flex">
               <span style={{ color: verdictColor(entry.correct) }}>
                 {entry.correct ? "Correct" : "Incorrect"}
               </span>
@@ -93,9 +94,36 @@ function LogbookRow({ entry }: { entry: HistoryEntry }) {
                 </>
               ) : null}
             </span>
+
+            {/* Phones: two set lines, so nothing wraps mid-way and no dot is left
+                hanging. The verdict and day, with the XP on the right; then the
+                reasoning and score. */}
+            <span className="mt-1.5 grid gap-0.5 text-[12px] text-white/45 sm:hidden">
+              <span className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span style={{ color: verdictColor(entry.correct) }}>
+                    {entry.correct ? "Correct" : "Incorrect"}
+                  </span>
+                  <Sep />
+                  <span>{relativeDay(entry.date)}</span>
+                </span>
+                <XpDelta delta={delta} className="shrink-0 text-[12px]" />
+              </span>
+              {entry.reasoning_quality || typeof entry.overall === "number" ? (
+                <span className="flex items-center gap-1.5">
+                  {entry.reasoning_quality ? (
+                    <span className="inline-block first-letter:uppercase">{entry.reasoning_quality} reasoning</span>
+                  ) : null}
+                  {entry.reasoning_quality && typeof entry.overall === "number" ? <Sep /> : null}
+                  {typeof entry.overall === "number" ? (
+                    <span className="tabular-nums">{entry.overall}/10</span>
+                  ) : null}
+                </span>
+              ) : null}
+            </span>
           </span>
 
-          <XpDelta delta={delta} className="shrink-0 text-right text-[13px]" />
+          <XpDelta delta={delta} className="hidden shrink-0 text-right text-[13px] sm:inline" />
 
           {hasDetail ? (
             <ChevronDown
@@ -113,7 +141,7 @@ function LogbookRow({ entry }: { entry: HistoryEntry }) {
           href={`/account/caseroom/case?history=${entry.id}`}
           aria-label={`View history for ${entry.title}`}
           title="View the conversation from this case"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 text-[12px] font-medium text-white/55 ring-1 ring-white/10 transition hover:text-accent hover:ring-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.04] p-2 sm:px-3 sm:py-1.5 text-[12px] font-medium text-white/55 ring-1 ring-white/10 transition hover:text-accent hover:ring-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <History className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
           <span className="hidden sm:inline">View history</span>

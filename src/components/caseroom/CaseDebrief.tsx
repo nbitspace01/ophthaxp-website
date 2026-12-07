@@ -61,13 +61,14 @@ export function LockInModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain bg-black/80 p-3 backdrop-blur-sm sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !submitting && onCancel()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="caseroom-lockin-title"
     >
-      <div className="w-full max-w-lg rounded-[22px] bg-ink-900 p-6 ring-1 ring-white/[0.08] sm:p-8">
+      {/* mt-auto (not items-end) keeps it at the bottom on phones while a popup taller than the screen still scrolls to its top. */}
+      <div className="mt-auto h-fit w-full max-w-lg rounded-[20px] bg-ink-900 p-5 ring-1 ring-white/[0.08] sm:my-auto sm:rounded-[22px] sm:p-8">
         <h2 id="caseroom-lockin-title" className="font-sans font-bold text-lg leading-tight text-white">
           Lock in your diagnosis
         </h2>
@@ -75,7 +76,7 @@ export function LockInModal({
           This is final. You are graded on your reasoning, not only on the answer.
         </p>
 
-        <div className="mt-6 grid gap-5">
+        <div className="mt-5 grid gap-4 sm:mt-6 sm:gap-5">
           <div>
             <label htmlFor="caseroom-diagnosis" className="mb-2 block">
               <Eyebrow>Diagnosis</Eyebrow>
@@ -120,12 +121,12 @@ export function LockInModal({
 
         {submitting ? <GradingProgress /> : null}
 
-        <div className="mt-7 flex flex-wrap justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-2 sm:mt-7 sm:gap-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            className="rounded-full px-5 py-2.5 text-sm font-medium text-white/60 transition hover:text-white disabled:opacity-40"
+            className="whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium text-white/60 sm:px-5 transition hover:text-white disabled:opacity-40"
           >
             Cancel
           </button>
@@ -133,7 +134,7 @@ export function LockInModal({
             <button
               type="button"
               onClick={onStartNew}
-              className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-soft"
+              className="whitespace-nowrap rounded-full bg-accent px-5 py-2.5 text-sm font-semibold sm:px-6 text-white transition hover:bg-accent-soft"
             >
               Start a new case
             </button>
@@ -142,7 +143,7 @@ export function LockInModal({
               type="button"
               onClick={() => onSubmit(diagnosis.trim(), reasoning.trim())}
               disabled={submitting || !ready}
-              className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/35"
+              className="whitespace-nowrap rounded-full bg-accent px-5 py-2.5 text-sm font-semibold sm:px-6 text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/35"
             >
               {submitting ? "Evaluating…" : "Submit diagnosis"}
             </button>
