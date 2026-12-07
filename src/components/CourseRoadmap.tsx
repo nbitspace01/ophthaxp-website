@@ -256,8 +256,8 @@ function ArcCard({
     <article className={cls}>
       {wire}
       <div className="phase-tile-copy absolute z-[3] left-[14px] top-0 bottom-0 flex flex-col justify-center" style={{ width: "64%" }}>
-        <h4 className="font-serif leading-[1.12] m-0 mb-[9px] break-words [text-wrap:balance]"
-          style={{ fontSize: 16.5, fontWeight: 550, color: headColor }}>
+        <h4 className="font-sans leading-[1.18] m-0 mb-[9px] break-words [text-wrap:balance]"
+          style={{ fontSize: 16, fontWeight: 700, color: headColor }}>
           {heading}
         </h4>
         {body && (
@@ -321,13 +321,13 @@ function ArcPanel({
       </div>
 
       {/* Row 2 — phase title */}
-      <h3 className="font-serif m-0 flex items-center overflow-hidden"
-        style={{ fontSize: 29, lineHeight: 1.08, fontWeight: 550 }}>
+      <h3 className="font-sans m-0 flex items-center overflow-hidden"
+        style={{ fontSize: 27, lineHeight: 1.12, fontWeight: 800, letterSpacing: "-.015em" }}>
         {item.title}{item.subtitle ? ` ${item.subtitle}` : ""}
       </h3>
 
       {/* Row 3 — italic description */}
-      <p className="font-serif italic m-0 p-0 flex items-center overflow-hidden text-[#aaa8aa]"
+      <p className="font-sans m-0 p-0 flex items-center overflow-hidden text-[#aaa8aa]"
         style={{ fontSize: 14, lineHeight: 1.35, transform: "translateY(-1.5px)" }}>
         {item.description ?? ""}
       </p>
@@ -391,11 +391,11 @@ function ArcPanelMobile({
           </span>
         )}
       </div>
-      <h3 className="mt-3 font-sans text-[19px] font-bold leading-[1.2] text-white sm:font-serif sm:text-[26px] sm:font-[550] sm:leading-[1.1]">
+      <h3 className="mt-3 font-sans text-[19px] font-bold leading-[1.2] text-white sm:text-[24px] sm:font-extrabold sm:leading-[1.15]">
         {item.title}{item.subtitle ? ` ${item.subtitle}` : ""}
       </h3>
       {item.description && (
-        <p className="mt-2 whitespace-pre-line break-words font-sans text-[13px] leading-[1.6] text-[#aaa8aa] sm:font-serif sm:italic">{item.description}</p>
+        <p className="mt-2 whitespace-pre-line break-words font-sans text-[13px] leading-[1.6] text-[#aaa8aa]">{item.description}</p>
       )}
       <div className="mt-5">
         <PhaseAxis left="WITH THE LEGEND" right="THE EXPERIENCE" />
@@ -475,13 +475,13 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
           <p className="m-0 mb-4 text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
             Roadmap to Mastery
           </p>
-          <h2 id="roadmap-title" className="font-serif m-0 text-white"
-            style={{ fontSize: "clamp(32px,8vw,46px)", lineHeight: 1.17, fontWeight: 500, letterSpacing: "-.035em" }}>
+          <h2 id="roadmap-title" className="font-sans m-0 text-white"
+            style={{ fontSize: "clamp(32px,8vw,46px)", lineHeight: 1.17, fontWeight: 800, letterSpacing: "-.015em" }}>
             {title}
           </h2>
         </div>
         <div style={{ width: "min(410px,100%)" }} className="mt-6 sm:mt-0">
-          <p className="m-0 whitespace-pre-line break-words text-[14px] leading-[1.65] text-[#a9a9ad]">{subtitle}</p>
+          <p className="m-0 whitespace-pre-line break-words text-[14px] leading-[1.65] text-[#a9a9ad] max-sm:text-justify">{subtitle}</p>
           <div className="flex items-center gap-[25px] mt-[18px] text-[11px] text-[#b8b8bc]">
             <span className="inline-flex items-center gap-[9px] whitespace-nowrap">
               <i style={{ width:12,height:12,borderRadius:"50%",background:"#469cf2",boxShadow:"0 0 16px #469cf2",display:"inline-block" }}/>
@@ -602,8 +602,8 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
                     {String(i + 1).padStart(2, "0")}
                   </span>
 
-                  <b className="font-serif self-end leading-[1.34] tracking-[0.002em] not-italic transition-colors"
-                    style={{ fontSize:13.5, fontWeight:500, color: isActive ? "#fff" : "#d9d7d2", alignSelf:"end" }}>
+                  <b className="font-sans self-end leading-[1.34] tracking-[0.002em] not-italic transition-colors"
+                    style={{ fontSize:13.5, fontWeight:600, color: isActive ? "#fff" : "#d9d7d2", alignSelf:"end" }}>
                     {item.title}
                   </b>
 
@@ -618,7 +618,7 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
                   </span>
 
                   {item.subtitle && (
-                    <small className="font-serif not-italic leading-[1.34] tracking-[0.002em] transition-colors"
+                    <small className="font-sans not-italic leading-[1.34] tracking-[0.002em] transition-colors"
                       style={{ fontSize:13.5, fontWeight:500, color: isActive ? "#9a999d" : "#858589", alignSelf:"start" }}>
                       {item.subtitle}
                     </small>
@@ -648,13 +648,21 @@ function ArcRoadmap({ items, title, subtitle }: { items: Item[]; title: string; 
             title={title}
             subtitle={`Phase ${String(active + 1).padStart(2, "0")} of ${String(items.length).padStart(2, "0")}`}
             onClose={() => setSheetOpen(false)}
+            scrollKey={active}
           >
-            <div className="overflow-hidden rounded-xl">
-              <ArcPanelMobile
-                item={items[active]} index={active} total={items.length}
-                onPrev={() => select(Math.max(0, active - 1))}
-                onNext={() => select(Math.min(items.length - 1, active + 1))}
-              />
+            {/* Every phase laid in the same cell, only the chosen one shown,
+                so the popup is always as tall as the longest phase and Prev /
+                Next stay in one place from phase to phase. */}
+            <div className="grid overflow-hidden rounded-xl">
+              {items.map((it, k) => (
+                <div key={k} aria-hidden={k !== active} className={`[grid-area:1/1] ${k === active ? "" : "invisible"}`}>
+                  <ArcPanelMobile
+                    item={it} index={k} total={items.length}
+                    onPrev={() => select(Math.max(0, k - 1))}
+                    onNext={() => select(Math.min(items.length - 1, k + 1))}
+                  />
+                </div>
+              ))}
             </div>
           </BottomSheet>
         ) : null}

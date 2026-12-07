@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Lock, X } from "lucide-react";
+import { useSheetDrag } from "../useSheetDrag";
 import { waitForBookingConfirmation } from "@/lib/confirmBooking";
 import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 
@@ -108,6 +109,10 @@ function DialogueBookingDialog({
     onClose();
     router.refresh();
   }, [working, onClose, router]);
+
+  /* Phones: swipe up to the full screen, down back to its height, and down
+     again to close — as the X does, so not while a booking is going through. */
+  const expanded = useSheetDrag(dialogRef, { onClose: working ? undefined : close });
 
   // Esc closes; the page behind does not scroll while this is open. Set up
   // once: the latest `close` is read through a ref.
@@ -315,7 +320,7 @@ function DialogueBookingDialog({
         aria-labelledby="dialogue-booking-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[22px] bg-ink-900 ring-1 ring-white/[0.1] focus:outline-none sm:rounded-[22px]"
+        className={`relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden ${expanded ? "rounded-none" : "rounded-t-[22px]"} bg-ink-900 ring-1 ring-white/[0.1] focus:outline-none sm:rounded-[22px]`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-6 sm:px-8">
           <div className="min-w-0">
@@ -336,7 +341,7 @@ function DialogueBookingDialog({
           </button>
         </div>
 
-        <div className="overflow-y-auto overscroll-contain px-6 pb-6 pt-5 sm:px-8">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 pt-5 sm:px-8">
           {error ? (
             <p role="alert" className="mb-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-red-500/30">
               {error}

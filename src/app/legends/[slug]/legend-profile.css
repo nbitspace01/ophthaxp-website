@@ -1004,15 +1004,14 @@
   .lom-legend .new-pill{font-size:11px}
 }
 
-/* Phones: left-aligned body text. Justified text in a narrow column opens
-   wide gaps between words. */
+/* Phones: body text justified, both edges straight. */
 @media (max-width:620px){
   .lom-legend .editorial-column p,
   .lom-legend .editorial-copy p,
   .lom-legend .programme-copy>p,
   .lom-legend .legend-intro,
   .lom-legend .editorial-column p:not(.editorial-highlight),
-  .lom-legend .programme-copy p:not(.section-kicker){text-align:left;hyphens:manual}
+  .lom-legend .programme-copy p:not(.section-kicker){text-align:justify;text-justify:inter-word;hyphens:none}
 }
 
 /* Phones: the story collapsed to its first part, with a fade and a button. */
@@ -1023,3 +1022,50 @@
   .lom-legend .story-toggle{display:inline-flex;align-items:center;gap:8px;margin:14px 0 6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(198,95,71,.55);background:rgba(198,95,71,.12);color:#f0ece6;font-size:13px;font-weight:600;letter-spacing:.01em}
   .lom-legend .story-toggle span{color:var(--copper)}
 }
+
+/* Phones: final fit (320-620px). Desktop and tablet unchanged. */
+@media (max-width:620px){
+  /* The portrait fills its box (it was a wide picture shrunk into it, with
+     black bands above and below), framed on the face. */
+  .lom-legend .hero-portrait.is-whole .portrait-illustration{object-fit:cover;object-position:50% 18%}
+  /* The film stage as tall as the film plus its heading and controls, not
+     most of a screen of grey around a 16:9 poster. */
+  .lom-legend .films .film-showcase{--feature-height:calc(56.25vw + 270px)}
+  /* The thumbnails centred under the film, clear of the screen edges. */
+  .lom-legend .films .film-showcase .film-rail{width:calc(100% - 36px);margin-inline:auto}
+  .lom-legend .films .film-selectors{width:100%;margin:0;inset:auto;transform:none}
+  /* The programme card: taller, so the title sits below the face; the play
+     button moves to the top corner, clear of the title and the name. */
+  .lom-legend .programme-card{aspect-ratio:4/3.3}
+  .lom-legend .programme-card-play{inset:14px auto auto 14px}
+  .lom-legend .programme-card-copy{inset:auto 16px 16px}
+  .lom-legend .programme-card-copy h3{font-size:clamp(18px,5.6vw,22px);line-height:1.15;white-space:normal}
+  .lom-legend .programme-card-copy i{margin:9px 0 8px}
+  .lom-legend .programme-card-copy p{font-size:12px}
+  /* The film play button: a small pill with its words ("Watch now"), not
+     an empty ring around the circle. */
+  .lom-legend .films .film-showcase .feature-play{gap:8px;padding:4px 14px 4px 4px;font-size:10px;letter-spacing:.14em;white-space:nowrap}
+  .lom-legend .films .film-showcase .feature-play i{width:30px;height:30px;font-size:10px;border-color:rgba(255,255,255,.45)}
+  .lom-legend .films .film-showcase .feature-play b{display:inline;font-weight:700;color:#fff}
+  /* Section titles a phone size (they were 38-42px: two or three lines each),
+     in step with The Master at Work. */
+  .lom-legend #making-title{font-size:clamp(26px,8vw,32px);line-height:1.12}
+  .lom-legend #programmes-title{font-size:clamp(26px,8vw,32px);line-height:1.15}
+  /* From the Legend: tighter, so the words and the card read as one block. */
+  .lom-legend .programmes{padding:44px 0 52px;gap:26px}
+  .lom-legend .programme-copy .section-kicker{margin-bottom:12px}
+  .lom-legend .programme-copy>p:not(.section-kicker){margin-top:14px;font-size:14.5px;line-height:1.65}
+  .lom-legend .programme-cta{margin-top:20px}
+}
+
+/* Brand fonts, as on the homepage: Plus Jakarta Sans for every heading and
+   all text; Playfair italic only for the accent words (<em>). */
+body .lom-legend .hero-copy h1{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:800;letter-spacing:-.02em}
+body .lom-legend .hero-subtitle{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:700;letter-spacing:-.01em}
+body .lom-legend .hero-subtitle em,body .lom-legend h2 em{font-family:var(--font-playfair),Georgia,serif;font-style:italic;font-weight:400}
+body .lom-legend .authority-strip strong,body .lom-legend .authority-strip article:first-child p{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:700}
+body .lom-legend .editorial-column p,body .lom-legend .editorial-column p:not(.editorial-highlight),body .lom-legend .editorial-copy p,body .lom-legend .editorial-column blockquote{font-family:var(--font-jakarta),Arial,sans-serif}
+body .lom-legend .editorial-column strong,body .lom-legend .editorial-copy strong{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:700}
+body .lom-legend .editorial-column-one p:first-child::first-letter{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:800}
+body .lom-legend .film-meta h2,body .lom-legend .programme-card-copy h3{font-family:var(--font-jakarta),Arial,sans-serif;font-weight:700;letter-spacing:-.01em}
+body .lom-legend .section-heading-centered>p:last-child{font-family:var(--font-jakarta),Arial,sans-serif}

@@ -359,7 +359,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               </p>
               <h1
                 id="program-title"
-                className="mb-[14px] font-sans text-[clamp(1.6rem,8.2vw,2rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-white sm:pr-14 sm:font-serif sm:text-[46px] sm:font-semibold sm:leading-[1.08] sm:tracking-[-0.025em]"
+                className="mb-[14px] font-sans text-[clamp(1.6rem,8.2vw,2rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-white sm:pr-14 sm:text-[46px] sm:leading-[1.08] sm:tracking-[-0.025em]"
               >
                 {(p.name || p.headline || "").split("|").map((line, i) => (
                   <span key={i}>{i > 0 && <br />}{line}</span>
@@ -386,7 +386,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                 </p>
               ) : null}
 
-              <p className="mt-[17px] max-w-[470px] whitespace-pre-line break-words text-[14px] leading-[1.6] text-[#b7b7bb] mb-[14px]">
+              <p className="mt-[17px] max-w-[470px] whitespace-pre-line break-words text-[14px] leading-[1.6] text-[#b7b7bb] mb-[14px] max-sm:text-justify">
                 {p.tagline || "The full programme details are coming soon."}
               </p>
 
@@ -535,7 +535,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             <h2 id="arc-soon-title" className={`mt-3 ${HEADING}`}>
               The Programme Arc
             </h2>
-            <p className="mt-4 max-w-[640px] text-[15px] leading-[1.7] text-[#A5A5A5]">
+            <p className="mt-4 max-w-[640px] text-[15px] leading-[1.7] text-[#A5A5A5] max-sm:text-justify">
               The phase-by-phase journey of this programme is being finalised and is coming soon.
             </p>
           </section>
@@ -560,7 +560,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                   Among the{" "}
                   <em className="font-normal" style={{ fontFamily: "var(--font-playfair), serif", fontStyle: "italic" }}>Few</em>
                 </h3>
-                <p className="mt-2 whitespace-pre-line break-words text-[clamp(12.5px,3.6vw,14px)] leading-[1.65] text-[#4A3F35]">
+                <p className="mt-2 whitespace-pre-line break-words text-justify text-[clamp(12.5px,3.6vw,14px)] leading-[1.65] text-[#4A3F35] hyphens-none">
                   {p.certificateText || COMING_SOON}
                 </p>
                 <div className="mt-5 flex justify-center pr-1.5">
@@ -615,7 +615,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               {/* Written per course in the admin (Certificate · Description);
                   "Coming soon" until it is filled in, like the other course
                   details. */}
-              <p className="mt-2.5 whitespace-pre-line break-words text-left text-[13.5px] leading-[1.65] text-[#4A3F35] hyphens-none sm:mt-4 sm:text-justify sm:text-[17px] sm:leading-[1.8]">
+              <p className="mt-2.5 whitespace-pre-line break-words text-justify text-[13.5px] leading-[1.65] text-[#4A3F35] hyphens-none sm:mt-4 sm:text-[17px] sm:leading-[1.8]">
                 {p.certificateText || COMING_SOON}
               </p>
             </div>
@@ -628,10 +628,10 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/brand/lom-icon-loading.svg" alt="Legends of Medicine" className="mx-auto mb-3 h-6 w-auto sm:mb-4 sm:h-7" />
                   <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white">Legends of Medicine</p>
-                  <p className="mt-4 font-serif text-[1rem] font-bold uppercase tracking-[0.06em] text-white sm:mt-6 sm:text-[1.35rem]">{recipientName}</p>
+                  <p className="mt-4 text-[1rem] font-bold uppercase tracking-[0.06em] text-white sm:mt-6 sm:text-[1.25rem]">{recipientName}</p>
                   <p className="mt-2 text-[11px] leading-[1.6] text-white/60">{p.headline || plainName(p.name)}</p>
                   <p className="mt-0.5 text-[10px] text-white/40">Guided by {signatory.name}</p>
-                  <p className="mt-4 font-serif text-[1.15rem] italic leading-none text-[#C97B50] sm:mt-6 sm:text-[1.35rem]">{signatory.name}</p>
+                  <p className="mt-4 text-[1.15rem] leading-none text-[#C97B50] sm:mt-6 sm:text-[1.35rem]" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}>{signatory.name}</p>
                   {(p.launchYear || (p.startDate && p.startDateSet !== false)) && (
                     <p className="mt-4 text-[8px] font-semibold uppercase tracking-[0.26em] text-white/30">
                       Cohort {p.launchYear ?? new Date(p.startDate).getFullYear()}
@@ -662,7 +662,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                 <p className="mt-2 text-[clamp(2rem,10vw,2.5rem)] font-bold leading-none tracking-tight text-white">
                   {priceText ? `₹${priceText}` : "Fee announced soon"}
                 </p>
-                <p className="mt-2.5 text-[12.5px] leading-[1.6] text-white/55">
+                <p className="mt-2.5 text-justify text-[12.5px] leading-[1.6] text-white/55">
                   Covers the complete {heroDuration ? heroDuration.toLowerCase() + " " : ""}programme journey, including all Legend-led engagements, and access to the LoM learning ecosystem.
                 </p>
               </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Mail, X, Eye, EyeClosed } from "lucide-react";
+import { useSheetDrag } from "./useSheetDrag";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { keepPhoneChars } from "@/lib/utils";
 
@@ -257,6 +258,10 @@ export function ApplyFormModal({
   const [justSignedUp, setJustSignedUp] = useState(false);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  /* Phones: swipe up to the full screen, down back to its height, like the
+     site's other bottom popups. No swipe-to-close here: it is a form, and a
+     stray swipe should not lose what was typed — the X closes it. */
+  const expanded = useSheetDrag(dialogRef, { enabled: open });
 
   // Apply flow only. A brochure request is still one form and one POST.
   const [stage, setStage] = useState<Stage>(isBrochure ? "step1" : "loading");
@@ -701,7 +706,7 @@ export function ApplyFormModal({
 
       <div
         ref={dialogRef}
-        className="relative z-10 max-h-[90svh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[22px] bg-ink-850 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 ring-1 ring-white/15 modal-pop-in sm:max-h-[90vh] sm:rounded-xl sm:p-8"
+        className={`relative z-10 max-h-[90svh] w-full max-w-lg overflow-y-auto overscroll-contain ${expanded ? "rounded-none" : "rounded-t-[22px]"} bg-ink-850 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 ring-1 ring-white/15 modal-pop-in sm:max-h-[90vh] sm:rounded-xl sm:p-8`}
       >
         <button
           type="button"
