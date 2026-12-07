@@ -293,7 +293,7 @@ export function CatalogCard({
           left clear and the whole card is the link. From sm up: the name, the
           credit, the meta line and the call to action, as designed. */}
       <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2.5 text-center sm:px-5 sm:pb-6 sm:pt-12">
-        <p className="line-clamp-3 font-serif text-[clamp(13px,3.9vw,15px)] font-medium leading-[1.15] text-white text-center [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] sm:line-clamp-none sm:text-[24px] sm:leading-[1.12] sm:[text-shadow:none]">
+        <p className="font-sans text-[clamp(12.5px,3.7vw,14.5px)] font-bold leading-[1.2] tracking-[-0.01em] text-white text-center sm:font-serif sm:font-medium sm:tracking-normal [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] sm:text-[24px] sm:leading-[1.12] sm:[text-shadow:none]">
           {title.split("|").map((line, i) => (
             /* The admin's "|" breaks the line from sm up; on a phone's narrow
                card it is a space, so the title wraps where it fits. */

@@ -33,14 +33,14 @@ export default function PaymentSuccess({
   const reference = Array.isArray(paymentId) ? paymentId[0] : paymentId;
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-5 text-center">
+    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-5 py-10 text-center sm:py-0">
       <Image
         src="/brand/lom-logo-full.png"
         alt="Legends of Medicine"
         width={623}
         height={290}
         priority
-        className="mb-6 h-[92px] w-auto"
+        className="mb-5 h-[64px] w-auto sm:mb-6 sm:h-[92px]"
       />
       <h1 className="mt-2 font-display text-[clamp(2rem,4.4vw,3rem)] uppercase leading-[1.02] tracking-[-0.01em] text-white">
         Payment <span className="text-accent">received</span>

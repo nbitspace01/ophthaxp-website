@@ -34,11 +34,11 @@ export function LegalPage({
     <>
       <Navbar />
       <main className="bg-ink-950">
-        <div className="mx-auto w-full max-w-[760px] px-6 pb-24 pt-16 sm:px-8 sm:pt-24">
+        <div className="mx-auto w-full max-w-[760px] px-5 pb-20 pt-10 sm:px-8 sm:pb-24 sm:pt-24">
           <p className="text-xs uppercase tracking-[0.28em] text-white/40">
             {LEGAL.brandName}
           </p>
-          <h1 className="mt-4 font-serif text-4xl leading-tight text-white sm:text-5xl">
+          <h1 className="mt-3 font-sans text-[30px] font-extrabold leading-tight tracking-[-0.02em] text-white sm:mt-4 sm:font-serif sm:text-5xl sm:font-normal sm:tracking-normal">
             {title}
           </h1>
           {showLastUpdated ? (
@@ -48,12 +48,12 @@ export function LegalPage({
           ) : null}
 
           {intro ? (
-            <div className="mt-8 border-l-2 border-accent/60 pl-5 text-lg leading-relaxed text-white/70">
+            <div className="mt-6 border-l-2 border-accent/60 pl-4 text-justify text-[15px] leading-relaxed text-white/70 [hyphens:none] [text-justify:inter-word] sm:mt-8 sm:pl-5 sm:text-lg">
               {intro}
             </div>
           ) : null}
 
-          <div className="mt-12">{children}</div>
+          <div className="mt-9 sm:mt-12">{children}</div>
         </div>
       </main>
       <Footer />
@@ -74,10 +74,10 @@ export function Section({
   return (
     <section
       id={id}
-      className="scroll-mt-24 border-t border-white/10 py-8 first:border-t-0 first:pt-0"
+      className="scroll-mt-24 border-t border-white/10 py-7 first:border-t-0 sm:py-8 first:pt-0"
     >
-      <h2 className="font-serif text-2xl text-white">{heading}</h2>
-      <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-white/70">
+      <h2 className="font-sans text-[20px] font-bold leading-snug tracking-[-0.015em] text-white sm:font-serif sm:text-2xl sm:font-normal sm:tracking-normal">{heading}</h2>
+      <div className="mt-3 space-y-3.5 text-justify text-[14.5px] leading-relaxed text-white/70 [hyphens:none] [text-justify:inter-word] sm:mt-4 sm:space-y-4 sm:text-[15px]">
         {children}
       </div>
     </section>
@@ -133,7 +133,7 @@ export function EntityBlock() {
       <br />
       Email:{" "}
       <a
-        className="text-accent-soft underline"
+        className="text-accent-soft underline [overflow-wrap:anywhere]"
         href={`mailto:${LEGAL.supportEmail}`}
       >
         {LEGAL.supportEmail}
@@ -166,7 +166,7 @@ export function GrievanceOfficerBlock() {
       ) : null}
       {designation}, {LEGAL.entityName}
       <br />
-      <a className="text-accent-soft underline" href={`mailto:${email}`}>
+      <a className="text-accent-soft underline [overflow-wrap:anywhere]" href={`mailto:${email}`}>
         {email}
       </a>
     </address>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
@@ -64,6 +64,29 @@ export function AdmissionCaseSteps({
   });
   const c = cases[current];
 
+  /* Moving between cases: the new case slides in from the side it comes from
+     (Next from the right, Previous from the left) and, if its top is above
+     the screen, the page eases back up to it — so it is plain that the next
+     question has come. Nothing about the answers changes. */
+  const [moveDir, setMoveDir] = useState<0 | 1 | -1>(0);
+  const caseRef = useRef<HTMLDivElement>(null);
+  const goTo = (n: number) => {
+    const next = Math.max(0, Math.min(cases.length - 1, n));
+    if (next === current) return;
+    setMoveDir(next > current ? 1 : -1);
+    setCurrent(next);
+  };
+  useEffect(() => {
+    if (!moveDir) return;
+    const el = caseRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 72) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: top - 88, behavior: reduce ? "auto" : "smooth" });
+    }
+  }, [current, moveDir]);
+
   const setAnswer = (text: string) => {
     const next = cases.map((_, i) => answers[i] ?? "");
     next[current] = text;
@@ -95,7 +118,7 @@ export function AdmissionCaseSteps({
               <button
                 type="button"
                 aria-current={isCurrent ? "step" : undefined}
-                onClick={() => setCurrent(i)}
+                onClick={() => goTo(i)}
                 className={`inline-flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-[12.5px] font-semibold ring-1 transition ${
                   isCurrent
                     ? "bg-accent/15 text-white ring-accent/40"
@@ -124,7 +147,11 @@ export function AdmissionCaseSteps({
       </p>
 
       {c ? (
-        <div className="mt-5 grid gap-4">
+        <div
+          key={current}
+          ref={caseRef}
+          className={`mt-5 grid scroll-mt-24 gap-4 ${moveDir === 1 ? "case-in-next" : moveDir === -1 ? "case-in-prev" : ""}`}
+        >
           {/* The case, from the Legend. */}
           <section className="rounded-2xl bg-ink-850 p-4 ring-1 ring-white/10 sm:p-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-soft">
@@ -160,19 +187,19 @@ export function AdmissionCaseSteps({
             <div className="mt-3 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setCurrent((n) => Math.max(0, n - 1))}
+                onClick={() => goTo(current - 1)}
                 disabled={current === 0}
-                className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-3.5 py-2 text-[13px] font-medium text-white/80 ring-1 ring-white/10 transition hover:bg-white/[0.08] disabled:opacity-30"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.05] py-1.5 pl-2 pr-3 text-[12.5px] font-medium text-white/80 ring-1 ring-white/10 transition hover:bg-white/[0.08] disabled:opacity-30 sm:px-3.5 sm:py-2 sm:text-[13px]"
               >
-                <ChevronLeft className="h-4 w-4" aria-hidden /> Previous case
+                <ChevronLeft className="h-4 w-4" aria-hidden /> <span>Previous<span className="hidden sm:inline">&nbsp;case</span></span>
               </button>
               {current < cases.length - 1 ? (
                 <button
                   type="button"
-                  onClick={() => setCurrent((n) => Math.min(cases.length - 1, n + 1))}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-3.5 py-2 text-[13px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/[0.12]"
+                  onClick={() => goTo(current + 1)}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.08] py-1.5 pl-3 pr-2 text-[12.5px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/[0.12] sm:px-3.5 sm:py-2 sm:text-[13px]"
                 >
-                  Next case <ChevronRight className="h-4 w-4" aria-hidden />
+                  <span>Next<span className="hidden sm:inline">&nbsp;case</span></span> <ChevronRight className="h-4 w-4" aria-hidden />
                 </button>
               ) : (
                 <span className="text-[12px] text-white/40">{answers[current]?.length ?? 0} / {MAX_ANSWER}</span>
@@ -184,12 +211,14 @@ export function AdmissionCaseSteps({
 
       {/* Always in view: how far along, and Submit. */}
       <div className="sticky bottom-3 z-20 mt-5">
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink-800/95 px-4 py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10 backdrop-blur">
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl bg-ink-800/95 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10 backdrop-blur">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-white">
-              {doneCount} of {cases.length} {cases.length === 1 ? "case" : "cases"} answered
+            <p className="text-[12.5px] font-semibold leading-snug text-white sm:text-[13px]">
+              {doneCount} of {cases.length}{" "}
+              {/* Below 360px the word "cases" goes, so the line stays on one line. */}
+              <span className="max-[359px]:hidden">{cases.length === 1 ? "case" : "cases"} </span>answered
             </p>
-            <p className="mt-0.5 truncate text-[11.5px] text-white/45">
+            <p className="mt-0.5 text-[11px] leading-snug text-white/45 sm:text-[11.5px]">
               {allAnswered ? "Ready to send to your Legend" : "Answer all to submit"}
             </p>
           </div>
@@ -197,7 +226,7 @@ export function AdmissionCaseSteps({
             type="button"
             onClick={onSubmit}
             disabled={!allAnswered || busy}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/40"
+            className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 py-2 text-[13px] font-semibold sm:px-5 sm:py-2.5 sm:text-[14px] text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/40"
           >
             {busy ? (
               <>
@@ -205,7 +234,9 @@ export function AdmissionCaseSteps({
                 Submitting…
               </>
             ) : (
-              "Submit cases →"
+              <>
+                <span>Submit<span className="hidden sm:inline">&nbsp;cases</span> →</span>
+              </>
             )}
           </button>
         </div>

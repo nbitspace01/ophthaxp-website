@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Lock, Eye, EyeClosed } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Lock, Eye, EyeClosed } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AdmissionCaseSteps } from "@/components/AdmissionCaseSteps";
 import { SlotChoiceHint } from "@/components/SlotChoiceHint";
+import { BottomSheet } from "@/components/BottomSheet";
 import { keepPhoneChars } from "@/lib/utils";
 
 /**
@@ -237,6 +238,8 @@ export function ApplyWizard({
   const [slotsNotice, setSlotsNotice] = useState<string | null>(null);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  // Phones: the times open in a bottom popup from a "Choose a time" box.
+  const [timesOpen, setTimesOpen] = useState(false);
   const [movedNotice, setMovedNotice] = useState<string | null>(null);
 
   // Checkout. `paying` is the moment between clicking and the redirect;
@@ -578,6 +581,90 @@ export function ApplyWizard({
       : []),
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
+  /**
+   * The times as buttons: inline on larger screens, in the popup on phones.
+   * In the popup (two to a row) each card is the time in bold over its day,
+   * both read from the row's own label ("Sat, 12 Dec, 9:30 am").
+   */
+  const slotList = (onPicked?: () => void) => (
+    <>
+      {slotRows.map((row) => {
+        const cut = row.label.lastIndexOf(", ");
+        const day = cut > 0 ? row.label.slice(0, cut) : "";
+        const time = cut > 0 ? row.label.slice(cut + 2) : row.label;
+        if (onPicked) {
+          const on = row.slot !== null && slot?.start === row.start;
+          return row.slot === null ? (
+            <div
+              key={row.key}
+              aria-disabled
+              aria-label={`${row.label} — held for you, already blocked`}
+              className="cursor-not-allowed rounded-xl bg-ink-800/60 px-3 py-2.5 text-left ring-1 ring-white/10"
+            >
+              <span className="flex items-center gap-1 text-[14.5px] font-semibold text-white/45">
+                <Lock className="h-3 w-3 shrink-0" aria-hidden />
+                {time}
+              </span>
+              <span className="mt-0.5 block text-[11.5px] text-white/40">{day}</span>
+              <span className="block text-[11px] text-white/35">Held for you</span>
+            </div>
+          ) : (
+            <button
+              key={row.key}
+              type="button"
+              aria-label={row.label}
+              aria-pressed={on}
+              onClick={() => {
+                setSlot(row.slot);
+                onPicked();
+              }}
+              className={`rounded-xl px-3 py-2.5 text-left ring-1 transition active:scale-[0.98] ${
+                on ? "bg-accent/15 ring-accent/60" : "bg-ink-800 ring-white/10"
+              }`}
+            >
+              <span className={`block whitespace-nowrap text-[14.5px] font-semibold ${on ? "text-white" : "text-white/85"}`}>{time}</span>
+              <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-white/50">{day}</span>
+              <span className="block text-[11px] text-white/35">{row.sub}</span>
+            </button>
+          );
+        }
+        return row.slot === null ? (
+          /*
+            Their own held time. It is in the list because leaving
+            it out is what made the list confusing, and it is dead
+            to the touch because there is nothing to choose: it is
+            already theirs.
+          */
+          <div
+            key={row.key}
+            aria-disabled
+            className="cursor-not-allowed rounded-xl bg-ink-800/60 px-4 py-3 text-left text-sm text-white/45 ring-1 ring-white/10"
+          >
+            <span className="block">{row.label}</span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/40">
+              <Lock className="h-3 w-3 shrink-0" aria-hidden />
+              Held for you — already blocked
+            </span>
+          </div>
+        ) : (
+          <button
+            key={row.key}
+            type="button"
+            onClick={() => setSlot(row.slot)}
+            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${
+              slot?.start === row.start
+                ? "bg-accent/15 text-white ring-accent/50"
+                : "bg-ink-800 text-white/75 ring-white/10 hover:bg-ink-700 hover:ring-white/20"
+            }`}
+          >
+            <span className="block">{row.label}</span>
+            <span className="mt-0.5 block text-xs text-white/40">{row.sub}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+
   const confirmSlot = async () => {
     if (!slot) return setErrorMsg("Pick a time to continue.");
     if (!applicationId) return setErrorMsg("Your application could not be found.");
@@ -820,7 +907,7 @@ export function ApplyWizard({
   if (needsLogin) {
     return (
       <Panel>
-        <h1 className="font-serif text-[26px] leading-[1.2] tracking-[-0.01em] text-white">You already have an account</h1>
+        <h1 className="font-sans text-[24px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">You already have an account</h1>
         <p className="mt-3 text-sm text-white/75">
           That email is already registered. Log in and you&rsquo;ll come straight back here.
         </p>
@@ -835,11 +922,11 @@ export function ApplyWizard({
   }
 
   return (
-    <div className="mt-6">
+    <div className="mt-4 sm:mt-6">
       <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-soft">
         Apply
       </p>
-      <h1 className="mt-2 font-display text-[clamp(2rem,4.4vw,3rem)] uppercase leading-[1.02] tracking-[-0.01em] text-white">{courseName}</h1>
+      <h1 className="mt-1.5 font-display text-[clamp(1.55rem,7.4vw,1.95rem)] uppercase leading-[1.05] sm:mt-2 sm:text-[clamp(2rem,4.4vw,3rem)] sm:leading-[1.02] tracking-[-0.01em] text-white">{courseName}</h1>
       {mentorName ? <p className="mt-1 text-sm text-white/60">with {mentorName}</p> : null}
 
       {step <= 4 ? <Stepper current={step} caseroom={caseroomOn} /> : null}
@@ -871,10 +958,10 @@ export function ApplyWizard({
             </div>
           ) : null}
 
-          <form onSubmit={submitDetails} className="grid gap-4">
+          <form onSubmit={submitDetails} className="grid gap-3.5 sm:gap-4">
             {user ? null : (
               <>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                   <Field label="First Name" required>
                     <input name="firstName" required autoComplete="given-name" className={inputCls} defaultValue={shown.first_name ?? ""} />
                   </Field>
@@ -925,7 +1012,7 @@ export function ApplyWizard({
               />
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <Field label="City">
                 <input name="city" autoComplete="address-level2" className={inputCls} defaultValue={shown.city ?? ""} />
               </Field>
@@ -1016,7 +1103,7 @@ export function ApplyWizard({
 
       {step === 2 && caseroomOn ? (
         <Panel>
-          <h2 className="font-serif text-[22px] leading-[1.25] tracking-[-0.01em] text-white">Caseroom</h2>
+          <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">Caseroom</h2>
           <p className="mt-2 text-sm text-white/65">
             {mentorName || "Your Legend"} asks every applicant to work through{" "}
             {cases.length === 1 ? "this case" : "these cases"} before the Dialogue. Once you
@@ -1063,7 +1150,7 @@ export function ApplyWizard({
         <Panel>
           {booked ? (
             <div>
-              <h2 className="font-serif text-[22px] leading-[1.25] tracking-[-0.01em] text-white">
+              <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">
                 {booked.status === "confirmed" ? "Your call is booked" : "This time is held for you"}
               </h2>
               <p className="mt-2 text-sm text-white/75">
@@ -1095,7 +1182,7 @@ export function ApplyWizard({
             </div>
           ) : (
             <div>
-              <h2 className="font-serif text-[22px] leading-[1.25] tracking-[-0.01em] text-white">
+              <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">
                 Pick a time with {mentorName || "your Legend"}
               </h2>
               <p className="mt-2 text-sm text-white/65">
@@ -1163,48 +1250,47 @@ export function ApplyWizard({
                   bottom of a long page. Slight inner padding keeps the
                   selected time's ring from being clipped by the scroll edge.
                 */
+                <>
+                {/* Phones: one box that opens the times in a bottom popup. */}
+                <button
+                  type="button"
+                  onClick={() => setTimesOpen(true)}
+                  aria-haspopup="dialog"
+                  className={`mt-5 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left ring-1 transition active:scale-[0.99] sm:hidden ${
+                    slot ? "bg-accent/10 ring-accent/50" : "bg-ink-800 ring-white/15"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                      {slot ? "Your time" : `${slotRows.filter((r) => r.slot).length} times available`}
+                    </span>
+                    <span className={`mt-0.5 block whitespace-nowrap text-[clamp(13.5px,4.2vw,15px)] font-semibold ${slot ? "text-white" : "text-accent"}`}>
+                      {slot ? slot.label : "Choose a time"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[12.5px] font-medium text-white/55 max-[359px]:hidden">{slot ? "Change" : null}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-white/55" aria-hidden />
+                </button>
+                {timesOpen ? (
+                  <BottomSheet
+                    title="Pick a time"
+                    subtitle={slots?.[0]?.timeZone || booked?.timeZone ? `Times shown in ${slots?.[0]?.timeZone || booked?.timeZone}` : undefined}
+                    onClose={() => setTimesOpen(false)}
+                  >
+                    <div role="group" aria-label="Available times" className="grid grid-cols-2 gap-2 px-1 pb-2">
+                      {slotList(() => setTimesOpen(false))}
+                    </div>
+                  </BottomSheet>
+                ) : null}
                 <div
                   role="group"
                   aria-label="Available times"
                   tabIndex={0}
-                  className="-mx-1 mt-5 grid max-h-[min(46vh,420px)] gap-2 overflow-y-auto overscroll-contain px-1 py-1 sm:grid-cols-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+                  className="-mx-1 mt-5 hidden max-h-[min(46vh,420px)] gap-2 overflow-y-auto overscroll-contain px-1 py-1 sm:grid sm:grid-cols-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
                 >
-                  {slotRows.map((row) =>
-                    row.slot === null ? (
-                      /*
-                        Their own held time. It is in the list because leaving
-                        it out is what made the list confusing, and it is dead
-                        to the touch because there is nothing to choose: it is
-                        already theirs.
-                      */
-                      <div
-                        key={row.key}
-                        aria-disabled
-                        className="cursor-not-allowed rounded-xl bg-ink-800/60 px-4 py-3 text-left text-sm text-white/45 ring-1 ring-white/10"
-                      >
-                        <span className="block">{row.label}</span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/40">
-                          <Lock className="h-3 w-3 shrink-0" aria-hidden />
-                          Held for you — already blocked
-                        </span>
-                      </div>
-                    ) : (
-                      <button
-                        key={row.key}
-                        type="button"
-                        onClick={() => setSlot(row.slot)}
-                        className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${
-                          slot?.start === row.start
-                            ? "bg-accent/15 text-white ring-accent/50"
-                            : "bg-ink-800 text-white/75 ring-white/10 hover:bg-ink-700 hover:ring-white/20"
-                        }`}
-                      >
-                        <span className="block">{row.label}</span>
-                        <span className="mt-0.5 block text-xs text-white/40">{row.sub}</span>
-                      </button>
-                    ),
-                  )}
+                  {slotList()}
                 </div>
+                </>
               ) : null}
 
               {slotsNotice ? (
@@ -1212,14 +1298,16 @@ export function ApplyWizard({
               ) : null}
 
               {slotRows.length > 0 ? (
-                <p className="mt-4 text-xs text-white/40">
+                <p className="mt-4 hidden text-xs text-white/40 sm:block">
                   Times shown in {slots?.[0]?.timeZone || booked?.timeZone}.
                 </p>
               ) : null}
 
               {/* The next move, said where the button is: pick, then confirm. */}
               {slotRows.some((row) => row.slot) ? (
-                <SlotChoiceHint label={slot?.label} />
+                <div className="hidden sm:block">
+                  <SlotChoiceHint label={slot?.label} />
+                </div>
               ) : null}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -1231,7 +1319,7 @@ export function ApplyWizard({
                       onClick={moveSlot}
                       type="button"
                     >
-                      Move my call to this time
+                      Move my call<span className="hidden sm:inline">&nbsp;to this time</span>
                     </PrimaryButton>
                   ) : null
                 ) : (
@@ -1245,7 +1333,9 @@ export function ApplyWizard({
                       onClick={confirmSlot}
                       type="button"
                     >
-                      Confirm this time
+                      <span className="whitespace-nowrap">
+                        Confirm<span className="hidden sm:inline"> this</span> time
+                      </span>
                     </PrimaryButton>
                   </>
                 )}
@@ -1262,12 +1352,12 @@ export function ApplyWizard({
 
       {step === 4 ? (
         <Panel>
-          <h2 className="font-serif text-[22px] leading-[1.25] tracking-[-0.01em] text-white">Confirm and pay</h2>
-          <dl className="mt-5 grid gap-2 rounded-xl bg-ink-800 px-4 py-4 text-sm ring-1 ring-white/10">
+          <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">Confirm and pay</h2>
+          <dl className="mt-5 grid gap-3 rounded-xl bg-ink-800 px-4 py-3.5 text-sm ring-1 ring-white/10 sm:gap-2 sm:py-4">
             <Row label="Programme" value={courseName} />
             <Row label="Legend" value={mentorName || "—"} />
             <Row label="Your slot" value={booked?.label || slot?.label || "your selected time"} />
-            <Row label="Booking fee" value={feeInr ? `₹${feeInr}` : "—"} />
+            <Row label="Booking fee" value={feeInr ? `₹${feeInr}` : "—"} strong />
           </dl>
 
           {/* Waiting on the money, having just come back from the gateway. */}
@@ -1333,11 +1423,11 @@ export function ApplyWizard({
                   </SecondaryButton>
                   <PrimaryButton
                     busy={paying}
-                    busyLabel="Opening payment…"
+                    busyLabel={<>Opening<span className="hidden sm:inline">&nbsp;payment</span>…</>}
                     onClick={startCheckout}
                     type="button"
                   >
-                    {feeInr ? `Pay ₹${feeInr} and confirm` : "Pay and confirm"}
+                    {feeInr ? `Pay ₹${feeInr}` : "Pay"}<span className="hidden sm:inline">&nbsp;and confirm</span>
                   </PrimaryButton>
                 </>
               )}
@@ -1352,7 +1442,7 @@ export function ApplyWizard({
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
               <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden />
             </div>
-            <h2 className="mt-5 font-serif text-[26px] leading-[1.2] tracking-[-0.01em] text-white">You&rsquo;re all set</h2>
+            <h2 className="mt-5 font-sans text-[24px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">You&rsquo;re all set</h2>
             <p className="mt-3 text-sm text-white/75">
               Your call with {mentorName || "your Legend"}
               {booked ? (
@@ -1415,18 +1505,19 @@ function Stepper({ current: internal, caseroom }: { current: number; caseroom?: 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
     <section
-      className="mt-6 rounded-[22px] bg-ink-900/70 p-6 ring-1 ring-white/[0.08] sm:p-8"
+      className="mt-5 rounded-[18px] bg-ink-900/70 p-4 ring-1 ring-white/[0.08] sm:mt-6 sm:rounded-[22px] sm:p-8"
     >
       {children}
     </section>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/** Phones: the label over its value, both whole. Larger screens: side by side. */
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-white/50">{label}</dt>
-      <dd className="truncate text-right text-white">{value}</dd>
+    <div className="grid gap-0.5 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45 sm:shrink-0 sm:text-sm sm:font-normal sm:normal-case sm:tracking-normal sm:text-white/50">{label}</dt>
+      <dd className={`min-w-0 break-words text-white sm:text-right ${strong ? "text-[16px] font-bold sm:text-sm sm:font-semibold" : "text-[14.5px] font-medium sm:text-sm sm:font-normal"}`}>{value}</dd>
     </div>
   );
 }
@@ -1439,7 +1530,7 @@ function PrimaryButton({
   type = "submit",
 }: {
   busy: boolean;
-  busyLabel: string;
+  busyLabel: React.ReactNode;
   children: React.ReactNode;
   onClick?: () => void;
   type?: "button" | "submit";
@@ -1449,15 +1540,15 @@ function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={busy}
-      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-3 text-[14.5px] font-semibold sm:px-6 sm:py-3.5 sm:text-[15px] text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {busy ? (
         <>
           <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-          {busyLabel}
+          <span>{busyLabel}</span>
         </>
       ) : (
-        children
+        <span>{children}</span>
       )}
     </button>
   );
@@ -1477,7 +1568,7 @@ function SecondaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 px-4 py-3 text-[13.5px] font-medium text-white/80 transition hover:border-white/25 hover:text-white sm:px-5 sm:text-sm disabled:cursor-not-allowed disabled:opacity-60"
     >
       {children}
     </button>
@@ -1485,7 +1576,7 @@ function SecondaryButton({
 }
 
 const inputCls =
-  "w-full rounded-xl border border-transparent bg-ink-800 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/35 hover:bg-ink-700 focus:border-accent focus:bg-ink-800";
+  "w-full rounded-xl border border-transparent bg-ink-800 px-3.5 py-2.5 text-[15px] sm:px-4 sm:py-3 text-white outline-none transition placeholder:text-white/35 hover:bg-ink-700 focus:border-accent focus:bg-ink-800";
 
 function Field({
   label,
@@ -1498,7 +1589,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-white/70">
+      <span className="mb-1 block text-[11.5px] font-semibold text-white/70 sm:mb-1.5 sm:text-xs">
         {label}
         {required ? <span className="ml-1 text-accent">*</span> : null}
       </span>

@@ -20,14 +20,14 @@ export const metadata = {
 
 export default function PaymentCancelled() {
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-5 text-center">
+    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-5 py-10 text-center sm:py-0">
       <Image
         src="/brand/lom-logo-full.png"
         alt="Legends of Medicine"
         width={623}
         height={290}
         priority
-        className="mb-6 h-[92px] w-auto"
+        className="mb-5 h-[64px] w-auto sm:mb-6 sm:h-[92px]"
       />
       <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-soft">
         Payment not completed

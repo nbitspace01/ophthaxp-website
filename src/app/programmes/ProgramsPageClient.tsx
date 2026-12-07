@@ -150,7 +150,7 @@ export function ProgramsPageClient({
             label="Search programmes"
             value={query}
             onChange={setQuery}
-            placeholder="Search programme, mentor, city…"
+            placeholder="Search programme or mentor…"
             className="w-full sm:max-w-sm"
           />
           <ResultCount

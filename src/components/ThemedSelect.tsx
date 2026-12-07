@@ -100,7 +100,7 @@ export function ThemedSelect({
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onTriggerKey}
         className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border bg-ink-800 px-4 py-3 text-left text-[15px] text-white transition",
+          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border bg-ink-800 px-3.5 py-2.5 text-left text-[15px] text-white transition sm:px-4 sm:py-3",
           open
             ? "border-accent"
             : "border-transparent hover:bg-ink-700",

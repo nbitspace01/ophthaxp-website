@@ -442,7 +442,7 @@ function DialogueBookingDialog({
                 ) : null}
                 {rows.some((r) => r.slot) ? (
                   <PrimaryButton busy={busy} busyLabel={held ? "Moving…" : "Booking…"} onClick={takeSlot}>
-                    {held ? "Move my call to this time" : "Confirm this time"}
+                    {held ? (<>Move my call<span className="hidden sm:inline">&nbsp;to this time</span></>) : (<>Confirm<span className="hidden sm:inline">&nbsp;this</span>&nbsp;time</>)}
                   </PrimaryButton>
                 ) : null}
                 {slots && !loadingSlots ? (
@@ -493,8 +493,8 @@ function DialogueBookingDialog({
                       <SecondaryButton onClick={() => { setError(null); setSlots(null); setView("slots"); }} disabled={busy}>
                         Change time
                       </SecondaryButton>
-                      <PrimaryButton busy={busy} busyLabel="Opening payment…" onClick={pay}>
-                        {feeInr ? `Pay ₹${feeInr} and confirm` : "Pay and confirm"}
+                      <PrimaryButton busy={busy} busyLabel={<>Opening<span className="hidden sm:inline">&nbsp;payment</span>…</>} onClick={pay}>
+                        {feeInr ? `Pay ₹${feeInr}` : "Pay"}<span className="hidden sm:inline">&nbsp;and confirm</span>
                       </PrimaryButton>
                     </>
                   )}
@@ -558,7 +558,7 @@ function PrimaryButton({
   onClick,
 }: {
   busy: boolean;
-  busyLabel: string;
+  busyLabel: React.ReactNode;
   children: React.ReactNode;
   onClick: () => void;
 }) {
@@ -567,15 +567,15 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+      className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
     >
       {busy ? (
         <>
           <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-          {busyLabel}
+          <span>{busyLabel}</span>
         </>
       ) : (
-        children
+        <span>{children}</span>
       )}
     </button>
   );
@@ -587,7 +587,7 @@ function SecondaryButton({ children, onClick, disabled }: { children: React.Reac
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
     >
       {children}
     </button>

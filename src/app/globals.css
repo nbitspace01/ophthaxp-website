@@ -1213,3 +1213,11 @@ body {
   .hero-portrait-in, .hero-portrait-out { animation: none; }
   .hero-portrait-out { opacity: 0; }
 }
+
+/* Caseroom: the next case slides in from the right, the previous one from
+   the left, so a move between cases is plain to see. */
+@keyframes case-in-next { from { opacity: 0; transform: translate3d(28px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes case-in-prev { from { opacity: 0; transform: translate3d(-28px, 0, 0); } to { opacity: 1; transform: none; } }
+.case-in-next { animation: case-in-next 340ms cubic-bezier(.22,.61,.36,1) both; }
+.case-in-prev { animation: case-in-prev 340ms cubic-bezier(.22,.61,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .case-in-next, .case-in-prev { animation: none; } }

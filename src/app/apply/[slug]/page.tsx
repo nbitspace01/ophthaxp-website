@@ -100,12 +100,16 @@ export default async function ApplyPage({
   return (
     <>
       <FlowHeader />
-      <main className="mx-auto w-full max-w-2xl px-4 py-12 sm:py-16">
+      <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-6 sm:py-16">
       <Link
         href={`/programmes/${params.slug}`}
-        className="text-xs font-semibold uppercase tracking-[0.16em] text-white/40 transition hover:text-white/70"
+        aria-label={`Back to ${plainName(course.name)}`}
+        className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-white/70 sm:text-xs sm:tracking-[0.16em]"
       >
-        ← Back to {plainName(course.name)}
+        {/* Phones: short, as the programme name is the title right below it
+            (a long name cut with "…" could not be read in full there). */}
+        ← Back to <span className="sm:hidden">programme</span>
+        <span className="hidden sm:inline">{plainName(course.name)}</span>
       </Link>
 
       {isJourneyComplete(application) ? (
@@ -182,7 +186,7 @@ function JourneyFinished({
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
         <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden />
       </div>
-      <h1 className="mt-5 font-serif text-[26px] leading-[1.2] tracking-[-0.01em] text-white">You&rsquo;re all set</h1>
+      <h1 className="mt-5 font-sans text-[24px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">You&rsquo;re all set</h1>
       <p className="mt-3 text-sm text-white/75">
         Your slot for <span className="text-white">{courseName}</span>
         {mentorName ? ` with ${mentorName}` : ""} is booked and your application is with
