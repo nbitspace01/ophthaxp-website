@@ -92,9 +92,9 @@ export function Hero({
           </span>
         </h1>
 
-        {/* One line on a phone for every tagline: it may run across the
-            portrait, so a soft shadow keeps it readable there. */}
-        <p className="animate-fadeUp mt-[clamp(0.5rem,3vw,0.75rem)] whitespace-nowrap text-[clamp(11px,3.6vw,15px)] leading-snug text-white/75 [animation-delay:640ms] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:mx-auto sm:mt-3 sm:max-w-2xl sm:whitespace-normal sm:text-lg sm:leading-normal sm:text-white/60 sm:[text-shadow:none]">
+        {/* On a phone the taglines stay in the left column, clear of the
+            Legend's face, wrapping to two lines where needed. */}
+        <p className="animate-fadeUp mt-[clamp(0.5rem,3vw,0.75rem)] max-w-[56%] text-[clamp(11.5px,3.6vw,15px)] leading-[1.4] text-white/75 [animation-delay:640ms] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:mx-auto sm:mt-3 sm:max-w-2xl sm:whitespace-normal sm:text-lg sm:leading-normal sm:text-white/60 sm:[text-shadow:none]">
           <HeroRotatingText phrases={content.taglines} />
         </p>
 

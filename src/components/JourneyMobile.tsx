@@ -99,10 +99,17 @@ export function JourneySheet({
           <LegendArt key={i} kind={card.art} index={i} className="mx-auto block h-[clamp(76px,16svh,150px)] w-full" />
         </div>
 
-        <div aria-live="polite" className="mt-[clamp(8px,1.8svh,14px)]">
-          <h3 className="text-[clamp(16px,4.6vw,18px)] font-semibold leading-tight text-white">{oneLine(card.title)}</h3>
-          <p className="mt-0.5 text-[clamp(15px,4.3vw,17px)] font-semibold leading-tight text-accent">{card.subtitle}</p>
-          <p className="mt-2 text-[clamp(13px,3.7vw,14.5px)] leading-relaxed text-white/65">{card.body}</p>
+        {/* Every step's words are laid in the same cell, only the current one
+            shown, so the cell is always as tall as the longest step and the
+            panel keeps one height from step to step. */}
+        <div aria-live="polite" className="mt-[clamp(8px,1.8svh,14px)] grid">
+          {cards.map((c, k) => (
+            <div key={k} aria-hidden={k !== i} className={`[grid-area:1/1] ${k === i ? "" : "invisible"}`}>
+              <h3 className="text-[clamp(16px,4.6vw,18px)] font-semibold leading-tight text-white">{oneLine(c.title)}</h3>
+              <p className="mt-0.5 text-[clamp(15px,4.3vw,17px)] font-semibold leading-tight text-accent">{c.subtitle}</p>
+              <p className="mt-2 text-[clamp(13px,3.7vw,14.5px)] leading-relaxed text-white/65">{c.body}</p>
+            </div>
+          ))}
         </div>
 
       </div>
