@@ -17,6 +17,10 @@ type Props = {
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  /** Replaces the trigger's own look (size, border, fill), e.g. to match the
+      calculator's fields. The open state still adds the accent border. */
+  triggerClassName?: string;
+  disabled?: boolean;
 };
 
 export function ThemedSelect({
@@ -27,6 +31,8 @@ export function ThemedSelect({
   placeholder = "Select…",
   ariaLabel,
   className,
+  triggerClassName,
+  disabled = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
@@ -58,6 +64,18 @@ export function ThemedSelect({
     }
   }, [open, options, value]);
 
+  // Keyboard lands in the list when it opens, so the arrows move through it.
+  useEffect(() => {
+    if (open) listRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  // The highlighted row stays in view as the arrows move it.
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    const el = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+
   const onTriggerKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -85,6 +103,8 @@ export function ThemedSelect({
     } else if (e.key === "End") {
       e.preventDefault();
       setActiveIndex(options.length - 1);
+    } else if (e.key === "Tab") {
+      setOpen(false);
     }
   };
 
@@ -97,16 +117,26 @@ export function ThemedSelect({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
+        disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onTriggerKey}
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border bg-ink-800 px-3.5 py-2.5 text-left text-[15px] text-white transition sm:px-4 sm:py-3",
-          open
-            ? "border-accent"
-            : "border-transparent hover:bg-ink-700",
-        )}
+        className={
+          triggerClassName
+            ? cn(
+                "flex w-full items-center justify-between gap-2 text-left transition",
+                triggerClassName,
+                disabled ? "cursor-not-allowed opacity-80" : "cursor-pointer",
+                open && "!border-accent ring-2 ring-accent/40",
+              )
+            : cn(
+                "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border bg-ink-800 px-3.5 py-2.5 text-left text-[15px] text-white transition sm:px-4 sm:py-3",
+                open
+                  ? "border-accent"
+                  : "border-transparent hover:bg-ink-700",
+              )
+        }
       >
-        <span className={cn(selected ? "text-white" : "text-white/40")}>
+        <span className={cn("truncate", selected ? "text-white" : "text-white/50")}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronDown
@@ -127,8 +157,7 @@ export function ThemedSelect({
             activeIndex >= 0 ? `${id ?? "themed-select"}-opt-${activeIndex}` : undefined
           }
           onKeyDown={onListKey}
-          className="no-scrollbar absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-[10px] border border-white/15 bg-ink-800 py-1 shadow-2xl shadow-black/60"
-          autoFocus
+          className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-[10px] border border-accent/40 bg-ink-850 py-1 shadow-2xl shadow-black/60 outline-none [scrollbar-color:rgba(183,90,68,0.6)_transparent] [scrollbar-width:thin]"
         >
           {options.map((o, i) => {
             const isSelected = o.value === value;

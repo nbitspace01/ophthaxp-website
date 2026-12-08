@@ -307,6 +307,26 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         }}
       />
       <main className="bg-ink-950 text-white">
+        {/* Somebody part-way through an application sees the way back in
+            first, above everything else, instead of having to find the
+            button in the hero card or wait for the sticky bar. */}
+        {hasApplication ? (
+          <div className="border-b border-accent/30 bg-accent/[0.12]">
+            <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8 sm:py-3 lg:px-16">
+              <p className="min-w-0 text-[12.5px] leading-snug text-white/85 sm:text-sm">
+                <span className="font-semibold text-white">Your application is in progress.</span>
+                <span className="hidden sm:inline"> Pick up where you left off.</span>
+              </p>
+              <Link
+                href={`/apply/${p.slug}`}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 text-[12.5px] font-semibold text-white shadow-lg shadow-accent/25 transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950 sm:h-10 sm:px-5 sm:text-sm"
+              >
+                Continue application <span aria-hidden>→</span>
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         {/* ══════════════════════════════════════════════════════════════
             § 1 — HERO   Portrait column left, copy column right
         ══════════════════════════════════════════════════════════════ */}
@@ -386,7 +406,11 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                 </p>
               ) : null}
 
-              <p className="mt-[17px] max-w-[470px] whitespace-pre-line break-words text-[14px] leading-[1.6] text-[#b7b7bb] mb-[14px] max-sm:text-justify">
+              {/* Phones: one flowing paragraph, justified edge to edge. A line
+                  break typed in the admin ends a line early, and a line that
+                  ends in a break is never justified — so on a phone the
+                  breaks fold into spaces. From sm up they are kept. */}
+              <p className="mt-[17px] max-w-[470px] whitespace-pre-line break-words text-[14px] leading-[1.6] text-[#b7b7bb] mb-[14px] max-sm:whitespace-normal max-sm:text-justify max-sm:[text-align-last:left]">
                 {p.tagline || "The full programme details are coming soon."}
               </p>
 
@@ -834,6 +858,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
         facultyImageUrl={faculty?.imageUrl || p.doctorImage || p.heroImage}
         brochureUrl={p.brochureUrl}
         applyLabel={hasApplication ? "Continue application" : undefined}
+        revealEarly={hasApplication}
       />
     </>
   );

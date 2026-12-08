@@ -8,8 +8,11 @@ import {
   getApplicationById,
   isConfigured,
   updateApplication,
+  updateLeadFields,
   type ApplicationRecord,
 } from "@/lib/applyApi";
+import { bookingCourseFor, findCourseByIdOrSlug } from "@/lib/courses";
+import { esc, sendTeamEmail } from "@/lib/teamMail";
 import { getSessionUser, sessionCookie } from "@/lib/session";
 import { isAuthConfigured, passwordProblem, signUp } from "@/lib/platformAuth";
 import { clientKey, emailKey, rateLimit } from "@/lib/rateLimit";
@@ -38,6 +41,7 @@ const WRITABLE: (keyof ApplicationRecord)[] = [
   "return_path",
   "loma_cases",
   "sop_answers",
+  "preferred_slots",
 ];
 
 /**
@@ -128,19 +132,22 @@ export async function POST(req: Request) {
   const lastName = String(body.last_name ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
   const phone = String(body.phone ?? "").trim();
+  const existing = getSessionUser();
 
-  if (!firstName || !lastName || !email || !phone) {
+  // Signing up with the form: everything is asked for. Signed in already (for
+  // instance with Google): the account says who they are, so the application
+  // goes ahead on name and email alone — mobile and qualification are optional.
+  if (!firstName || !email || (!existing && (!lastName || !phone))) {
     return NextResponse.json(
       { error: "First name, last name, email and phone are required" },
       { status: 422 },
     );
   }
-  if (!body.qualification) {
+  if (!existing && !body.qualification) {
     return NextResponse.json({ error: "Please select your qualification." }, { status: 422 });
   }
 
   const password = typeof body.password === "string" ? body.password : "";
-  const existing = getSessionUser();
 
   // Only somebody signing up needs one. A signed-in applicant is editing an
   // application, and already has an account.
@@ -333,13 +340,73 @@ export async function PATCH(req: Request) {
   // it and paying all come afterwards — so progress must keep saving. What it
   // may no longer change is what was submitted: past that point only the step
   // marker moves, so nobody can edit details a lead was already raised from.
+  //
+  // The one exception is `preferred_slots`: the three convenient times asked
+  // for when no Dialogue time is open. That is chosen on the booking step,
+  // after submitting, and stays changeable until a time is booked.
+  const picked = pickWritable(body);
+  const preferred =
+    typeof picked.preferred_slots === "string" ? picked.preferred_slots.slice(0, 2000) : undefined;
   const fields =
     owned.status === "submitted"
-      ? { current_step: pickWritable(body).current_step }
-      : pickWritable(body);
+      ? {
+          current_step: picked.current_step,
+          ...(preferred !== undefined ? { preferred_slots: preferred } : {}),
+        }
+      : { ...picked, ...(preferred !== undefined ? { preferred_slots: preferred } : {}) };
 
   const saved = await updateApplication(id, { ...fields, last_seen_at: nowIso() });
 
   if (!saved) return NextResponse.json({ error: "Could not save your progress" }, { status: 502 });
+
+  // Preferred times sent (or changed): put them on the lead, where the
+  // admissions team works and where "Confirm option N" reads them, and tell
+  // the team. Neither may fail the save itself.
+  if (preferred && owned.status === "submitted" && Number(owned.lead_id) > 0) {
+    await sharePreferredTimes(owned, preferred).catch((error) =>
+      console.error("[applications] preferred times not passed on:", error),
+    );
+  }
+
   return NextResponse.json({ ok: true, applicationId: id });
+}
+
+/**
+ * The lead gets the times and what booking one needs (the Legend's calendar
+ * address and name, the course's page, the application) — the platform cannot
+ * work the Legend out from the lead on its own. The team gets an email.
+ */
+async function sharePreferredTimes(application: ApplicationRecord, text: string) {
+  const leadId = Number(application.lead_id);
+  const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
+  const { legendEmail } = await bookingCourseFor(course?.slug ?? application.course_id).catch(() => ({ legendEmail: "" }));
+  const legendName = course?.mentorName || course?.faculty?.name || application.mentor_name || "";
+
+  await updateLeadFields(leadId, {
+    preferred_slots: text,
+    preferred_slots_meta: JSON.stringify({
+      legendEmail,
+      legendName,
+      courseSlug: course?.slug ?? "",
+      applicationId: application.id ?? null,
+      sentAt: nowIso(),
+    }),
+  });
+
+  const who = [application.first_name, application.last_name].filter(Boolean).join(" ") || application.email || "An applicant";
+  const programme = application.course_name || course?.name || "a programme";
+  const lines = text.split("\n").map((l) => l.replace(/\s*\[[^\]]*\]\s*$/, ""));
+  await sendTeamEmail({
+    subject: `Preferred Dialogue times: ${who} — ${programme}`,
+    text:
+      `${who} (${application.email ?? ""}) applied for ${programme}` +
+      `${legendName ? ` with ${legendName}` : ""}, but no Dialogue time was open. Their preferred times (IST):\n\n` +
+      `${lines.join("\n")}\n\n` +
+      `Open lead #${leadId} in the admin and press "Confirm option 1/2/3" to hold one for them — they are emailed a link to pay.`,
+    html:
+      `<p><strong>${esc(who)}</strong> (${esc(application.email ?? "")}) applied for <strong>${esc(programme)}</strong>` +
+      `${legendName ? ` with ${esc(legendName)}` : ""}, but no Dialogue time was open.</p>` +
+      `<p>Their preferred times (IST):</p><ol>${lines.map((l) => `<li>${esc(l.replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol>` +
+      `<p>Open <strong>lead #${leadId}</strong> in the admin and press <em>Confirm option 1/2/3</em> to hold one for them — they are emailed a link to pay.</p>`,
+  });
 }

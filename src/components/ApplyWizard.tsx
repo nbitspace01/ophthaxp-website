@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ChevronDown, Lock, Eye, EyeClosed } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Lock, Eye, EyeClosed, RefreshCw } from "lucide-react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AdmissionCaseSteps } from "@/components/AdmissionCaseSteps";
 import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 import { BottomSheet } from "@/components/BottomSheet";
+import { PreferredTimes } from "@/components/PreferredTimes";
+import { GoogleMark } from "@/components/LoginForm";
 import { keepPhoneChars } from "@/lib/utils";
 
 /**
@@ -115,7 +117,14 @@ interface ApplicationLike {
   state?: string;
   city?: string;
   pincode?: string;
+  /** The three convenient times asked for when no Dialogue time was open. */
+  preferred_slots?: string;
 }
+
+/** Where step 1's answers wait while it is open, so a refresh keeps them. */
+const draftKey = (courseSlug: string) => `lom.apply.draft:${courseSlug}`;
+/** Where the case answers wait until they are submitted (refresh-safe). */
+const casesKey = (applicationId: number) => `lom.apply.cases:${applicationId}`;
 
 export function ApplyWizard({
   courseId,
@@ -134,6 +143,8 @@ export function ApplyWizard({
   caseroomRequired = false,
   caseroomCases = [],
   caseroomAuto = false,
+  googleEnabled = false,
+  autoContinue = false,
 }: {
   courseId: string;
   courseSlug: string;
@@ -158,6 +169,14 @@ export function ApplyWizard({
   caseroomCases?: Array<{ title: string; prompt: string }>;
   /** The cases are written for this applicant on the platform (not the course's own). */
   caseroomAuto?: boolean;
+  /** Google sign-in is set up: offer "Continue with Google" on step 1. */
+  googleEnabled?: boolean;
+  /**
+   * Back from "Continue with Google" (`?auto=1`): go straight on. The course's
+   * questions are already first; with none, the application is sent and the
+   * next step opens without another press.
+   */
+  autoContinue?: boolean;
 }) {
   const router = useRouter();
 
@@ -231,6 +250,147 @@ export function ApplyWizard({
   const [casesError, setCasesError] = useState<string | null>(null);
   const [caseAnswers, setCaseAnswers] = useState<string[]>(() => caseroomCases.map(() => ""));
 
+  /**
+   * Step 1 is two screens when the course has short questions: the details
+   * (typed, or from Google), then the questions on their own. One form under
+   * both, so what was typed on the first is still there to send.
+   */
+  // Signed in already (back from Google, say): nothing on the details screen is
+  // required, so the questions come first.
+  const [phase, setPhase] = useState<"details" | "questions">(() =>
+    initialUser && sopQuestions.length && application?.status !== "submitted" ? "questions" : "details",
+  );
+  const stepTopRef = useRef<HTMLDivElement>(null);
+  const onQuestions = phase === "questions" && sopQuestions.length > 0 && !submitted;
+
+  /** Step 1: what is missing or wrong, per field, shown under that field. */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** Bumped when a saved draft is put back, so the form re-reads its values. */
+  const [formKey, setFormKey] = useState(0);
+  const [preferredSaved, setPreferredSaved] = useState<string | undefined>(
+    application?.preferred_slots,
+  );
+
+  // ─── refresh-safe drafts ───────────────────────────────────────────────────
+  // Nothing on step 1 reaches the server until Continue (which also submits),
+  // and case answers only on Submit — so a refresh used to empty both. Until
+  // then they wait in this browser, and are put back when the page opens again.
+  useEffect(() => {
+    if (submitted) return;
+    try {
+      const raw = window.localStorage.getItem(draftKey(courseSlug));
+      if (!raw) return;
+      const d = JSON.parse(raw) as {
+        entered?: Partial<ApplicationLike>;
+        qualification?: string;
+        state?: string;
+        sop?: string[];
+      };
+      if (d.entered && typeof d.entered === "object") setEntered((e) => ({ ...d.entered, ...e }));
+      if (d.qualification) setQualification((q) => q || d.qualification!);
+      if (d.state) setStateValue((s) => s || d.state!);
+      if (Array.isArray(d.sop)) setSop((list) => (list.some((a) => a.trim()) ? list : d.sop!));
+      setFormKey((k) => k + 1);
+    } catch {
+      /* unreadable draft: start from what the server sent */
+    }
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const saveDraft = (form: HTMLFormElement | null) => {
+    if (submitted || !form) return;
+    const data = new FormData(form);
+    const text = (k: string) => (data.get(k) === null ? undefined : String(data.get(k)));
+    try {
+      window.localStorage.setItem(
+        draftKey(courseSlug),
+        JSON.stringify({
+          // Never the password.
+          entered: {
+            first_name: text("firstName"),
+            last_name: text("lastName"),
+            email: text("email"),
+            phone: text("phone"),
+            city: text("city"),
+            pincode: text("pincode"),
+          },
+          qualification,
+          state: stateValue,
+          sop,
+        }),
+      );
+    } catch {
+      /* storage blocked: nothing kept, nothing lost */
+    }
+  };
+
+  // The dropdowns and the short questions are not plain form fields, so their
+  // changes are kept from here. Not on the first run: that is the page opening,
+  // and saving then would write over the draft being put back.
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastDraftSig = useRef(JSON.stringify([qualification, stateValue, sop]));
+  useEffect(() => {
+    const sig = JSON.stringify([qualification, stateValue, sop]);
+    if (sig === lastDraftSig.current) return;
+    lastDraftSig.current = sig;
+    saveDraft(formRef.current);
+    // saveDraft reads these; it is redefined each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qualification, stateValue, sop]);
+
+  // Back from Google on a course with no questions: nothing left to ask, so
+  // send the application now and open the next step. Once per arrival, and
+  // only on that explicit route — a signed-in visit to this page on its own
+  // never sends an application.
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (!autoContinue || autoSent.current) return;
+    if (!user || submitted || step !== 1 || sopQuestions.length) return;
+    autoSent.current = true;
+    formRef.current?.requestSubmit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoContinue, user, submitted, step]);
+
+  // Case answers: put back once the cases are on screen, kept as they change.
+  const [casesRestored, setCasesRestored] = useState(false);
+  useEffect(() => {
+    if (casesRestored || !applicationId || !cases.length) return;
+    setCasesRestored(true);
+    try {
+      const raw = window.localStorage.getItem(casesKey(applicationId));
+      const kept = raw ? (JSON.parse(raw) as string[]) : null;
+      if (Array.isArray(kept) && kept.some((a) => String(a ?? "").trim())) {
+        setCaseAnswers((prev) =>
+          cases.map((_, i) => (String(prev[i] ?? "").trim() ? prev[i] : String(kept[i] ?? ""))),
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [casesRestored, applicationId, cases]);
+  useEffect(() => {
+    if (!casesRestored || !applicationId) return;
+    try {
+      window.localStorage.setItem(casesKey(applicationId), JSON.stringify(caseAnswers));
+    } catch {
+      /* ignore */
+    }
+  }, [caseAnswers, casesRestored, applicationId]);
+
+  /** The case on screen in Caseroom; the step bar at the top shows it. */
+  const [caseIndex, setCaseIndex] = useState(0);
+  // Opens on the first case still to answer, once the cases (and any answers
+  // put back) are in.
+  const caseIndexSet = useRef(false);
+  useEffect(() => {
+    if (caseIndexSet.current || !cases.length || !casesRestored) return;
+    caseIndexSet.current = true;
+    const open = cases.findIndex((_, i) => !String(caseAnswers[i] ?? "").trim());
+    setCaseIndex(open === -1 ? 0 : open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cases, casesRestored]);
+
   // Booking. `booked` is the call that exists; `slot` is the one being chosen.
   const [booked, setBooked] = useState<BookedAppointment | null>(initialAppointment);
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -289,25 +449,98 @@ export function ApplyWizard({
     }).catch(() => undefined);
   };
 
+  /** No time was open: send the applicant's three convenient times. */
+  const savePreferred = async (text: string): Promise<boolean> => {
+    if (!applicationId) return false;
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: applicationId, preferred_slots: text }),
+      });
+      if (!res.ok) return false;
+      setPreferredSaved(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   // ─── step 1 ────────────────────────────────────────────────────────────────
 
   const submitDetails = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const data = new FormData(form);
 
-    if (!qualification) {
-      setErrorMsg("Please select your qualification.");
-      return;
-    }
-    const sopMissing = sopQuestions.findIndex((_, i) => !(sop[i] ?? "").trim());
-    if (!submitted && sopMissing >= 0) {
-      setErrorMsg(`Please answer: ${sopQuestions[sopMissing]}`);
-      return;
-    }
-    if (!user) {
-      const problem = passwordProblem(password);
-      if (problem) return setErrorMsg(`Password: ${problem}`);
-      if (password !== confirmPassword) return setErrorMsg("The two passwords do not match.");
+    // Every mandatory field, checked here and not only by the browser: a box
+    // of spaces passes `required`, some phones submit regardless, and a
+    // message at the top of the page goes unseen on a phone scrolled down to
+    // the button. Each problem is said under its own field, and the page goes
+    // to the first one.
+    if (!submitted) {
+      const val = (k: string) => String(data.get(k) ?? "").trim();
+      const problems: Record<string, string> = {};
+      if (!user) {
+        if (!val("firstName")) problems.firstName = "Please enter your first name.";
+        if (!val("lastName")) problems.lastName = "Please enter your last name.";
+        if (!val("email")) problems.email = "Please enter your email address.";
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email")))
+          problems.email = "Please enter a valid email address.";
+      }
+      // Signed in (e.g. with Google): the account says who they are, so mobile
+      // and qualification are optional — but a mobile number typed in must
+      // still be a real one.
+      const digits = val("phone").replace(/\D/g, "");
+      if (!digits) {
+        if (!user) problems.phone = "Please enter your mobile number.";
+      } else if (digits.length < 7 || digits.length > 15)
+        problems.phone = "Please enter a valid mobile number.";
+      if (!qualification && !user) problems.qualification = "Please select your qualification.";
+      if (val("pincode") && !/^\d{6}$/.test(val("pincode")))
+        problems.pincode = "A pincode is 6 digits.";
+      if (!user) {
+        const problem = passwordProblem(password);
+        if (problem) problems.password = problem.charAt(0).toUpperCase() + problem.slice(1);
+        else if (password !== confirmPassword) problems.confirmPassword = "The two passwords do not match.";
+      }
+      const detailsOk = Object.keys(problems).length === 0;
+
+      // The short questions are their own screen, after the details (typed,
+      // or filled by Google). Details first: Continue there opens the
+      // questions; Continue on the questions sends the application.
+      if (sopQuestions.length && detailsOk && phase === "details") {
+        setFieldErrors({});
+        setErrorMsg(null);
+        setPhase("questions");
+        requestAnimationFrame(() =>
+          stepTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
+        return;
+      }
+      if (!detailsOk && phase === "questions") setPhase("details");
+
+      if (detailsOk) {
+        sopQuestions.forEach((_, i) => {
+          if (!(sop[i] ?? "").trim()) problems[`sop-${i}`] = "Please answer this question.";
+        });
+      }
+
+      setFieldErrors(problems);
+      const first = Object.keys(problems)[0];
+      if (first) {
+        setErrorMsg(null);
+        // A frame later: the screen holding the field may be about to show.
+        requestAnimationFrame(() => {
+          const target =
+            first === "qualification"
+              ? document.getElementById("apply-qualification")
+              : (form.querySelector(`[data-field="${first}"]`) as HTMLElement | null);
+          target?.scrollIntoView({ behavior: "smooth", block: "center" });
+          target?.focus({ preventScroll: true });
+        });
+        return;
+      }
     }
 
     // Details were already submitted; they are locked, so just move on.
@@ -381,7 +614,15 @@ export function ApplyWizard({
       // which looked like another step flashing past.
       const ok = await submitApplication(body.applicationId);
       if (body.user) setUser(body.user);
-      if (ok) goTo(caseroomOn ? 2 : 3);
+      if (ok) {
+        // Sent: the server holds them now, so the local copy goes.
+        try {
+          window.localStorage.removeItem(draftKey(courseSlug));
+        } catch {
+          /* ignore */
+        }
+        goTo(caseroomOn ? 2 : 3);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -431,12 +672,22 @@ export function ApplyWizard({
           const data = await res.json().catch(() => ({}));
           if (data?.status === "ready" && Array.isArray(data.cases) && data.cases.length) {
             setCases(data.cases);
-            setCaseAnswers((prev) => data.cases.map((_: unknown, i: number) => prev[i] ?? ""));
+            const sent: string[] = Array.isArray(data.answers) ? data.answers : [];
+            setCaseAnswers((prev) =>
+              data.cases.map((_: unknown, i: number) =>
+                String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""),
+              ),
+            );
             setCasesState("ready");
             return;
           }
           if (!res.ok || data?.status === "failed" || data?.status === "none") {
-            setCasesError(data?.error || "We could not prepare your cases just now.");
+            // The platform's reason is for the logs ("AI request failed: 400 …"
+            // means nothing to an applicant); they get what happened and what to do.
+            if (data?.error) console.warn("[caseroom]", data.error);
+            setCasesError(
+              "We couldn't prepare your cases just now. Please press Try again — it usually works on the next try.",
+            );
             setCasesState("failed");
             return;
           }
@@ -445,7 +696,9 @@ export function ApplyWizard({
         }
         await new Promise((r) => setTimeout(r, 4000));
       }
-      setCasesError("Preparing your cases is taking longer than usual.");
+      setCasesError(
+        "Preparing your cases is taking longer than usual. Please press Try again, or come back in a few minutes — your application is saved.",
+      );
       setCasesState("failed");
     },
     [applicationId],
@@ -454,6 +707,24 @@ export function ApplyWizard({
   useEffect(() => {
     if (step === 2 && caseroomOn && caseroomAuto && casesState === "idle") void loadCases();
   }, [step, caseroomOn, caseroomAuto, casesState, loadCases]);
+
+  // The course's own (hand-written) cases are on the page already; only the
+  // answers sent earlier need fetching, once, when Caseroom opens.
+  const answersFetched = useRef(false);
+  useEffect(() => {
+    if (step !== 2 || !caseroomOn || caseroomAuto || !applicationId || answersFetched.current) return;
+    answersFetched.current = true;
+    void fetch(`/api/applications/caseroom?id=${applicationId}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        const sent: string[] = Array.isArray(data?.answers) ? data.answers : [];
+        if (!sent.length) return;
+        setCaseAnswers((prev) =>
+          cases.map((_, i) => (String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""))),
+        );
+      })
+      .catch(() => undefined);
+  }, [step, caseroomOn, caseroomAuto, applicationId, cases]);
 
   const submitCases = async () => {
     if (!applicationId) return setErrorMsg("Your application could not be found.");
@@ -472,6 +743,11 @@ export function ApplyWizard({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Your cases could not be saved. Please try again.");
+      try {
+        window.localStorage.removeItem(casesKey(applicationId));
+      } catch {
+        /* ignore */
+      }
       goTo(3);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Your cases could not be saved.");
@@ -582,88 +858,108 @@ export function ApplyWizard({
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   /**
-   * The times as buttons: inline on larger screens, in the popup on phones.
-   * In the popup (two to a row) each card is the time in bold over its day,
-   * both read from the row's own label ("Sat, 12 Dec, 9:30 am").
+   * The times as cards, three to a row: the time in bold, its day under it,
+   * then the length of the call — read from the row's own label ("Sat, 12 Dec,
+   * 9:30 am"). Inline on larger screens (scrolling inside a box), in the popup
+   * on phones. The Confirm button comes last, under the times: in the popup it
+   * is the popup's own button; on the page it is the Confirm below.
+   * The applicant's own held time is shown locked ("Held for you").
    */
-  const slotList = (onPicked?: () => void) => (
-    <>
-      {slotRows.map((row) => {
-        const cut = row.label.lastIndexOf(", ");
-        const day = cut > 0 ? row.label.slice(0, cut) : "";
-        const time = cut > 0 ? row.label.slice(cut + 2) : row.label;
-        if (onPicked) {
-          const on = row.slot !== null && slot?.start === row.start;
-          return row.slot === null ? (
-            <div
-              key={row.key}
-              aria-disabled
-              aria-label={`${row.label} — held for you, already blocked`}
-              className="cursor-not-allowed rounded-xl bg-ink-800/60 px-3 py-2.5 text-left ring-1 ring-white/10"
-            >
-              <span className="flex items-center gap-1 text-[14.5px] font-semibold text-white/45">
-                <Lock className="h-3 w-3 shrink-0" aria-hidden />
-                {time}
-              </span>
-              <span className="mt-0.5 block text-[11.5px] text-white/40">{day}</span>
-              <span className="block text-[11px] text-white/35">Held for you</span>
-            </div>
-          ) : (
+  const slotPicker = (inSheet = false) => {
+    const split = (label: string) => {
+      const cut = label.lastIndexOf(", ");
+      return cut > 0 ? { day: label.slice(0, cut), time: label.slice(cut + 2) } : { day: "", time: label };
+    };
+
+    return (
+      <div className={inSheet ? "px-1 pb-2" : "mt-5"}>
+        <div
+          role="group"
+          aria-label="Available times"
+          tabIndex={inSheet ? undefined : 0}
+          className={`grid grid-cols-3 gap-2 ${
+            inSheet
+              ? ""
+              : "-mx-1 max-h-[min(46vh,420px)] overflow-y-auto overscroll-contain px-1 py-1 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+          }`}
+        >
+          {slotRows.map((row) => {
+            const { day, time } = split(row.label);
+            const on = row.slot !== null && slot?.start === row.start;
+            return row.slot === null ? (
+              <div
+                key={row.key}
+                aria-disabled
+                aria-label={`${row.label} — held for you, already blocked`}
+                className="min-w-0 cursor-not-allowed rounded-xl bg-ink-800/60 px-2.5 py-2.5 text-left ring-1 ring-white/10"
+              >
+                <span className="flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-white/45">
+                  <Lock className="h-3 w-3 shrink-0" aria-hidden />
+                  {time}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-white/40">{day}</span>
+                <span className="block truncate text-[10.5px] text-white/35">Held for you</span>
+              </div>
+            ) : (
+              <button
+                key={row.key}
+                type="button"
+                aria-label={row.label}
+                aria-pressed={on}
+                onClick={() => setSlot(row.slot)}
+                className={`min-w-0 rounded-xl px-2.5 py-2.5 text-left ring-1 transition active:scale-[0.98] ${
+                  on ? "bg-accent/15 ring-accent/60" : "bg-ink-800 ring-white/10 hover:bg-ink-700 hover:ring-white/20"
+                }`}
+              >
+                <span className={`block whitespace-nowrap text-[14px] font-semibold ${on ? "text-white" : "text-white/85"}`}>
+                  {time}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-white/50">{day}</span>
+                <span className="block truncate text-[10.5px] text-white/35">{row.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Last: the button. In the popup, its own; on the page, the Confirm below. */}
+        {inSheet ? (
+          <div className="sticky bottom-0 -mx-1 mt-4 border-t border-white/10 bg-ink-900/95 px-1 pb-1 pt-3 backdrop-blur">
+            <p className="truncate text-[13.5px] text-white">
+              {slot ? (
+                <>
+                  <span className="text-white/50">Selected: </span>
+                  {slot.label}
+                </>
+              ) : (
+                <span className="text-white/45">Tap a time above</span>
+              )}
+            </p>
             <button
-              key={row.key}
               type="button"
-              aria-label={row.label}
-              aria-pressed={on}
-              onClick={() => {
-                setSlot(row.slot);
-                onPicked();
+              disabled={!slot || busy}
+              onClick={async () => {
+                if (booked) await moveSlot();
+                else await confirmSlot();
+                setTimesOpen(false);
               }}
-              className={`rounded-xl px-3 py-2.5 text-left ring-1 transition active:scale-[0.98] ${
-                on ? "bg-accent/15 ring-accent/60" : "bg-ink-800 ring-white/10"
-              }`}
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[14.5px] font-semibold text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/40"
             >
-              <span className={`block whitespace-nowrap text-[14.5px] font-semibold ${on ? "text-white" : "text-white/85"}`}>{time}</span>
-              <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-white/50">{day}</span>
-              <span className="block text-[11px] text-white/35">{row.sub}</span>
+              {busy ? (
+                <>
+                  <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  {booked ? "Moving…" : "Booking…"}
+                </>
+              ) : booked ? (
+                "Move my call to this time"
+              ) : (
+                "Confirm this time"
+              )}
             </button>
-          );
-        }
-        return row.slot === null ? (
-          /*
-            Their own held time. It is in the list because leaving
-            it out is what made the list confusing, and it is dead
-            to the touch because there is nothing to choose: it is
-            already theirs.
-          */
-          <div
-            key={row.key}
-            aria-disabled
-            className="cursor-not-allowed rounded-xl bg-ink-800/60 px-4 py-3 text-left text-sm text-white/45 ring-1 ring-white/10"
-          >
-            <span className="block">{row.label}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/40">
-              <Lock className="h-3 w-3 shrink-0" aria-hidden />
-              Held for you — already blocked
-            </span>
           </div>
-        ) : (
-          <button
-            key={row.key}
-            type="button"
-            onClick={() => setSlot(row.slot)}
-            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${
-              slot?.start === row.start
-                ? "bg-accent/15 text-white ring-accent/50"
-                : "bg-ink-800 text-white/75 ring-white/10 hover:bg-ink-700 hover:ring-white/20"
-            }`}
-          >
-            <span className="block">{row.label}</span>
-            <span className="mt-0.5 block text-xs text-white/40">{row.sub}</span>
-          </button>
-        );
-      })}
-    </>
-  );
+        ) : null}
+      </div>
+    );
+  };
 
   const confirmSlot = async () => {
     if (!slot) return setErrorMsg("Pick a time to continue.");
@@ -929,7 +1225,21 @@ export function ApplyWizard({
       <h1 className="mt-1.5 font-display text-[clamp(1.55rem,7.4vw,1.95rem)] uppercase leading-[1.05] sm:mt-2 sm:text-[clamp(2rem,4.4vw,3rem)] sm:leading-[1.02] tracking-[-0.01em] text-white">{courseName}</h1>
       {mentorName ? <p className="mt-1 text-sm text-white/60">with {mentorName}</p> : null}
 
-      {step <= 4 ? <Stepper current={step} caseroom={caseroomOn} /> : null}
+      {step <= 4 ? (
+        <Stepper
+          current={step}
+          caseroom={caseroomOn}
+          cases={
+            caseroomOn && cases.length
+              ? {
+                  count: cases.length,
+                  index: caseIndex,
+                  answered: cases.map((_, i) => Boolean(String(caseAnswers[i] ?? "").trim())),
+                }
+              : undefined
+          }
+        />
+      ) : null}
 
       {justSignedUp && step === 3 ? (
         <p className="mt-6 rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200 ring-1 ring-amber-500/30">
@@ -946,7 +1256,66 @@ export function ApplyWizard({
 
       {step === 1 ? (
         <Panel>
-          {user ? (
+          <div ref={stepTopRef} className="scroll-mt-24" />
+          {onQuestions ? (
+            <StepIntro
+              title="A few short questions"
+              why={`${mentorName || "Your Legend"} reads these to understand where you are in your practice and what you hope to take from the programme.`}
+              action="Answer each question in a few lines and press Continue — that sends your application. Use Back to change your details first."
+            />
+          ) : (
+            <StepIntro
+              title="Your details"
+              why={`So ${mentorName || "your Legend"} and our admissions team know who you are and how to reach you before your Dialogue.`}
+              action={
+                submitted
+                  ? "Your details have been sent. Continue to the next step."
+                  : user
+                    ? "You're signed in, so everything below is optional — add your mobile number if you'd like a call or WhatsApp from us, then press Continue."
+                    : sopQuestions.length
+                    ? "Fill in the fields marked * and press Continue. A few short questions come next."
+                    : "Fill in the fields marked * and press Continue. You can change anything until you continue — that sends your application."
+              }
+            />
+          )}
+          {submitted ? (
+            <p className="mb-5 flex items-start gap-2 rounded-xl bg-white/[0.04] px-3 py-2.5 text-[12.5px] leading-relaxed text-white/60 ring-1 ring-white/10">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              These details were sent with your application, so they can no longer be changed here.
+              To correct something, contact our admissions team.
+            </p>
+          ) : null}
+          {/* The quick way in for someone new: Google signs them in (or makes
+              their account) and brings them straight back to this step, so
+              name, email and password are not typed at all — only what Google
+              cannot know. What was typed so far is kept (the local draft). */}
+          {!user && googleEnabled && !submitted && !onQuestions ? (
+            <div className="mb-5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  saveDraft(formRef.current);
+                  // `auto=1`: back from Google, carry straight on (the
+                  // questions, or the next step when there are none).
+                  window.location.href = `/api/auth/google/start?next=${encodeURIComponent(`/apply/${courseSlug}?auto=1`)}`;
+                }}
+                className="flex w-full items-center justify-center gap-3 rounded-full bg-ink-850 px-6 py-3 text-[15px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-ink-800 hover:ring-white/30 disabled:opacity-60"
+              >
+                <GoogleMark />
+                Continue with Google
+              </button>
+              <p className="mt-2 text-center text-[11.5px] text-white/45">
+                Fastest: your name and email come from Google — no password to create.
+              </p>
+              <div className="mt-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.18em] text-white/35" aria-hidden>
+                <span className="h-px flex-1 bg-white/10" />
+                or fill in your details
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
+            </div>
+          ) : null}
+          {user && !onQuestions ? (
             <div className="mb-5 rounded-xl bg-ink-800 px-4 py-3 ring-1 ring-white/10">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
                 Applying as
@@ -958,28 +1327,50 @@ export function ApplyWizard({
             </div>
           ) : null}
 
-          <form onSubmit={submitDetails} className="grid gap-3.5 sm:gap-4">
+          <form
+            key={formKey}
+            ref={formRef}
+            // Every check is made in submitDetails, with the message under the
+            // field itself; the browser's own bubble would only say it twice.
+            noValidate
+            onSubmit={submitDetails}
+            onChange={(e) => {
+              saveDraft(e.currentTarget);
+              // A field being corrected loses its message.
+              const name = (e.target as HTMLElement).getAttribute?.("data-field");
+              if (name && fieldErrors[name]) {
+                setFieldErrors(({ [name]: _gone, ...rest }) => rest);
+              }
+            }}
+            className="grid gap-3.5 sm:gap-4"
+          >
+            {/* The details screen. Hidden, not removed, on the questions
+                screen: the form still sends everything typed here. */}
+            <div className={onQuestions ? "hidden" : "contents"}>
             {user ? null : (
               <>
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-                  <Field label="First Name" required>
-                    <input name="firstName" required autoComplete="given-name" className={inputCls} defaultValue={shown.first_name ?? ""} />
+                  <Field label="First Name" required error={fieldErrors.firstName}>
+                    <input name="firstName" data-field="firstName" aria-invalid={Boolean(fieldErrors.firstName)} required autoComplete="given-name" className={inputCls} defaultValue={shown.first_name ?? ""} />
                   </Field>
-                  <Field label="Last Name" required>
-                    <input name="lastName" required autoComplete="family-name" className={inputCls} defaultValue={shown.last_name ?? ""} />
+                  <Field label="Last Name" required error={fieldErrors.lastName}>
+                    <input name="lastName" data-field="lastName" aria-invalid={Boolean(fieldErrors.lastName)} required autoComplete="family-name" className={inputCls} defaultValue={shown.last_name ?? ""} />
                   </Field>
                 </div>
-                <Field label="Email Address" required>
-                  <input name="email" type="email" required autoComplete="email" className={inputCls} defaultValue={shown.email ?? ""} />
+                <Field label="Email Address" required error={fieldErrors.email}>
+                  <input name="email" data-field="email" aria-invalid={Boolean(fieldErrors.email)} type="email" required autoComplete="email" className={inputCls} defaultValue={shown.email ?? ""} />
                 </Field>
               </>
             )}
 
-            <Field label="Mobile Number" required>
+            <Field label="Mobile Number" required={!user} error={fieldErrors.phone}>
               <input
                 name="phone"
+                data-field="phone"
+                aria-invalid={Boolean(fieldErrors.phone)}
                 type="tel"
                 required
+                disabled={submitted}
                 inputMode="tel"
                 pattern="[0-9+\-\s]{7,15}"
                 onInput={keepPhoneChars}
@@ -990,12 +1381,16 @@ export function ApplyWizard({
               />
             </Field>
 
-            <Field label="Qualification" required>
+            <Field label="Qualification" required={!user} error={fieldErrors.qualification}>
               <ThemedSelect
                 id="apply-qualification"
                 ariaLabel="Qualification"
                 value={qualification}
-                onChange={setQualification}
+                onChange={(v) => {
+                  setQualification(v);
+                  setFieldErrors(({ qualification: _gone, ...rest }) => rest);
+                }}
+                disabled={submitted}
                 placeholder="Select qualification"
                 options={QUALIFICATIONS.map((q) => ({ value: q, label: q }))}
               />
@@ -1007,6 +1402,7 @@ export function ApplyWizard({
                 ariaLabel="State"
                 value={stateValue}
                 onChange={setStateValue}
+                disabled={submitted}
                 placeholder="Select state"
                 options={INDIAN_STATES.map((s) => ({ value: s, label: s }))}
               />
@@ -1014,24 +1410,56 @@ export function ApplyWizard({
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <Field label="City">
-                <input name="city" autoComplete="address-level2" className={inputCls} defaultValue={shown.city ?? ""} />
+                <input name="city" disabled={submitted} autoComplete="address-level2" className={inputCls} defaultValue={shown.city ?? ""} />
               </Field>
-              <Field label="Pincode">
-                <input name="pincode" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" className={inputCls} defaultValue={shown.pincode ?? ""} />
+              <Field label="Pincode" error={fieldErrors.pincode}>
+                <input name="pincode" data-field="pincode" aria-invalid={Boolean(fieldErrors.pincode)} disabled={submitted} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" className={inputCls} defaultValue={shown.pincode ?? ""} />
               </Field>
             </div>
 
-            {sopQuestions.length ? (
+            {user ? null : (
+              <>
+                <Field label="Password" required error={fieldErrors.password}>
+                  <div className="relative">
+                    <input type={showPassword ? "text" : "password"} data-field="password" aria-invalid={Boolean(fieldErrors.password)} required autoComplete="new-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 after:absolute after:-inset-3 after:content-['']" tabIndex={-1}>
+                      {showPassword ? <Eye size={16} /> : <EyeClosed size={16} />}
+                    </button>
+                  </div>
+                  <span className="mt-1 block text-[11px] text-white/40">
+                    At least 8 characters, with an uppercase letter, a number and a symbol.
+                  </span>
+                </Field>
+                <Field label="Confirm Password" required error={fieldErrors.confirmPassword}>
+                  <div className="relative">
+                    <input type={showConfirm ? "text" : "password"} data-field="confirmPassword" aria-invalid={Boolean(fieldErrors.confirmPassword)} required autoComplete="new-password" className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                    <button type="button" onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 after:absolute after:-inset-3 after:content-['']" tabIndex={-1}>
+                      {showConfirm ? <Eye size={16} /> : <EyeClosed size={16} />}
+                    </button>
+                  </div>
+                </Field>
+              </>
+            )}
+            </div>
+
+            {/* The questions screen (and, once sent, the answers shown locked
+                under the details). `required` only while it is the screen in
+                view: a required box the browser cannot show blocks Continue. */}
+            {sopQuestions.length && (onQuestions || submitted) ? (
               <div className="grid gap-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
-                  A few short questions
-                </p>
+                {submitted ? (
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                    A few short questions
+                  </p>
+                ) : null}
                 {sopQuestions.map((q, i) => (
-                  <Field key={q} label={q} required>
+                  <Field key={q} label={q} required error={fieldErrors[`sop-${i}`]}>
                     <textarea
-                      required={!submitted}
+                      data-field={`sop-${i}`}
+                      aria-invalid={Boolean(fieldErrors[`sop-${i}`])}
+                      required={onQuestions}
                       disabled={submitted}
-                      rows={3}
+                      rows={4}
                       maxLength={1500}
                       className={inputCls}
                       value={sop[i] ?? ""}
@@ -1048,48 +1476,28 @@ export function ApplyWizard({
               </div>
             ) : null}
 
-            {user ? null : (
-              <>
-                <Field label="Password" required>
-                  <div className="relative">
-                    <input type={showPassword ? "text" : "password"} required autoComplete="new-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} />
-                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 after:absolute after:-inset-3 after:content-['']" tabIndex={-1}>
-                      {showPassword ? <Eye size={16} /> : <EyeClosed size={16} />}
-                    </button>
-                  </div>
-                  <span className="mt-1 block text-[11px] text-white/40">
-                    At least 8 characters, with an uppercase letter, a number and a symbol.
-                  </span>
-                </Field>
-                <Field label="Confirm Password" required>
-                  <div className="relative">
-                    <input type={showConfirm ? "text" : "password"} required autoComplete="new-password" className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-                    <button type="button" onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 after:absolute after:-inset-3 after:content-['']" tabIndex={-1}>
-                      {showConfirm ? <Eye size={16} /> : <EyeClosed size={16} />}
-                    </button>
-                  </div>
-                </Field>
-              </>
-            )}
-
-            <div className="flex items-center gap-3">
-              {/*
-                Step 1 has no earlier step, so its Back leaves the wizard for
-                the page they came in from. A link rather than a button: it is
-                a navigation, and nothing here is worth saving unfinished.
-              */}
-              <Link
-                href={`/programmes/${courseSlug}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-white/80 transition hover:border-white/25 hover:text-white"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-              </Link>
+            <ActionBar>
+              {onQuestions ? (
+                /* Back to the details screen, with everything kept. */
+                <button type="button" onClick={() => setPhase("details")} disabled={busy} className={backCls}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+                </button>
+              ) : (
+                /*
+                  Step 1 has no earlier step, so its Back leaves the wizard for
+                  the page they came in from. A link rather than a button: it is
+                  a navigation. Quiet, so moving forward is the obvious move.
+                */
+                <Link href={`/programmes/${courseSlug}`} className={backCls}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+                </Link>
+              )}
               <PrimaryButton busy={busy} busyLabel="Saving…">
                 Continue →
               </PrimaryButton>
-            </div>
+            </ActionBar>
 
-            {user ? null : (
+            {user || (sopQuestions.length && !onQuestions) ? null : (
               <p className="text-center text-xs leading-relaxed text-white/40">
                 Continuing creates your account and accepts our{" "}
                 <a href="/terms" target="_blank" className="underline underline-offset-2">Terms</a>{" "}
@@ -1103,12 +1511,11 @@ export function ApplyWizard({
 
       {step === 2 && caseroomOn ? (
         <Panel>
-          <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">Caseroom</h2>
-          <p className="mt-2 text-sm text-white/65">
-            {mentorName || "Your Legend"} asks every applicant to work through{" "}
-            {cases.length === 1 ? "this case" : "these cases"} before the Dialogue. Once you
-            submit, you can pick your Dialogue slot.
-          </p>
+          <StepIntro
+            title="Caseroom"
+            why={`${mentorName || "Your Legend"} uses ${cases.length === 1 ? "this case" : "these cases"} to see how you think through a real clinical decision — the reasoning you will talk through together in your Dialogue.`}
+            action={`Answer ${cases.length === 1 ? "the case" : "every case"}, then submit. You can move between cases and change your answers until you submit; then you pick your Dialogue time.`}
+          />
           {casesState === "loading" || casesState === "idle" ? (
             <div className="mt-6 rounded-xl bg-ink-800 px-4 py-6 text-center ring-1 ring-white/10" role="status">
               <p className="text-sm font-semibold text-white">Preparing your cases…</p>
@@ -1135,14 +1542,21 @@ export function ApplyWizard({
               mentorName={mentorName}
               onSubmit={() => void submitCases()}
               busy={busy}
-              onEditBio={busy ? undefined : () => goTo(1)}
+              current={caseIndex}
+              onCurrentChange={setCaseIndex}
+              onBackToDetails={() => goTo(1)}
             />
           ) : null}
-          <div className="mt-6 flex items-center gap-3">
-            <SecondaryButton onClick={() => goTo(1)} disabled={busy}>
-              ← Back
-            </SecondaryButton>
-          </div>
+          {/* Back to the details is the "1 · Bio" step above the cases; while
+              they are still being prepared there is no step row yet, so a
+              quiet Back stands in for it. */}
+          {cases.length ? null : (
+            <div className="mt-6">
+              <button type="button" onClick={() => goTo(1)} disabled={busy} className={backCls}>
+                <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+              </button>
+            </div>
+          )}
         </Panel>
       ) : null}
 
@@ -1170,26 +1584,27 @@ export function ApplyWizard({
                 </p>
               ) : null}
 
-              <div className="mt-6 flex items-center gap-3">
+              <ActionBar>
                 {/* The hold is not spent by looking back at the form. */}
-                <SecondaryButton onClick={() => { void saveStep(1); goTo(1); }} disabled={busy}>
+                <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
                   <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-                </SecondaryButton>
+                </button>
                 <PrimaryButton busy={false} busyLabel="" onClick={() => goTo(4)} type="button">
                   Continue
                 </PrimaryButton>
-              </div>
+              </ActionBar>
             </div>
           ) : (
-            <div>
-              <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">
-                Pick a time with {mentorName || "your Legend"}
-              </h2>
-              <p className="mt-2 text-sm text-white/65">
-                These are the times {mentorName || "your Legend"} is free. Choosing one puts it in
-                both your calendars.
-              </p>
-            </div>
+            <StepIntro
+              title={`Pick a time with ${mentorName || "your Legend"}`}
+              why={`Your Dialogue is a one-to-one conversation with ${mentorName || "your Legend"} — it is how admission to the programme is decided.`}
+              action={
+                // No time open (or no calendar): say what to do here instead.
+                (!loadingSlots && slots && slotRows.length === 0 && !slotsError) || !hasLegendCalendar
+                  ? `No times are free right now — tell us three times that suit you below, and we'll arrange your Dialogue with ${mentorName || "your Legend"}.`
+                  : `Choose one of the times ${mentorName || "your Legend"} is free and confirm it. It goes into both your calendars and is held for you while you pay.`
+              }
+            />
           )}
 
           {/*
@@ -1214,7 +1629,7 @@ export function ApplyWizard({
                 </>
               ) : null}
 
-              {slotsError ? (
+              {slotsError && hasLegendCalendar ? (
                 <div className="mt-5 rounded-xl bg-amber-500/10 px-3 py-3 text-sm leading-relaxed text-amber-200 ring-1 ring-amber-500/30">
                   {slotsError}
                 </div>
@@ -1235,11 +1650,16 @@ export function ApplyWizard({
                 </div>
               ) : null}
 
-              {!loadingSlots && slots && slotRows.length === 0 && !slotsError ? (
-                <div className="mt-5 rounded-xl bg-ink-800 px-3 py-3 text-sm leading-relaxed text-white/70 ring-1 ring-white/10">
-                  No times are open in the next few weeks. Our team will be in touch to arrange
-                  one with you directly.
-                </div>
+              {/* No time open (or no calendar to book from): the journey does
+                  not end here. The applicant gives three times that suit them,
+                  and can change them until the team confirms one. */}
+              {!booked &&
+              ((!loadingSlots && slots && slotRows.length === 0 && !slotsError) || !hasLegendCalendar) ? (
+                <PreferredTimes
+                  legendName={mentorName || "your Legend"}
+                  saved={preferredSaved}
+                  onSave={savePreferred}
+                />
               ) : null}
 
               {slotRows.length > 0 ? (
@@ -1277,19 +1697,10 @@ export function ApplyWizard({
                     subtitle={slots?.[0]?.timeZone || booked?.timeZone ? `Times shown in ${slots?.[0]?.timeZone || booked?.timeZone}` : undefined}
                     onClose={() => setTimesOpen(false)}
                   >
-                    <div role="group" aria-label="Available times" className="grid grid-cols-2 gap-2 px-1 pb-2">
-                      {slotList(() => setTimesOpen(false))}
-                    </div>
+                    {slotPicker(true)}
                   </BottomSheet>
                 ) : null}
-                <div
-                  role="group"
-                  aria-label="Available times"
-                  tabIndex={0}
-                  className="-mx-1 mt-5 hidden max-h-[min(46vh,420px)] gap-2 overflow-y-auto overscroll-contain px-1 py-1 sm:grid sm:grid-cols-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
-                >
-                  {slotList()}
-                </div>
+                <div className="hidden sm:block">{slotPicker(false)}</div>
                 </>
               ) : null}
 
@@ -1310,7 +1721,7 @@ export function ApplyWizard({
                 </div>
               ) : null}
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <ActionBar sticky={booked ? Boolean(slot) : slotRows.some((row) => row.slot)}>
                 {booked ? (
                   slot ? (
                     <PrimaryButton
@@ -1324,27 +1735,40 @@ export function ApplyWizard({
                   ) : null
                 ) : (
                   <>
-                    <SecondaryButton onClick={() => { void saveStep(1); goTo(1); }} disabled={busy}>
+                    <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
                       <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-                    </SecondaryButton>
-                    <PrimaryButton
-                      busy={busy}
-                      busyLabel="Booking…"
-                      onClick={confirmSlot}
-                      type="button"
-                    >
-                      <span className="whitespace-nowrap">
-                        Confirm<span className="hidden sm:inline"> this</span> time
-                      </span>
-                    </PrimaryButton>
+                    </button>
+                    {/* Nothing to confirm when no time is open: the preferred
+                        times above are the way on. */}
+                    {slotRows.some((row) => row.slot) ? (
+                      <PrimaryButton
+                        busy={busy}
+                        busyLabel="Booking…"
+                        onClick={confirmSlot}
+                        type="button"
+                      >
+                        <span className="whitespace-nowrap">
+                          Confirm<span className="hidden sm:inline"> this</span> time
+                        </span>
+                      </PrimaryButton>
+                    ) : null}
                   </>
                 )}
                 {slots && !loadingSlots ? (
-                  <SecondaryButton onClick={() => setSlots(null)} disabled={busy}>
-                    Refresh times
-                  </SecondaryButton>
+                  /* Phones: an icon, so it sits on the same line as Confirm. */
+                  <button
+                    type="button"
+                    onClick={() => setSlots(null)}
+                    disabled={busy}
+                    aria-label="Refresh times"
+                    title="Refresh times"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:px-5 sm:py-3 sm:text-sm sm:font-medium"
+                  >
+                    <RefreshCw className="h-4 w-4 sm:hidden" aria-hidden />
+                    <span className="hidden sm:inline">Refresh times</span>
+                  </button>
                 ) : null}
-              </div>
+              </ActionBar>
             </div>
           )}
         </Panel>
@@ -1352,8 +1776,13 @@ export function ApplyWizard({
 
       {step === 4 ? (
         <Panel>
-          <h2 className="font-sans text-[20px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">Confirm and pay</h2>
-          <dl className="mt-5 grid gap-3 rounded-xl bg-ink-800 px-4 py-3.5 text-sm ring-1 ring-white/10 sm:gap-2 sm:py-4">
+          <StepIntro
+            title="Confirm and pay"
+            why={`The Dialogue fee confirms your time with ${mentorName || "your Legend"}. If you join the programme, it is adjusted in full against the programme fee.`}
+            action="Check the details below, then pay on our payment provider's secure page to confirm your call."
+            compact
+          />
+          <dl className="mt-1 grid gap-2.5 rounded-xl bg-ink-800 px-4 py-3 text-[13px] ring-1 ring-white/10 sm:gap-2 sm:py-3.5 [&_dd]:!text-[13px] [&_dt]:!text-[10.5px] sm:[&_dt]:!text-[13px]">
             <Row label="Programme" value={courseName} />
             <Row label="Legend" value={mentorName || "—"} />
             <Row label="Your slot" value={booked?.label || slot?.label || "your selected time"} />
@@ -1403,7 +1832,7 @@ export function ApplyWizard({
           ) : null}
 
           {confirming ? null : (
-            <div className="mt-6 flex items-center gap-3">
+            <ActionBar>
               {paymentStalled ? (
                 <PrimaryButton
                   busy={false}
@@ -1415,12 +1844,14 @@ export function ApplyWizard({
                 </PrimaryButton>
               ) : (
                 <>
-                  <SecondaryButton
+                  <button
+                    type="button"
                     onClick={() => { void saveStep(3); goTo(3); }}
                     disabled={paying}
+                    className={backCls}
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-                  </SecondaryButton>
+                  </button>
                   <PrimaryButton
                     busy={paying}
                     busyLabel={<>Opening<span className="hidden sm:inline">&nbsp;payment</span>…</>}
@@ -1431,19 +1862,20 @@ export function ApplyWizard({
                   </PrimaryButton>
                 </>
               )}
-            </div>
+            </ActionBar>
           )}
         </Panel>
       ) : null}
 
       {step >= 5 ? (
         <Panel>
-          <div className="py-4 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
-              <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden />
+          {/* Phones: a size smaller all round; from sm up as it was. */}
+          <div className="py-2 text-center sm:py-4">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40 sm:h-14 sm:w-14">
+              <CheckCircle2 className="h-5 w-5 text-emerald-400 sm:h-7 sm:w-7" aria-hidden />
             </div>
-            <h2 className="mt-5 font-sans text-[24px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">You&rsquo;re all set</h2>
-            <p className="mt-3 text-sm text-white/75">
+            <h2 className="mt-3.5 font-sans text-[20px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:mt-5 sm:text-[26px]">You&rsquo;re all set</h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:text-sm">
               Your call with {mentorName || "your Legend"}
               {booked ? (
                 <>
@@ -1453,7 +1885,7 @@ export function ApplyWizard({
               ) : null}{" "}
               is booked and your application is with the team.
             </p>
-            <p className="mt-3 text-xs text-white/45">
+            <p className="mt-2 text-[11.5px] text-white/45 sm:mt-3 sm:text-xs">
               Your fee is paid, the call is in your calendar and your Legend has it in theirs.
             </p>
             {paymentRef ? (
@@ -1463,7 +1895,7 @@ export function ApplyWizard({
             ) : null}
             <Link
               href="/account#applications"
-              className="mt-6 inline-flex rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+              className="mt-4 inline-flex rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-accent-deep sm:mt-6 sm:px-6 sm:py-3 sm:text-[15px]"
             >
               View your application
             </Link>
@@ -1476,28 +1908,55 @@ export function ApplyWizard({
 
 // ─── small pieces ────────────────────────────────────────────────────────────
 
-function Stepper({ current: internal, caseroom }: { current: number; caseroom?: boolean }) {
+function Stepper({
+  current: internal,
+  caseroom,
+  cases,
+}: {
+  current: number;
+  caseroom?: boolean;
+  /** Caseroom's own progress: drawn inside its part of the bar while it is open. */
+  cases?: { count: number; index: number; answered: boolean[] };
+}) {
   // Step 2 (Caseroom) shows only when the Legend requires it; otherwise 3 and 4 show as 2 and 3.
   const STEP_LABELS = caseroom ? STEP_LABELS_CASEROOM : STEP_LABELS_PLAIN;
   const current = caseroom ? internal : internal >= 3 ? internal - 1 : internal;
+  const onCaseroom = Boolean(caseroom && internal === 2 && cases && cases.count > 0);
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
-        <span>
-          Step {current} of {STEP_LABELS.length}
-        </span>
-        <span className="text-white/30">{STEP_LABELS[current - 1]}</span>
-      </div>
-      <div className="mt-2 flex gap-1.5" aria-hidden>
-        {STEP_LABELS.map((label, index) => (
-          <span
-            key={label}
-            className={`h-1 flex-1 rounded-full ${
-              index < current ? "bg-accent" : "bg-white/10"
-            }`}
-          />
-        ))}
-      </div>
+      {/* Where they are, in words: the step number, its name, and inside
+          Caseroom which case — "Step 2 of 4 · Caseroom (Case 2 of 2)". */}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+        Step {current} of {STEP_LABELS.length}
+        <span className="text-white"> · {STEP_LABELS[current - 1]}</span>
+        {onCaseroom ? (
+          <span className="normal-case tracking-normal text-accent-soft">
+            {" "}(Case {cases!.index + 1} of {cases!.count})
+          </span>
+        ) : null}
+      </p>
+      {/* One piece per step, each with its name under it: done, here, to come. */}
+      <ol className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${STEP_LABELS.length}, minmax(0, 1fr))` }}>
+        {STEP_LABELS.map((label, index) => {
+          const done = index < current - 1;
+          const here = index === current - 1;
+          return (
+            <li key={label} aria-current={here ? "step" : undefined} className="min-w-0">
+              <span
+                aria-hidden
+                className={`block h-1 rounded-full ${done || here ? "bg-accent" : "bg-white/10"}`}
+              />
+              <span
+                className={`mt-1.5 block truncate text-[10px] font-medium leading-tight sm:text-[11px] ${
+                  here ? "text-accent-soft" : done ? "text-white/60" : "text-white/30"
+                }`}
+              >
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -1511,6 +1970,71 @@ function Panel({ children }: { children: React.ReactNode }) {
     </section>
   );
 }
+
+/**
+ * The top of every step, in one order: what the step is, why it is there,
+ * and what to do on it.
+ */
+function StepIntro({
+  title,
+  why,
+  action,
+  compact = false,
+}: {
+  title: string;
+  why: string;
+  action: string;
+  /** Smaller text (Confirm and pay), so the details and Pay sit higher. */
+  compact?: boolean;
+}) {
+  // Phones: one small size on every step, so no step reads louder than the
+  // next. From sm up, the larger sizes (a touch smaller on Confirm and pay).
+  return (
+    <div className="mb-4 sm:mb-5">
+      <h2 className="font-sans text-[18px] font-extrabold leading-[1.25] tracking-[-0.015em] text-white sm:text-[22px]">
+        {title}
+      </h2>
+      <p
+        className={`mt-1.5 text-[12px] leading-relaxed text-white/65 sm:mt-2 ${
+          compact ? "sm:text-[12.5px]" : "sm:text-sm"
+        }`}
+      >
+        {why}
+      </p>
+      <p
+        className={`mt-2 rounded-xl bg-accent/[0.08] px-3 py-2 text-[11.5px] leading-relaxed text-white/80 ring-1 ring-accent/20 sm:mt-2.5 ${
+          compact ? "sm:text-[12px]" : "sm:text-[13px]"
+        }`}
+      >
+        {action}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * A step's buttons. On a phone they stay pinned to the foot of the screen
+ * while the step scrolls, so the way forward is always in view; from sm up
+ * they sit at the end of the step as before. `sticky={false}` leaves them in
+ * place (nothing to act on yet).
+ */
+function ActionBar({ children, sticky = true }: { children: React.ReactNode; sticky?: boolean }) {
+  return (
+    <div
+      className={`mt-6 flex flex-wrap items-center gap-3 ${
+        sticky
+          ? "max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-white/10 max-sm:bg-ink-900/95 max-sm:px-4 max-sm:py-3 max-sm:backdrop-blur"
+          : ""
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Back: there, but quiet — moving forward is the obvious move. */
+const backCls =
+  "inline-flex items-center gap-1 whitespace-nowrap px-1 py-2 text-[13px] font-medium text-white/50 transition hover:text-white/85 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Phones: the label over its value, both whole. Larger screens: side by side. */
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -1581,19 +2105,27 @@ const inputCls =
 function Field({
   label,
   required,
+  error,
   children,
 }: {
   label: string;
   required?: boolean;
+  /** What is wrong with this field, said right under it. */
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
+    <label className={`block ${error ? "[&_input]:!border-red-400/70 [&_textarea]:!border-red-400/70 [&_button[role=combobox]]:!border-red-400/70" : ""}`}>
       <span className="mb-1 block text-[11.5px] font-semibold text-white/70 sm:mb-1.5 sm:text-xs">
         {label}
         {required ? <span className="ml-1 text-accent">*</span> : null}
       </span>
       {children}
+      {error ? (
+        <span role="alert" className="mt-1 block text-[12px] text-red-300">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { HERO_IMAGES as FALLBACK_HERO_IMAGES } from "@/lib/data";
 import type { HeroImage } from "@/lib/courses";
 import { HeroBand } from "./HeroBand";
-import { HeroMobilePortrait } from "./HeroMobilePortrait";
 import { HeroRotatingText } from "./HeroRotatingText";
 import { HeroQuickLinks, type HeroQuickLink } from "./HeroQuickLinks";
 import type { JourneyCard } from "./JourneyMobile";
@@ -50,9 +49,6 @@ export function Hero({
   const source = images && images.length > 0 ? images : FALLBACK_HERO_IMAGES;
   let strip = source;
   while (strip.length < STRIP_MIN) strip = [...strip, ...strip];
-  // The phone portrait shows each Legend once, in the admin's order.
-  const seen = new Set<string>();
-  const legends = source.filter((img) => (seen.has(img.src) ? false : (seen.add(img.src), true)));
 
   return (
     <section
@@ -67,16 +63,33 @@ export function Hero({
         <HeroBand strip={strip} />
       </div>
 
-      {/* Phones: one Legend at the right, the headline beside them on the left,
-          like an app's opening screen rather than a shrunken band of portraits.
-          Each Legend switched on for the hero in the admin takes a turn,
-          cross-fading from one to the next. */}
-      <HeroMobilePortrait legends={legends} />
+      {/* Phones: the headline on the left, the Legends on the right, like an
+          app's opening screen. The picture area on the right is the same
+          moving band as the desktop — the portraits drift past and the light
+          crosses them — confined to that area, fading into the black on its
+          left and bottom so the headline stays readable. */}
+      {/* Faded out with a mask rather than black overlays: the area's left
+          and bottom edges become truly transparent, so no edge line can show
+          against the page, whatever the screen's pixel rounding. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-0 top-0 h-[clamp(320px,108vw,460px)] w-[62%] overflow-hidden sm:hidden"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 30%, #000 60%), linear-gradient(to bottom, #000 58%, transparent 100%)",
+          WebkitMaskComposite: "source-in",
+          maskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 30%, #000 60%), linear-gradient(to bottom, #000 58%, transparent 100%)",
+          maskComposite: "intersect",
+        }}
+      >
+        <HeroBand strip={strip} fill />
+      </div>
 
       {/* On a phone every size below is tied to the screen width (designed at
           390px), so a 320px phone shows the same layout a step smaller instead
           of squeezed, and a 430px phone a step larger. From sm up each value
-          is the one it always was. */}
+          is the one it always was (desktop unchanged). */}
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-[clamp(1.5rem,7vw,2.5rem)] pt-[clamp(2.25rem,12vw,3.5rem)] text-left sm:px-10 sm:pb-16 sm:pt-6 sm:text-center">
         {/* The headline lands just behind the last portrait, so the band and
             the words read as one arrival rather than two. */}
@@ -84,17 +97,19 @@ export function Hero({
           id="hero-title"
           className="animate-fadeUp max-w-[64%] text-white [animation-delay:520ms] sm:max-w-none"
         >
-          <span className="block font-display text-[clamp(1.6rem,8.6vw,2.3rem)] leading-[1] tracking-[-0.01em] sm:text-[clamp(2.5rem,5.5vw,5rem)]">
+          {/* Phones: "Become Legendary" leads; "Learn from the Legends" is a
+              quieter spaced line under it, so the two do not compete. */}
+          <span className="block font-display text-[clamp(1.6rem,8.2vw,2.25rem)] leading-[1] tracking-[-0.01em] sm:text-[clamp(2.5rem,5.5vw,5rem)]">
             {content.titleLead} <span className="text-accent">{content.titleHighlight}</span>
           </span>
-          <span className="mt-[clamp(0.25rem,2vw,0.5rem)] block whitespace-nowrap font-display text-[clamp(12.5px,4.2vw,18px)] uppercase leading-tight tracking-[0.01em] sm:mt-2 sm:whitespace-normal sm:text-[clamp(1.5rem,3.3vw,3rem)] sm:tracking-[0.005em]">
+          <span className="mt-[clamp(0.4rem,2.4vw,0.6rem)] block whitespace-nowrap font-sans text-[clamp(9.5px,2.7vw,11.5px)] font-semibold uppercase leading-tight tracking-[0.16em] text-white/85 sm:mt-2 sm:whitespace-normal sm:font-display sm:text-[clamp(1.5rem,3.3vw,3rem)] sm:font-normal sm:tracking-[0.005em] sm:text-white">
             {content.subtitle}
           </span>
         </h1>
 
         {/* On a phone the taglines stay in the left column, clear of the
-            Legend's face, wrapping to two lines where needed. */}
-        <p className="animate-fadeUp mt-[clamp(0.5rem,3vw,0.75rem)] max-w-[56%] text-[clamp(11.5px,3.6vw,15px)] leading-[1.4] text-white/75 [animation-delay:640ms] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:mx-auto sm:mt-3 sm:max-w-2xl sm:whitespace-normal sm:text-lg sm:leading-normal sm:text-white/60 sm:[text-shadow:none]">
+            Legends, wrapping to two lines where needed. */}
+        <p className="animate-fadeUp mt-[clamp(0.6rem,3.4vw,0.85rem)] max-w-[56%] text-[clamp(11.5px,3.45vw,14.5px)] font-medium leading-[1.4] text-white/85 [animation-delay:640ms] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:mx-auto sm:mt-3 sm:max-w-2xl sm:whitespace-normal sm:text-lg sm:font-normal sm:leading-normal sm:text-white/60 sm:[text-shadow:none]">
           <HeroRotatingText phrases={content.taglines} />
         </p>
 

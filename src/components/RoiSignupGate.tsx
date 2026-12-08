@@ -72,7 +72,9 @@ export function RoiSignupGate({
     : "Create a free account or log in to generate more.";
 
   return (
-    <div className="absolute inset-0 z-[1200] flex items-center justify-center p-5">
+    /* Phones: the card at the top of the outlook (map first), where the panel
+       opens — centred in a column that tall, it landed below the fold. */
+    <div className="absolute inset-0 z-[1200] flex items-start justify-center p-5 pt-10 sm:items-center sm:pt-5">
       {/* The blur is what makes this read as "there is more here" rather than
           "this failed to load". pointer-events on the backdrop stop anyone
           clicking the controls underneath it. */}
@@ -85,28 +87,28 @@ export function RoiSignupGate({
         role="dialog"
         aria-modal="false"
         aria-labelledby="roi-gate-heading"
-        className="relative w-full max-w-sm rounded-2xl bg-[#0f0f12] p-6 text-center ring-1 ring-white/10"
+        className="relative w-full max-w-sm rounded-2xl bg-[#0f0f12] p-[clamp(16px,5vw,24px)] text-center ring-1 ring-white/10 sm:p-6"
       >
-        <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-accent/15">
+        <span className="mx-auto inline-flex h-10 w-10 items-center sm:h-11 sm:w-11 justify-center rounded-full bg-accent/15">
           <Lock className="h-5 w-5 text-accent" aria-hidden />
         </span>
 
         <h3
           id="roi-gate-heading"
-          className="mt-3.5 text-[17px] font-semibold text-white"
+          className="mt-3 text-[clamp(15px,4.6vw,17px)] font-semibold leading-snug text-white sm:mt-3.5 sm:text-[17px]"
         >
           {heading}
         </h3>
 
-        <p className="mt-2 text-[13px] leading-relaxed text-white/55">
+        <p className="mt-2 text-[clamp(12px,3.7vw,13px)] leading-relaxed text-white/55 sm:text-[13px]">
           {used}{" "}
           <span className="text-white/75">{offer}</span>
         </p>
 
-        <div className="mt-5 flex flex-col gap-2.5">
+        <div className="mt-4 flex flex-col gap-2 sm:mt-5 sm:gap-2.5">
           <Link
             href={`/signup?next=${next}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-white transition hover:bg-accent-deep"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent whitespace-nowrap px-3 text-[clamp(12.5px,3.9vw,14px)] font-semibold text-white transition sm:px-5 sm:text-[14px] hover:bg-accent-deep"
           >
             <UserPlus className="h-4 w-4" aria-hidden />
             Create a Free Account
@@ -114,14 +116,14 @@ export function RoiSignupGate({
 
           <Link
             href={`/login?next=${next}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-[14px] font-medium text-white/70 ring-1 ring-white/15 transition hover:bg-white/5 hover:text-white"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl whitespace-nowrap px-3 text-[clamp(12.5px,3.9vw,14px)] font-medium text-white/70 sm:px-5 sm:text-[14px] ring-1 ring-white/15 transition hover:bg-white/5 hover:text-white"
           >
             <LogIn className="h-4 w-4" aria-hidden />
             I Already Have an Account
           </Link>
         </div>
 
-        <p className="mt-4 text-[11px] text-white/35">
+        <p className="mt-3 text-[11px] text-white/35 sm:mt-4">
           Free. No card needed.
         </p>
       </div>

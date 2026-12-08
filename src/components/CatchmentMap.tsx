@@ -290,7 +290,21 @@ export function CatchmentMap({
       // child whose height moves as results load and as the layout breaks to one
       // column, and a map that missed the change renders grey where tiles should
       // be until something else nudges it.
-      observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+      //
+      // A map created while its panel is hidden (the phone's outlook screen,
+      // when the outlook is worked out while the inputs screen is showing, or
+      // on the way back from logging in) is created at 0×0. Its first framing
+      // of the circle is then meaningless — a nonsense zoom that shows only the
+      // centre dot on a blank blue field, with no tiles and no ring. So the
+      // first time it gets a real size, it frames the circle again.
+      const box = host!;
+      let wasEmpty = box.clientWidth === 0 || box.clientHeight === 0;
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+        const empty = box.clientWidth === 0 || box.clientHeight === 0;
+        if (wasEmpty && !empty) fitToCircle(true);
+        wasEmpty = empty;
+      });
       observer.observe(host);
     })();
 

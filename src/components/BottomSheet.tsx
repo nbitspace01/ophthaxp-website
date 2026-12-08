@@ -27,12 +27,26 @@ export function BottomSheet({
   subtitle,
   onClose,
   scrollKey,
+  steady = true,
+  centered = false,
   children,
 }: {
+  /**
+   * From sm up, a box in the middle of the screen instead of a panel along the
+   * bottom (the same content and controls). Phones keep the bottom panel.
+   */
+  centered?: boolean;
   title: string;
   subtitle?: string;
   onClose: () => void;
   scrollKey?: string | number;
+  /**
+   * Hold the tallest height reached (default). Off: the panel is always the
+   * height of what it shows now — for Visualise your future, whose screens
+   * differ a lot in height and would otherwise leave an empty band below a
+   * short one (the signup wall).
+   */
+  steady?: boolean;
   children: React.ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -43,7 +57,7 @@ export function BottomSheet({
   // A new screen width resets it, as the words then wrap differently.
   useEffect(() => {
     const el = contentRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!steady || !el || typeof ResizeObserver === "undefined") return;
     let tallest = 0;
     let width = el.offsetWidth;
     const ro = new ResizeObserver(() => {
@@ -92,7 +106,12 @@ export function BottomSheet({
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className={`fixed inset-0 z-[70] flex items-end bg-black/70 backdrop-blur-sm ${
+        centered ? "sm:items-center sm:justify-center sm:p-6" : ""
+      }`}
+      onClick={onClose}
+    >
       <div
         ref={panelRef}
         role="dialog"
@@ -109,7 +128,7 @@ export function BottomSheet({
         }}
         className={`flex max-h-[92svh] w-full touch-pan-y flex-col overflow-hidden bg-ink-900 ring-1 ring-white/10 focus:outline-none ${
           expanded ? "rounded-none" : "rounded-t-[22px]"
-        }`}
+        } ${centered ? "sm:max-w-[440px] sm:rounded-[22px] sm:shadow-[0_30px_80px_rgba(0,0,0,0.7)]" : ""}`}
       >
         <div
           className={`relative shrink-0 cursor-grab border-b border-white/10 px-5 pb-[clamp(10px,2svh,16px)] ${

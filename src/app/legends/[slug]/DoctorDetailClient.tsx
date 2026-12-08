@@ -13,6 +13,7 @@ import { ImageBackdrop } from "@/components/ImageBackdrop";
 import { useShowWhole } from "@/components/SmartFitImage";
 import type { Doctor, Program } from "@/types";
 import { hasSpecialty } from "@/lib/data";
+import { ProgrammePeekLink } from "./ProgrammePeek";
 import "./legend-profile.css";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -389,9 +390,13 @@ export function DoctorDetailClient({
   }
 
   // A Legend can be linked to the same course more than once; show it once.
-  const ownPrograms = programs.filter(
-    (p, i) => programs.findIndex((q) => q.slug === p.slug) === i,
-  );
+  // When more than one course is linked, the Legend's own programme leads:
+  // the one created first (lowest id). The list arrives in no fixed order, so
+  // without this a course added later to the same Legend could take the place
+  // of their programme on this page.
+  const ownPrograms = programs
+    .filter((p, i) => programs.findIndex((q) => q.slug === p.slug) === i)
+    .sort((a, b) => (Number(a.id) || Infinity) - (Number(b.id) || Infinity));
   const leadProgram = ownPrograms[0];
   const programHref = leadProgram
     ? `/programmes/${leadProgram.slug}`
@@ -754,7 +759,19 @@ export function DoctorDetailClient({
                 {doctor.programmeIntro ||
                   `A structured journey shaped and led by ${doctor.name}, carrying the judgement, methods and standards built across a lifetime into your practice.`}
               </p>
-              {programHref ? (
+              {programHref && leadProgram ? (
+                /* Phones: opens the programme in a popup over this page;
+                   elsewhere the same link to the programme page as before. */
+                <ProgrammePeekLink
+                  className="programme-cta"
+                  href={programHref}
+                  program={leadProgram}
+                  legendName={doctor.name}
+                  image={cardImage}
+                >
+                  Explore the Programme <span>→</span>
+                </ProgrammePeekLink>
+              ) : programHref ? (
                 <Link className="programme-cta" href={programHref}>
                   Explore the Programme <span>→</span>
                 </Link>

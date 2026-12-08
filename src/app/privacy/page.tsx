@@ -99,14 +99,21 @@ export default function PrivacyPage() {
       <Section id="cookies" heading="3. Tracking and what we store on your device">
         <P>
           We run no third-party analytics, no advertising tags and no tracking pixels. We
-          do not follow you across other websites, and we do not build a profile of you.
-          There is nothing here to opt out of.
+          do not follow you across other websites, and we do not build an advertising
+          profile of you.
         </P>
         <P>
-          We store a small amount of information on your device, such as a sign-in token,
-          purely to keep you signed in. Nothing stored there is used for advertising or
-          tracking, and clearing your browsing data simply signs you out — it does not
-          delete your account.
+          Necessary: we store a small amount of information on your device, such as a
+          sign-in token, to keep you signed in, protect our forms and save your progress.
+          The site cannot work without it, so it is always on. Clearing your browsing data
+          simply signs you out — it does not delete your account.
+        </P>
+        <P>
+          Personalisation (optional): with your permission, we remember the programmes and
+          Legends you view, on your device only, to suggest the programme that suits you
+          best. It stays off unless you accept it in the cookie banner. You can change your
+          choice at any time from &ldquo;Cookies&rdquo; in the footer; refusing deletes
+          what was stored.
         </P>
         <P>
           If you make a payment, the payment gateway sets its own cookies on its own

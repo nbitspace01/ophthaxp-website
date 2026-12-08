@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
+import { openConsentSettings } from "@/lib/consent";
 
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -10,6 +11,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function Footer() {
   const year = new Date().getFullYear();
   const sectionRef = useRef<HTMLDivElement>(null);
+  /** The pinned scene inside the track. */
+  const panelRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
@@ -34,7 +37,11 @@ export function Footer() {
       bottomOpacity: number
     ) => {
       if (bgRef.current)
-        bgRef.current.style.transform = `translate3d(0, ${bgY}%, 0) scale(1.3)`;
+        // Phones (short footer): the sky barely zoomed and not lifted, so the
+        // city fills the box instead of rising out of it. Desktop as designed.
+        bgRef.current.style.transform = window.matchMedia("(max-width: 639px)").matches
+          ? "translate3d(0, 0, 0) scale(1.05)"
+          : `translate3d(0, ${bgY}%, 0) scale(1.3)`;
       if (overlayRef.current) overlayRef.current.style.opacity = String(overlay);
       if (wordRef.current) {
         wordRef.current.style.transform = `translate3d(0, ${wordY}vh, 0)`;
@@ -54,8 +61,20 @@ export function Footer() {
       if (!section) return;
       const rect = section.getBoundingClientRect();
       const vh = window.innerHeight;
-      const total = rect.height - vh;
-      const p = clamp(total > 0 ? -rect.top / total : 0);
+      let p: number;
+      const panel = panelRef.current;
+      if (panel && window.matchMedia("(max-width: 639px)").matches) {
+        // Phones: the shorter panel pins at the foot of the screen (its sticky
+        // `top`), and the reveal plays across the scroll it stays pinned for —
+        // the track's height minus the panel's own.
+        const stickAt = parseFloat(getComputedStyle(panel).top) || 0;
+        const travel = rect.height - panel.offsetHeight;
+        p = clamp(travel > 0 ? (stickAt - rect.top) / travel : (vh - rect.top) / rect.height);
+      } else {
+        // Desktop: a tall track the full-screen scene stays pinned in.
+        const total = rect.height - vh;
+        p = clamp(total > 0 ? -rect.top / total : 0);
+      }
 
       apply(
         -10, // background shifted up so the bright sunset sits above the word
@@ -125,8 +144,22 @@ export function Footer() {
   return (
     <footer className="bg-ink-950">
       {/* Tall scroll track — the sticky panel below stays pinned while you scroll through it */}
-      <div ref={sectionRef} className="relative h-[200vh]">
-        <div className="sticky top-0 h-screen w-full overflow-hidden">
+      {/* Phones: a panel sized for a phone (--fh, shorter than the screen),
+          pinned at the foot of the screen above the tab bar for 60% of a
+          screen of scrolling while the reveal plays — same picture, same
+          contents, same animation. From sm up, the tall track as designed. */}
+      <div
+        ref={sectionRef}
+        className="relative [--fh:clamp(460px,72svh,620px)] h-[calc(var(--fh)_+_60svh)] sm:h-[200vh]"
+      >
+        {/* `svh`: on a phone `vh` counts the screen with the address bar
+            hidden, so the pinned scene ran taller than what is visible and its
+            bottom (Back to Top, the links) sat under the browser's toolbar.
+            The small viewport height is exactly the visible screen. */}
+        <div
+          ref={panelRef}
+          className="sticky top-[calc(100svh_-_var(--fh)_-_4rem)] h-[var(--fh)] w-full overflow-hidden sm:top-0 sm:h-screen sm:supports-[height:100svh]:h-svh"
+        >
           {/* ── Parallax cityscape background ── */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div
@@ -138,7 +171,13 @@ export function Footer() {
                 src="/footer_frame_1.png"
                 alt=""
                 fill
-                sizes="100vw"
+                /* Not "100vw": on a phone the picture is zoomed far wider than
+                   the screen to fill its height (cover, then scale 1.3), so a
+                   screen-wide copy (640px) was stretched ~6x and went blurry.
+                   Ask for the full-size file on every screen; the source is
+                   1280px wide, so that is the most there is. */
+                sizes="(max-width: 1023px) 1280px, 130vw"
+                quality={90}
                 className="object-cover object-center"
                 aria-hidden
               />
@@ -230,7 +269,10 @@ export function Footer() {
               src="/footer_frame_2.avif"
               alt=""
               fill
-              sizes="100vw"
+              /* Same reason as the sky: cover-cropped far wider than a phone
+                 screen, so a screen-wide copy came out soft. */
+              sizes="(max-width: 1023px) 2048px, 100vw"
+              quality={90}
               className="object-cover object-bottom"
               aria-hidden
             />
@@ -273,6 +315,14 @@ export function Footer() {
                 <Link href="/contact" className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
                   Contact
                 </Link>
+                <span aria-hidden className="px-1.5 text-white/40 sm:px-2">|</span>
+                <button
+                  type="button"
+                  onClick={openConsentSettings}
+                  className="transition-colors hover:text-white relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                >
+                  Cookies
+                </button>
               </nav>
             </div>
           </div>

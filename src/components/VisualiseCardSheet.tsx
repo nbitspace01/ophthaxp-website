@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { BottomSheet } from "./BottomSheet";
-import { PracticeGrowthCalculator } from "./PracticeGrowthCalculator";
+import { PracticeGrowthCalculator, clearVufSaved, hasVufDraft } from "./PracticeGrowthCalculator";
+import { VufSteps } from "./VufSteps";
 
 /**
  * Visualise your future on a programme page, phones only: a compact card that
@@ -26,6 +27,12 @@ export function VisualiseCardSheet({
   defaultSpecialty?: string;
 }) {
   const [open, setOpen] = useState(false);
+
+  // Back from the signup wall with answers waiting: reopen the panel.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (hasVufDraft(window.location.pathname)) setOpen(true);
+  }, []);
 
   return (
     <>
@@ -65,9 +72,18 @@ export function VisualiseCardSheet({
       </button>
 
       {open ? (
-        <BottomSheet title="Visualise your future" subtitle={courseName} onClose={() => setOpen(false)}>
+        <BottomSheet
+          title="Visualise your future"
+          subtitle={courseName}
+          steady={false}
+          onClose={() => {
+            clearVufSaved(window.location.pathname);
+            setOpen(false);
+          }}
+        >
           <PracticeGrowthCalculator
             stepFlow
+            inputsIntro={(progress) => <VufSteps progress={progress} />}
             courseName={courseName}
             courseSlug={courseSlug}
             defaultSpecialty={defaultSpecialty}

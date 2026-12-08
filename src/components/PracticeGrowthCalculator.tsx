@@ -26,6 +26,7 @@ import {
   type PracticeProfile,
 } from "@/lib/roiDerived";
 import { CatchmentMap, type CatchmentPoint } from "./CatchmentMap";
+import { ThemedSelect } from "./ThemedSelect";
 
 interface Specialization {
   slug: string;
@@ -636,8 +637,12 @@ interface Props {
    * back. Off everywhere else, which keeps the side-by-side layout.
    */
   stepFlow?: boolean;
-  /** Shown above the first field (the inputs screen only, in step flow). */
-  inputsIntro?: React.ReactNode;
+  /**
+   * Shown above the first field (the inputs screen only, in step flow). A
+   * function gets how far the reader has got, so a step list can light each
+   * step as it is done.
+   */
+  inputsIntro?: React.ReactNode | ((progress: VufProgress) => React.ReactNode);
   /** Override the bottom CTA label. Defaults differ by mode:
    *  - link mode (no onCtaClick): "Know more"
    *  - button mode (onCtaClick set): "Speak to Legends of Medicine Concierge" */
@@ -710,6 +715,80 @@ const DEFAULTS = {
 const VUF_DRAFT_KEY = "lom.vuf.draft";
 /** A kept copy older than this is ignored: they have moved on. */
 const VUF_DRAFT_MAX_AGE_MS = 60 * 60 * 1000;
+
+/** Which of the three steps the reader has done. */
+export type VufProgress = {
+  specialisation: boolean;
+  location: boolean;
+  outlook: boolean;
+};
+
+/**
+ * Whether answers are waiting for this page from the signup wall — so a phone
+ * panel that holds the calculator can open itself when the reader comes back
+ * from logging in, instead of leaving the answers in a closed panel.
+ */
+export function hasVufDraft(path: string): boolean {
+  try {
+    const raw = window.localStorage.getItem(VUF_DRAFT_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw) as Partial<VufDraft>;
+    return (
+      d.path === path &&
+      Number.isFinite(d.savedAt) &&
+      Date.now() - (d.savedAt as number) <= VUF_DRAFT_MAX_AGE_MS
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The phone panel's answers and outlook, kept on this device.
+ *
+ * The panel unmounts the calculator when it closes, the phone's Back button
+ * leaves the page, and a phone closes the browser tab whenever it likes —
+ * every one of those used to throw away everything typed and the outlook it
+ * produced. Kept here (per page, in localStorage so a closed tab does not lose
+ * it), they are put back the next time the panel opens, outlook included,
+ * without asking the server again. Older than a week, it is let go.
+ */
+const VUF_SESSION_KEY = "lom.vuf.session";
+const VUF_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+type VufSession = Omit<VufDraft, "savedAt"> & {
+  savedAt: number;
+  view: "inputs" | "outlook";
+  result: RoiResult | null;
+  pinLookup: PincodeLookup | null;
+  /** The specialisation list, so the chosen one is named straight away. */
+  specs: Specialization[];
+  /** The inputs `result` was computed from, so it is not asked for again. */
+  calcKey: string | null;
+};
+
+/**
+ * Forget this page's kept answers and outlook — for when the reader closes the
+ * phone panel themselves (X, a tap outside, a swipe down): closing means done,
+ * so it opens fresh next time. The signup wall's copy goes too, or the panel
+ * would reopen itself on the next visit.
+ */
+export function clearVufSaved(path: string): void {
+  try {
+    window.localStorage.removeItem(`${VUF_SESSION_KEY}:${path}`);
+    const raw = window.localStorage.getItem(VUF_DRAFT_KEY);
+    if (raw && (JSON.parse(raw) as Partial<VufDraft>).path === path) {
+      window.localStorage.removeItem(VUF_DRAFT_KEY);
+    }
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+}
+
+/** True when the element is actually laid out (not inside display:none). */
+function isRendered(el: HTMLElement | null): boolean {
+  return !!el && el.getClientRects().length > 0;
+}
 
 type VufDraft = {
   path: string;
@@ -856,8 +935,19 @@ export function PracticeGrowthCalculator({
   // opens again on the same page they are put back once and the copy removed.
   const restoredDraft = useRef(false);
   const draftKept = useRef(false);
+  /** The calculator's outer box; also tells a CSS-hidden copy from the one on screen. */
+  const rootRef = useRef<HTMLElement | null>(null);
+  /** The inputs the result on screen was computed from (see `calcKey`). */
+  const lastCalcKey = useRef<string | null>(null);
+  /** The pincode details put back with the panel, so they are not fetched again. */
+  const restoredPin = useRef<PincodeLookup | null>(null);
 
   useEffect(() => {
+    // A copy hidden by CSS — the homepage's desktop calculator is still in the
+    // page on a phone, under `hidden sm:block` — must not take the answers:
+    // it would remove them before the phone's panel (the copy the reader
+    // actually uses) ever opens. The copy on screen takes them.
+    if (!isRendered(rootRef.current)) return;
     let raw: string | null = null;
     try {
       raw = window.localStorage.getItem(VUF_DRAFT_KEY);
@@ -892,7 +982,56 @@ export function PracticeGrowthCalculator({
     setOpFeeInr(d.opFeeInr);
     setAnnualInpatients(d.annualInpatients);
     setIpFeeInr(d.ipFeeInr);
-    if (d.hasGenerated) setHasGenerated(true);
+    if (d.hasGenerated) {
+      setHasGenerated(true);
+      // Back from logging in / signing up: the phone panel goes straight to
+      // the outlook (the map first) as soon as it is worked out again, rather
+      // than leaving them on the inputs they had already filled in.
+      if (stepFlow) revealOnResult.current = true;
+    }
+    // Mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ─── the phone panel: put back what was there when it last closed ────────
+  useEffect(() => {
+    if (!stepFlow || restoredDraft.current) return;
+    let s: VufSession | null = null;
+    try {
+      const raw = window.localStorage.getItem(`${VUF_SESSION_KEY}:${window.location.pathname}`);
+      s = raw ? (JSON.parse(raw) as VufSession) : null;
+    } catch {
+      s = null;
+    }
+    if (!s || s.path !== window.location.pathname) return;
+    if (!Number.isFinite(s.savedAt) || Date.now() - s.savedAt > VUF_SESSION_MAX_AGE_MS) return;
+    // Treated like a restored draft, so the specialty the page suggests does
+    // not overwrite the reader's own choice when the list loads.
+    restoredDraft.current = true;
+    if (s.specSlug) setSpecSlug(s.specSlug);
+    if (s.locationQuery) {
+      selfSetQuery.current = s.locationQuery;
+      setLocationQuery(s.locationQuery);
+    }
+    if (s.pincode) setPincode(s.pincode);
+    setRadiusKm(s.radiusKm);
+    setAnnualOutpatients(s.annualOutpatients);
+    setOpFeeInr(s.opFeeInr);
+    setAnnualInpatients(s.annualInpatients);
+    setIpFeeInr(s.ipFeeInr);
+    if (s.pinLookup) {
+      restoredPin.current = s.pinLookup;
+      setPinLookup(s.pinLookup);
+    }
+    if (Array.isArray(s.specs) && s.specs.length > 0) setSpecs(s.specs);
+    if (s.result) {
+      setResult(s.result);
+      lastCalcKey.current = s.calcKey;
+    }
+    if (s.hasGenerated) setHasGenerated(true);
+    if (s.view === "outlook" && s.result) setView("outlook");
+    // Mount only: this is the panel opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -1062,6 +1201,13 @@ export function PracticeGrowthCalculator({
     setPlaces([]);
     setPlacesOpen(false);
     setHighlight(-1);
+    // On a touch screen, picking a place is the end of typing: put the
+    // keyboard away so the rest of the form (and the button) can be seen.
+    // A mouse and keyboard user keeps focus in the box, as before.
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    }
   }, []);
 
   const onLocationKeyDown = useCallback(
@@ -1094,6 +1240,12 @@ export function PracticeGrowthCalculator({
 
   // ─── pincode lookup (debounced) ───────────────────────────────────────────
   useEffect(() => {
+    // Put back with the phone panel: already known, nothing to look up.
+    if (restoredPin.current && restoredPin.current.pincode === pincode) {
+      setPinLookup(restoredPin.current);
+      setPinError(null);
+      return;
+    }
     if (!/^\d{6}$/.test(pincode)) {
       setPinLookup(null);
       setPinError(pincode ? "Enter a valid 6-digit pincode" : null);
@@ -1128,6 +1280,17 @@ export function PracticeGrowthCalculator({
   }, [pincode]);
 
   // ─── ROI calculation (debounced; depends on all inputs) ───────────────────
+  /**
+   * The inputs a calculation is asked for, as one comparable value. When the
+   * result on screen was computed from exactly these, nothing is asked again —
+   * an outlook put back when the phone panel reopens is the same answer, and
+   * asking again would spend one of the visitor's free outlooks on nothing.
+   */
+  const calcKey = useMemo(
+    () => JSON.stringify([specSlug, pincode, radiusKm, expectedPatients, practice]),
+    [specSlug, pincode, radiusKm, expectedPatients, practice],
+  );
+
   const computeRoi = useCallback(async () => {
     if (!specSlug || !/^\d{6}$/.test(pincode) || !pinLookup || radiusKm === null) {
       setResult(null);
@@ -1167,6 +1330,7 @@ export function PracticeGrowthCalculator({
 
       if (body?.success && body.data) {
         setResult(body.data as RoiResult);
+        lastCalcKey.current = calcKey;
         // Kept for the dashboard, whose Horizon pane opens on the last outlook
         // a doctor ran. Never awaited and never allowed to throw: it is a
         // convenience, and the calculator must not care whether it worked.
@@ -1202,6 +1366,7 @@ export function PracticeGrowthCalculator({
     practice,
     lockedReason,
     lockedPincode,
+    calcKey,
   ]);
 
   // A different location is a different question, so let it be asked. Without
@@ -1217,12 +1382,59 @@ export function PracticeGrowthCalculator({
   const calcTimer = useRef<number | null>(null);
   useEffect(() => {
     if (!hasGenerated) return;
+    // Already showing the answer to exactly these inputs.
+    if (result && calcKey === lastCalcKey.current) return;
     if (calcTimer.current) window.clearTimeout(calcTimer.current);
     calcTimer.current = window.setTimeout(computeRoi, 250);
     return () => {
       if (calcTimer.current) window.clearTimeout(calcTimer.current);
     };
-  }, [computeRoi, hasGenerated]);
+    // `result` is read, not reacted to: a result landing must not re-ask.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [computeRoi, hasGenerated, calcKey]);
+
+  // ─── the phone panel: keep what is there for when it reopens ─────────────
+  useEffect(() => {
+    if (!stepFlow) return;
+    const s: VufSession = {
+      path: window.location.pathname,
+      savedAt: Date.now(),
+      specSlug,
+      locationQuery,
+      pincode,
+      radiusKm,
+      annualOutpatients,
+      opFeeInr,
+      annualInpatients,
+      ipFeeInr,
+      hasGenerated,
+      view,
+      result,
+      pinLookup,
+      specs,
+      calcKey: result ? lastCalcKey.current : null,
+    };
+    try {
+      window.localStorage.setItem(`${VUF_SESSION_KEY}:${s.path}`, JSON.stringify(s));
+    } catch {
+      /* storage blocked or full: the panel simply starts fresh next time */
+    }
+  }, [
+    stepFlow,
+    specSlug,
+    locationQuery,
+    pincode,
+    radiusKm,
+    annualOutpatients,
+    opFeeInr,
+    annualInpatients,
+    ipFeeInr,
+    hasGenerated,
+    view,
+    result,
+    pinLookup,
+    specs,
+  ]);
 
   /** Everything the outlook is built from, in the order the panel asks for it.
       Nothing is pre-filled, so the button waits for all of it — a projection
@@ -1363,7 +1575,6 @@ export function PracticeGrowthCalculator({
   }, [result, calcLoading, calcError, lockedReason, stepFlow]);
 
   /** Each screen of the step flow opens at its top, inside the panel. */
-  const rootRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!stepFlow) return;
     const root = rootRef.current;
@@ -1480,7 +1691,10 @@ export function PracticeGrowthCalculator({
       className={
         compact
           ? "h-full overflow-hidden rounded-xl bg-ink-800"
-          : "overflow-hidden rounded-[16px] bg-ink-800"
+          : // `overflow-clip` in the phone panel: it clips the rounded corners
+            // just the same, but unlike `overflow-hidden` it does not stop the
+            // Generate button from sticking to the foot of the panel.
+            `${stepFlow ? "overflow-clip" : "overflow-hidden"} rounded-[16px] bg-ink-800`
       }
     >
       <h2 id={gid("growth-title")} className="sr-only">
@@ -1490,7 +1704,13 @@ export function PracticeGrowthCalculator({
       <div className="grid lg:grid-cols-[372px_minmax(0,1fr)]">
         {/* ─────────── LEFT: practice profile ─────────── */}
         <div className={`space-y-2.5 border-b border-white/[0.07] px-4 py-3.5 sm:px-5 lg:flex lg:flex-col lg:border-b-0 lg:border-r ${showOutlook ? "lg:pb-[46px]" : ""} ${onOutlook ? "hidden" : ""} ${onInputs ? "border-b-0" : ""}`}>
-          {inputsIntro}
+          {typeof inputsIntro === "function"
+            ? inputsIntro({
+                specialisation: !!specSlug,
+                location: /^\d{6}$/.test(pincode) && !pinError,
+                outlook: hasGenerated && result !== null,
+              })
+            : inputsIntro}
           {/* Specialization */}
           <div>
             <label
@@ -1512,35 +1732,21 @@ export function PracticeGrowthCalculator({
               </span>
               <span className="sr-only">Begin with the specialisation you practise or intend to pursue.</span>
             </label>
-            <div className="relative mt-2">
-              <select
-                id={gid("growth-specialty")}
-                value={specSlug}
-                onChange={(e) => setSpecSlug(e.target.value)}
-                disabled={lockSpecialty || specs.length === 0}
-                aria-readonly={lockSpecialty}
-                className={`h-[40px] w-full appearance-none rounded-[8.5px] border border-[#4A4A4A] bg-ink-600 px-4 pr-10 text-[14px] font-medium text-white outline-none transition focus:ring-2 focus:ring-accent ${
-                  lockSpecialty ? "cursor-not-allowed opacity-80" : "cursor-pointer"
-                }`}
-              >
-                {/* Disabled so it shows while nothing is chosen but cannot be
-                    chosen back into — there is no such thing as "no specialty". */}
-                <option value="" disabled className="bg-ink-800">
-                  Select a specialisation
-                </option>
-                {specs.map((s) => (
-                  <option key={s.slug} value={s.slug} className="bg-ink-800">
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              {!lockSpecialty ? (
-                <ChevronDown
-                  aria-hidden
-                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60"
-                />
-              ) : null}
-            </div>
+            {/* The site's own dropdown, not the browser's: the list opens
+                inside the field's width, in the brand's terracotta rather than
+                the system blue, and scrolls on its own inside the panel. There
+                is no "no specialty" row to pick back into — the placeholder
+                only shows while nothing is chosen. */}
+            <ThemedSelect
+              id={gid("growth-specialty")}
+              className="mt-2"
+              value={specSlug}
+              onChange={setSpecSlug}
+              options={specs.map((s) => ({ value: s.slug, label: s.label }))}
+              placeholder="Select a specialisation"
+              disabled={lockSpecialty || specs.length === 0}
+              triggerClassName="h-[40px] rounded-[8.5px] border border-[#4A4A4A] bg-ink-600 px-4 text-[14px] font-medium text-white outline-none hover:border-white/30 focus-visible:ring-2 focus-visible:ring-accent"
+            />
           </div>
 
           {/* Practice location */}
@@ -1812,6 +2018,17 @@ export function PracticeGrowthCalculator({
           {/* Opens the panel up the first time. Afterwards every control is live,
               so this becomes a way to re-run rather than the only way to see
               anything — which is why it stays enabled and does not change label. */}
+          {/* Phone panel: the form is longer than the screen, so the button
+              stays pinned to the foot of the panel while the reader scrolls —
+              the next step is always in sight. Everywhere else this wrapper
+              is `contents` and the button sits where it always did. */}
+          <div
+            className={
+              onInputs
+                ? "sticky bottom-0 z-20 -mx-4 space-y-1.5 border-t border-white/[0.07] bg-ink-800/95 px-4 pb-3 pt-2.5 backdrop-blur-sm sm:-mx-5 sm:px-5"
+                : "contents"
+            }
+          >
           <button
             type="button"
             onClick={() => {
@@ -1819,6 +2036,20 @@ export function PracticeGrowthCalculator({
               // calculation — calling it here as well would fire two identical
               // requests. Once armed the effect no longer reacts to this button,
               // so later clicks re-run it directly.
+              // Phone panel: the signup wall and the outlook live on the second
+              // screen. When the free outlooks are used up for this location,
+              // or the answer to exactly these inputs is already there, asking
+              // again changes nothing — so nothing would move and the wall
+              // would never be seen. Go to that screen instead.
+              if (
+                stepFlow &&
+                hasGenerated &&
+                ((lockedReason && lockedPincode === pincode) ||
+                  (result && calcKey === lastCalcKey.current))
+              ) {
+                setView("outlook");
+                return;
+              }
               revealOnResult.current = true;
               if (!hasGenerated) setHasGenerated(true);
               else void computeRoi();
@@ -1849,6 +2080,7 @@ export function PracticeGrowthCalculator({
               {missing[missing.length - 1]} to begin.
             </p>
           )}
+          </div>
 
           {/* Says what is left, and only once there is something to say. Shown
               on the last free location rather than every time, so it lands as a
@@ -1873,7 +2105,7 @@ export function PracticeGrowthCalculator({
             the sticky header and its blur ghosted the nav links. Contained
             here, the column as a whole sits below the header where it belongs,
             and the wall still covers the map inside it. */}
-        <div ref={outputRef} className={`relative z-0 flex min-w-0 scroll-mt-20 flex-col ${onInputs ? "hidden" : ""}`}>
+        <div ref={outputRef} className={`relative z-0 flex min-w-0 scroll-mt-20 flex-col ${onInputs ? "hidden" : ""} ${onOutlook && lockedReason ? "min-h-[440px]" : ""}`}>
           {/* The outlook screen's header: back to the inputs, and what this
               outlook was worked out for, on one line. */}
           {onOutlook ? (
@@ -1897,7 +2129,7 @@ export function PracticeGrowthCalculator({
               nobody should read. Once there is a result the map takes over and
               every overlay comes with it. The overlays need z-index: Leaflet's
               own control layers sit at 1000 in this same stacking context. */}
-          <div className={`relative z-0 flex-1 overflow-hidden bg-[#0f0f10] lg:min-h-[300px] ${onOutlook ? "order-last h-[clamp(320px,92vw,420px)] flex-none" : "min-h-[240px]"}`}>
+          <div className={`relative z-0 flex-1 overflow-hidden bg-[#0f0f10] lg:min-h-[300px] ${onOutlook ? "order-1 h-[clamp(320px,92vw,420px)] flex-none" : "min-h-[240px]"}`}>
             {/* The phone's outlook screen: a bar across the top of the box holds
                 the place, the pincode breakdown button and the radius control,
                 and the map fills the rest — so nothing is laid over the map
@@ -2084,7 +2316,7 @@ export function PracticeGrowthCalculator({
               reading a panel about patients reached and disease burden is not
               being shown a return on investment. */}
           {showOutlook && (
-            <div className={`relative p-3.5 sm:p-4 ${onOutlook ? "order-2 border-b border-white/[0.07]" : "border-t border-white/[0.07]"}`}>
+            <div className={`relative p-3.5 sm:p-4 ${onOutlook ? "order-2 border-t border-white/[0.07]" : "border-t border-white/[0.07]"}`}>
               <span className={`inline-flex items-center gap-2 text-white/85 ${onOutlook ? "mb-2.5 text-[14px] font-semibold" : "absolute -top-[17px] left-5 rounded-t-lg bg-ink-800 px-4 py-2 text-[13px]"}`}>
                 Your Practice Outlook
                 <ChevronDown className="h-3.5 w-3.5 text-white/50" aria-hidden />
@@ -2296,7 +2528,7 @@ export function PracticeGrowthCalculator({
           {/* The CTA is not part of the outlook, so it stays put whether or not
               there is one to read. */}
           {(onCtaClick || ctaLabel) && (
-            <div className="flex justify-center border-t border-white/[0.07] p-4 sm:p-5">
+            <div className={`flex justify-center border-t border-white/[0.07] p-4 sm:p-5 ${onOutlook ? "order-3" : ""}`}>
               {onCtaClick ? (
                 <button
                   type="button"

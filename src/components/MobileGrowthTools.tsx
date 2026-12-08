@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Award, ChevronRight, HelpCircle } from "lucide-react";
 import { HEADER_TOOL_LINKS } from "./HeaderTools";
-import { PracticeGrowthCalculator } from "./PracticeGrowthCalculator";
+import { PracticeGrowthCalculator, clearVufSaved, hasVufDraft } from "./PracticeGrowthCalculator";
+import { VufSteps } from "./VufSteps";
 import { CertificateCard } from "./CertificateCard";
 import { FaqBody } from "./FaqSection";
 import type { SupportContact } from "./FaqGrid";
@@ -55,6 +56,15 @@ export function MobileGrowthTools({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [extra, setExtra] = useState<"certificate" | "faq" | null>(null);
+
+  // Back from logging in or signing up at Visualise your future's wall: the
+  // answers they had typed are waiting, so open the panel they were in rather
+  // than leave them on the homepage looking for it. Phones only — from sm up
+  // the calculator is on the page itself.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (hasVufDraft(window.location.pathname)) setSheetOpen(true);
+  }, []);
   const [main, ...others] = HEADER_TOOL_LINKS;
   if (!main) return null;
   const lead = split(main.label);
@@ -117,33 +127,19 @@ export function MobileGrowthTools({
       })()}
 
       {sheetOpen ? (
-        <BottomSheet title={lead.name} subtitle={lead.about} onClose={() => setSheetOpen(false)}>
+        <BottomSheet
+          title={lead.name}
+          subtitle={lead.about}
+          steady={false}
+          onClose={() => {
+            // Closed by the reader: what was in it goes, it opens fresh next time.
+            clearVufSaved(window.location.pathname);
+            setSheetOpen(false);
+          }}
+        >
           {/* What the tool does and what to do next, before the first field:
               three steps, the last one being the outlook itself. */}
-          <PracticeGrowthCalculator
-            stepFlow
-            inputsIntro={
-          <ol aria-label="How it works" className="mb-1 grid grid-cols-3 gap-1.5">
-            {["Pick specialisation", "Set location", "Generate outlook"].map((text, i) => (
-              <li
-                key={text}
-                className={`flex flex-col gap-1 rounded-xl px-2.5 py-2 ring-1 ${
-                  i === 2 ? "bg-accent/15 ring-accent/30" : "bg-white/[0.04] ring-white/10"
-                }`}
-              >
-                <span
-                  className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10.5px] font-bold tabular-nums ${
-                    i === 2 ? "bg-accent text-white" : "bg-white/10 text-white/80"
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                <span className="text-[clamp(10.5px,3vw,12px)] font-medium leading-snug text-white/80">{text}</span>
-              </li>
-            ))}
-          </ol>
-            }
-          />
+          <PracticeGrowthCalculator stepFlow inputsIntro={(progress) => <VufSteps progress={progress} />} />
         </BottomSheet>
       ) : null}
 

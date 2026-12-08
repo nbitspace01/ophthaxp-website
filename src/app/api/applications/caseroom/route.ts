@@ -4,6 +4,7 @@ import {
   getApplicationById,
   getCaseroomCases,
   getLeadSummary,
+  parseCaseAnswers,
   STEP,
   updateApplication,
   updateLeadFields,
@@ -48,8 +49,17 @@ export async function GET(req: Request) {
 
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
   if (!hasCaseroom(course)) return NextResponse.json({ status: "none", cases: [] });
+
+  // Answers already sent come back with the cases, so returning to Caseroom
+  // (Back from the next step, another device) shows them instead of empty boxes.
+  const withAnswers = async (cases: Array<{ title: string; prompt: string }>) => {
+    const lead = await getLeadSummary(leadId).catch(() => null);
+    return parseCaseAnswers(lead?.caseroomAnswers, cases.length);
+  };
+
   if (!usesAutoCases(course)) {
-    return NextResponse.json({ status: "ready", cases: course?.caseroomCases ?? [] });
+    const cases = course?.caseroomCases ?? [];
+    return NextResponse.json({ status: "ready", cases, answers: await withAnswers(cases) });
   }
 
   const result = await getCaseroomCases(leadId, url.searchParams.get("retry") === "1").catch(() => ({
@@ -57,6 +67,9 @@ export async function GET(req: Request) {
     cases: [],
     error: "We could not prepare your cases just now.",
   }));
+  if (result.status === "ready") {
+    return NextResponse.json({ ...result, answers: await withAnswers(result.cases) });
+  }
   return NextResponse.json(result);
 }
 

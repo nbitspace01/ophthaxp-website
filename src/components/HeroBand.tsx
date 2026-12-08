@@ -51,7 +51,15 @@ const DRIFT_SPEED = 32;
  * on `--near`'s consumers do the smoothing, so the light trails its driver
  * rather than snapping to it.
  */
-export function HeroBand({ strip }: { strip: HeroImage[] }) {
+export function HeroBand({
+  strip,
+  fill = false,
+}: {
+  strip: HeroImage[];
+  /** Fill the box it is placed in (the phone hero's picture area) instead of
+      taking the screen-height-based band height from globals.css. */
+  fill?: boolean;
+}) {
   const bandRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -262,7 +270,7 @@ export function HeroBand({ strip }: { strip: HeroImage[] }) {
   return (
     <div
       ref={bandRef}
-      className="hero-band relative overflow-hidden"
+      className={`hero-band relative overflow-hidden ${fill ? "h-full" : ""}`}
       onPointerMove={handleMove}
       onPointerEnter={handleEnter}
       onPointerLeave={handleLeave}
@@ -272,7 +280,7 @@ export function HeroBand({ strip }: { strip: HeroImage[] }) {
         /* Height lives in globals.css: it is measured against the height of
            the screen, not written in fixed pixels, so the headline and the
            button below it land above the fold on a short laptop. */
-        className="hero-rail-track flex w-max"
+        className={`flex w-max ${fill ? "h-full will-change-transform" : "hero-rail-track"}`}
         /* Matches the resting offset the loop writes, so the very first paint
            is already covered edge to edge instead of opening a gap on the left
            before the loop's first frame lands. */
@@ -288,14 +296,21 @@ export function HeroBand({ strip }: { strip: HeroImage[] }) {
                stagger still runs left to right across the copy on screen. */
             style={{ "--i": i % count } as React.CSSProperties}
             aria-hidden={i >= count}
-            className="hero-bar w-[calc(100vw/3)] shrink-0 sm:w-[calc(100vw/4)] lg:w-[calc(100vw/7)]"
+            /* Phone picture area (`fill`): one Legend across the whole area
+               (62vw, the area's width), soft-edged with no seam, so a face is
+               never split between two narrow columns. */
+            className={
+              fill
+                ? "hero-bar hero-bar-fill w-[62vw] shrink-0"
+                : "hero-bar w-[calc(100vw/3)] shrink-0 sm:w-[calc(100vw/4)] lg:w-[calc(100vw/7)]"
+            }
           >
             <div className="hero-bar-inner">
               <Image
                 src={img.src}
                 alt={i < count ? img.alt : ""}
                 fill
-                sizes="(max-width: 640px) 34vw, (max-width: 1024px) 25vw, 15vw"
+                sizes={fill ? "62vw" : "(max-width: 640px) 34vw, (max-width: 1024px) 25vw, 15vw"}
                 className="object-cover"
                 priority={i < 4}
                 /* The portraits are framed differently from one another, so
@@ -320,7 +335,7 @@ export function HeroBand({ strip }: { strip: HeroImage[] }) {
             </div>
             {/* Warm rim light down both machined edges, brightest on the column
                 the light has reached. */}
-            <span aria-hidden className="hero-bar-rim" />
+            {fill ? null : <span aria-hidden className="hero-bar-rim" />}
           </div>
         ))}
       </div>

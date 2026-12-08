@@ -66,6 +66,11 @@ export interface ApplicationRecord {
   loma_cases?: unknown;
   /** Answers to the course's short SOP questions, as readable text. */
   sop_answers?: string;
+  /**
+   * No Dialogue time was open: the applicant's three convenient times, one per
+   * line ("1. Mon, 15 Dec 2026, 10:00 AM [2026-12-15T10:00]"), for the team.
+   */
+  preferred_slots?: string;
   lead_id?: number | null;
   source?: string;
   return_path?: string;
@@ -540,6 +545,23 @@ export interface LeadSummary {
   amountDueInr: number | null;
   /** Who missed the Dialogue (applicant / legend / both), once Admin records it. */
   dialogueMissedBy: string | null;
+  /** The submitted Caseroom answers, as written to the lead (see parseCaseAnswers). */
+  caseroomAnswers: string | null;
+}
+
+/**
+ * The answers back out of the text the Caseroom submit writes to the lead:
+ * one block per case, "title\nprompt\n\nAnswer:\n<answer>", joined by a rule.
+ * Null when the text does not hold one block per case.
+ */
+export function parseCaseAnswers(text: string | null | undefined, caseCount: number): string[] | null {
+  if (!text || caseCount <= 0) return null;
+  const blocks = text.split("\n\n────────\n\n");
+  if (blocks.length !== caseCount) return null;
+  return blocks.map((block) => {
+    const at = block.lastIndexOf("\n\nAnswer:\n");
+    return at >= 0 ? block.slice(at + "\n\nAnswer:\n".length) : "";
+  });
 }
 
 const numOrNull = (v: unknown) => {
@@ -600,6 +622,7 @@ export async function getLeadSummary(leadId: number): Promise<LeadSummary | null
       creditInr: numOrNull(row.call_fee_credit_inr),
       amountDueInr: numOrNull(row.amount_due_inr),
       dialogueMissedBy: text(row.dialogue_missed_by),
+      caseroomAnswers: typeof row.caseroom_answers === "string" ? row.caseroom_answers : null,
     };
   });
 }

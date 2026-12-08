@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Playfair_Display, Anton, Great_Vibes } from "next/font/google";
 import "./globals.css";
 import { buildMetadata, organizationJsonLd, websiteJsonLd, jsonLdHtml } from "@/lib/seo";
+import { CookieConsent } from "@/components/CookieConsent";
 
 /* UI + body: the geometric-humanist grotesque the Figma sets everything in. */
 const jakarta = Plus_Jakarta_Sans({
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: jsonLdHtml(websiteJsonLd()) }}
         />
         {children}
+        <CookieConsent />
       </body>
     </html>
   );

@@ -23,6 +23,12 @@ interface Props {
   brochureUrl?: string;
   /** The apply button's words; "Apply Now" unless an application is already under way. */
   applyLabel?: string;
+  /**
+   * Show the bar almost as soon as the page moves, not after a screen of
+   * scrolling. For somebody with an application under way, so "Continue
+   * application" is always in reach.
+   */
+  revealEarly?: boolean;
 }
 
 /** The accent pill, shared by the link and the fallback button. */
@@ -43,6 +49,7 @@ export function CourseStickyFooter({
   facultyImageUrl,
   brochureUrl,
   applyLabel = "Apply Now",
+  revealEarly = false,
 }: Props) {
   const [visible, setVisible] = useState(false);
   const [brochureOpen, setBrochureOpen] = useState(false);
@@ -56,7 +63,8 @@ export function CourseStickyFooter({
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const nearBottom = max > 0 && y > max - 240;
-      setVisible(y > window.innerHeight * 0.6 && !nearBottom);
+      const revealAt = window.innerHeight * (revealEarly ? 0.15 : 0.6);
+      setVisible(y > revealAt && !nearBottom);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -65,7 +73,7 @@ export function CourseStickyFooter({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [revealEarly]);
 
   return (
     <>

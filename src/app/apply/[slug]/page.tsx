@@ -14,6 +14,7 @@ import {
 import { findAppointmentForApplication, isBookingConfigured } from "@/lib/bookingApi";
 import { hasRecentFailedPayment } from "@/lib/paymentsApi";
 import { getSessionUser } from "@/lib/session";
+import { isGoogleSignInEnabled } from "@/lib/googleSignIn";
 import { buildMetadata } from "@/lib/seo";
 import { plainName } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export default async function ApplyPage({
   searchParams,
 }: {
   params: { slug: string };
-  searchParams: { step?: string; payment?: string };
+  searchParams: { step?: string; payment?: string; auto?: string };
 }) {
   const user = getSessionUser();
 
@@ -101,16 +102,21 @@ export default async function ApplyPage({
     <>
       <FlowHeader />
       <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-6 sm:py-16">
-      <Link
+      {/* Supporting reading, not a way out: the programme opens in a new tab,
+          so the application stays open here at the step they are on. */}
+      <a
         href={`/programmes/${params.slug}`}
-        aria-label={`Back to ${plainName(course.name)}`}
+        target="_blank"
+        rel="noopener"
+        aria-label={`${plainName(course.name)} programme details (opens in a new tab)`}
         className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-white/70 sm:text-xs sm:tracking-[0.16em]"
       >
         {/* Phones: short, as the programme name is the title right below it
             (a long name cut with "…" could not be read in full there). */}
-        ← Back to <span className="sm:hidden">programme</span>
-        <span className="hidden sm:inline">{plainName(course.name)}</span>
-      </Link>
+        <span className="sm:hidden">Programme details</span>
+        <span className="hidden sm:inline">{plainName(course.name)} · Programme details</span>{" "}
+        <span aria-hidden>↗</span>
+      </a>
 
       {isJourneyComplete(application) ? (
         <JourneyFinished courseName={plainName(course.name)} mentorName={course.mentorName ?? undefined} />
@@ -127,6 +133,8 @@ export default async function ApplyPage({
         caseroomRequired={Boolean(course.caseroomRequired)}
         caseroomCases={course.caseroomCases ?? []}
         caseroomAuto={usesAutoCases(course)}
+        googleEnabled={isGoogleSignInEnabled()}
+        autoContinue={searchParams?.auto === "1"}
         feeInr={
           course.dialogueFeeInr && course.dialogueFeeInr > 0
             ? String(Math.round(course.dialogueFeeInr))
@@ -182,30 +190,31 @@ function JourneyFinished({
   mentorName?: string;
 }) {
   return (
-    <section className="mt-8 rounded-[22px] bg-ink-900/70 p-6 text-center ring-1 ring-white/[0.08] sm:p-8">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
-        <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden />
+    /* Phones: a size smaller all round; from sm up as it was. */
+    <section className="mt-6 rounded-[18px] bg-ink-900/70 p-5 text-center ring-1 ring-white/[0.08] sm:mt-8 sm:rounded-[22px] sm:p-8">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40 sm:h-14 sm:w-14">
+        <CheckCircle2 className="h-5 w-5 text-emerald-400 sm:h-7 sm:w-7" aria-hidden />
       </div>
-      <h1 className="mt-5 font-sans text-[24px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">You&rsquo;re all set</h1>
-      <p className="mt-3 text-sm text-white/75">
+      <h1 className="mt-3.5 font-sans text-[20px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:mt-5 sm:text-[26px]">You&rsquo;re all set</h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:text-sm">
         Your slot for <span className="text-white">{courseName}</span>
         {mentorName ? ` with ${mentorName}` : ""} is booked and your application is with
         the team.
       </p>
-      <p className="mt-3 text-xs text-white/45">
+      <p className="mt-2 text-[11.5px] text-white/45 sm:mt-3 sm:text-xs">
         You&rsquo;ve already applied for this programme, so there&rsquo;s nothing more to do
         here.
       </p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:mt-6 sm:gap-3">
         <Link
           href="/account#applications"
-          className="inline-flex rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+          className="inline-flex rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-accent-deep sm:px-6 sm:py-3 sm:text-[15px]"
         >
           View your application
         </Link>
         <Link
           href="/programmes"
-          className="inline-flex rounded-full border border-white/15 px-6 py-3 text-[15px] font-medium text-white/80 transition hover:border-white/25 hover:text-white"
+          className="inline-flex rounded-full border border-white/15 px-5 py-2.5 text-[13.5px] font-medium text-white/80 transition hover:border-white/25 hover:text-white sm:px-6 sm:py-3 sm:text-[15px]"
         >
           Browse other programmes
         </Link>

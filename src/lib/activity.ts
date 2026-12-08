@@ -6,6 +6,9 @@
  * programme film and running Visualise your future are each recorded here, and
  * Your Match scores the programmes from them (lib/activityMatch.ts).
  *
+ * Recorded only when the visitor has accepted "Personalisation" in the cookie
+ * banner (lib/consent.ts); refusing clears what was kept.
+ *
  * Kept on this device only (localStorage) for now: nothing leaves the browser,
  * and a doctor on a second device starts with the outlook saved on their
  * account. The shape is small and plain so it can move to the account later.
@@ -24,6 +27,8 @@ export interface ActivityEvent {
   /** When, in ms since the epoch. */
   at: number;
 }
+
+import { hasPersonalisationConsent } from "./consent";
 
 const KEY = "lom_activity_v1";
 /** Enough history to know someone, small enough to stay quick. */
@@ -45,6 +50,8 @@ export function readActivity(): ActivityEvent[] {
 /** Record one thing the doctor did. Never throws: tracking must not break a page. */
 export function trackActivity(event: Omit<ActivityEvent, "at">): void {
   if (typeof window === "undefined") return;
+  // Optional storage: only with the visitor's yes from the cookie banner.
+  if (!hasPersonalisationConsent()) return;
   try {
     const now = Date.now();
     const list = readActivity();

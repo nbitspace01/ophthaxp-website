@@ -87,7 +87,7 @@ export function useSheetDrag(
       if (
         e.touches.length !== 1 ||
         !window.matchMedia("(max-width: 639px)").matches ||
-        target.closest("input, select, textarea, [contenteditable]")
+        target.closest('input, select, textarea, [contenteditable], [role="listbox"]')
       ) {
         mode = "skip";
         return;

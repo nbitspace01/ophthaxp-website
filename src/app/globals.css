@@ -825,6 +825,17 @@ body {
 /* Transformed separately from the cell so the cell can keep clipping: the
    column grows into its own frame instead of spilling over the headline or
    opening a gap under the navbar. */
+/* The phone hero's picture area: one Legend at a time, no seam hairlines and
+   no hard edge between two portraits — each fades out at its sides into black,
+   so one face hands over to the next instead of a line running down the
+   middle. */
+.hero-bar-fill {
+  background: #000;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+}
+
 .hero-bar-inner {
   position: absolute;
   inset: 0;

@@ -1,8 +1,9 @@
-import { findCourseByIdOrSlug, hasCaseroom } from "@/lib/courses";
+import { findCourseByIdOrSlug, hasCaseroom, usesAutoCases } from "@/lib/courses";
 import { NextResponse } from "next/server";
 import {
   createLead,
   getApplicationById,
+  getCaseroomCases,
   STEP,
   updateApplication,
 } from "@/lib/applyApi";
@@ -53,12 +54,18 @@ export async function POST(req: Request) {
   const firstName = (application.first_name ?? "").trim();
   const lastName = (application.last_name ?? "").trim();
 
-  if (!firstName || !lastName || !application.email || !application.phone) {
+  // Name and email are always there (the account has them). Mobile and
+  // qualification may not be: an applicant signed in with Google goes straight
+  // on without them. The lead module still requires those fields, so they are
+  // written as "Not provided" rather than left empty.
+  if (!firstName || !application.email) {
     return NextResponse.json(
       { error: "This application is missing details from step 1." },
       { status: 422 },
     );
   }
+  const NOT_PROVIDED = "Not provided";
+  const phone = (application.phone ?? "").trim();
 
   // PDF 1.2: Caseroom comes next only when this course's Legend requires it.
   const course = await findCourseByIdOrSlug(application.course_id).catch(() => null);
@@ -66,11 +73,11 @@ export async function POST(req: Request) {
 
   const leadId = await createLead({
     firstName,
-    lastName,
+    lastName: lastName || "-",
     fullName: `${firstName} ${lastName}`.trim(),
     email: application.email,
-    phone: application.phone,
-    qualification: application.qualification ?? "",
+    phone: phone || NOT_PROVIDED,
+    qualification: application.qualification || NOT_PROVIDED,
     state: application.state ?? "",
     city: application.city ?? "",
     pincode: application.pincode ?? "",
@@ -110,13 +117,24 @@ export async function POST(req: Request) {
     );
   }
 
+  // Cases written for this applicant: start writing them now, so they are
+  // (nearly) ready by the time the Caseroom screen opens. The platform answers
+  // at once ("pending") and writes in the background; a failure here costs
+  // nothing — the Caseroom screen asks again.
+  if (caseroomRequired && usesAutoCases(course)) {
+    await getCaseroomCases(leadId).catch(() => null);
+  }
+
   // Awaited, not fired and forgotten: a serverless function is frozen the
   // moment it responds, and anything still running is killed with it.
-  const whatsapp = await sendApplyWhatsApp({
-    phone: application.phone,
-    firstName,
-    courseName: application.course_name ?? "",
-  });
+  // No mobile number (signed in with Google and skipped it): nothing to send to.
+  const whatsapp = phone
+    ? await sendApplyWhatsApp({
+        phone,
+        firstName,
+        courseName: application.course_name ?? "",
+      })
+    : { attempted: false, ok: false, reason: "No phone number on the application" };
 
   return NextResponse.json({
     ok: true,
