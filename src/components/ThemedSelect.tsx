@@ -41,18 +41,37 @@ export function ThemedSelect({
 
   const selected = options.find((o) => o.value === value);
 
+  /**
+   * Phones: a text box tapped before this list leaves its keyboard up, over
+   * the list, and it stayed up after a choice. Choosing from a list is not
+   * typing, so the keyboard is put away when the list opens and after a pick.
+   */
+  const dismissKeyboard = () => {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches) return;
+    const el = document.activeElement as HTMLElement | null;
+    if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) el.blur();
+  };
+
+  const choose = (next: string) => {
+    onChange(next);
+    setOpen(false);
+    dismissKeyboard();
+  };
+
   useEffect(() => {
     if (!open) return;
-    const onDocPointer = (e: MouseEvent) => {
+    // pointerdown, not mousedown: a tap on an empty part of a phone screen
+    // sends no mousedown, so the list used to stay open there.
+    const onDocPointer = (e: PointerEvent) => {
       if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    document.addEventListener("mousedown", onDocPointer);
+    document.addEventListener("pointerdown", onDocPointer);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDocPointer);
+      document.removeEventListener("pointerdown", onDocPointer);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -93,10 +112,7 @@ export function ThemedSelect({
     } else if (e.key === "Enter") {
       e.preventDefault();
       const next = options[activeIndex];
-      if (next) {
-        onChange(next.value);
-        setOpen(false);
-      }
+      if (next) choose(next.value);
     } else if (e.key === "Home") {
       e.preventDefault();
       setActiveIndex(0);
@@ -118,7 +134,10 @@ export function ThemedSelect({
         aria-haspopup="listbox"
         aria-label={ariaLabel}
         disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          dismissKeyboard();
+          setOpen((v) => !v);
+        }}
         onKeyDown={onTriggerKey}
         className={
           triggerClassName
@@ -171,21 +190,24 @@ export function ThemedSelect({
                 onMouseEnter={() => setActiveIndex(i)}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  onChange(o.value);
-                  setOpen(false);
+                  choose(o.value);
                 }}
+                /* Colours: the chosen row is marked in the accent (tinted row,
+                   accent text and tick); the row under the finger or arrows is
+                   a soft highlight. No solid orange block, which on a phone
+                   (where a tap also "hovers") made a different row look picked. */
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-sm transition",
-                  isActive
-                    ? "bg-accent text-white"
-                    : isSelected
-                      ? "bg-white/[0.06] text-white"
-                      : "text-white/80 hover:bg-white/[0.06]",
+                  "flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-sm transition",
+                  isSelected
+                    ? "bg-accent/15 font-semibold text-accent-soft"
+                    : isActive
+                      ? "bg-white/[0.08] text-white"
+                      : "text-white/80",
                 )}
               >
                 <span className="truncate">{o.label}</span>
                 {isSelected && (
-                  <Check aria-hidden className="h-4 w-4 shrink-0" />
+                  <Check aria-hidden className="h-4 w-4 shrink-0 text-accent" />
                 )}
               </li>
             );

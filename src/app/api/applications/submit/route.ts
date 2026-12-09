@@ -26,6 +26,21 @@ import { getSessionUser } from "@/lib/session";
  * whatever way the fee is collected.
  */
 export async function POST(req: Request) {
+  // A crash below (the platform down, a lead it refuses) used to come back as
+  // an error page, which the form could only show as "Submission failed".
+  // Now it is logged with its reason and the applicant gets a clear message.
+  try {
+    return await submit(req);
+  } catch (error) {
+    console.error("[applications] submit crashed:", error);
+    return NextResponse.json(
+      { error: "We could not submit your application just now. Please try again in a moment." },
+      { status: 502 },
+    );
+  }
+}
+
+async function submit(req: Request) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 

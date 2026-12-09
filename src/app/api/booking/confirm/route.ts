@@ -1,7 +1,7 @@
 import { dialogueFeeForCourse } from "@/lib/courses";
 import { NextResponse } from "next/server";
 import { confirmSlot, findAppointmentToConfirm, isBookingConfigured } from "@/lib/bookingApi";
-import { getApplicationById, STEP, updateApplication } from "@/lib/applyApi";
+import { getApplicationById, preferredCount, STEP, updateApplication } from "@/lib/applyApi";
 import { findPaidPaymentForLead, isPaymentConfigured } from "@/lib/paymentsApi";
 import { getSessionUser } from "@/lib/session";
 
@@ -53,6 +53,36 @@ export async function POST(req: Request) {
   // refused, then a retry), and the platform re-checks the time when confirming.
   const held = await findAppointmentToConfirm(applicationId);
   if (!held) {
+    // No time was open, so the applicant sent three preferred times and pays
+    // first; the team then confirms one (and the applicant is emailed). Here
+    // there is nothing to book yet — only the payment to wait for.
+    if (preferredCount(application.preferred_slots) >= 3) {
+      const leadId = Number(application.lead_id);
+      if (!isPaymentConfigured() || !Number.isInteger(leadId) || leadId <= 0) {
+        return NextResponse.json(
+          { error: "Payments are not available right now. Please try again shortly." },
+          { status: 503 },
+        );
+      }
+      const paid = await findPaidPaymentForLead(leadId, await dialogueFeeForCourse(application.course_id));
+      if (!paid) {
+        return NextResponse.json(
+          { error: "We have not seen your payment yet.", awaitingPayment: true },
+          { status: 402 },
+        );
+      }
+      await updateApplication(
+        applicationId,
+        { current_step: STEP.done, last_seen_at: new Date().toISOString() },
+      ).catch(() => undefined);
+      return NextResponse.json({
+        ok: true,
+        preferred: true,
+        appointment: null,
+        paymentRef: paid.reference,
+        nextStep: STEP.done,
+      });
+    }
     return NextResponse.json(
       { error: "No slot is being held for this application. Please pick a time again." },
       { status: 409 },

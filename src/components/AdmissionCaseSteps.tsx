@@ -42,6 +42,7 @@ export function AdmissionCaseSteps({
   current,
   onCurrentChange,
   onBackToDetails,
+  locked = false,
 }: {
   cases: AdmissionCase[];
   answers: string[];
@@ -54,6 +55,8 @@ export function AdmissionCaseSteps({
   onCurrentChange: (index: number) => void;
   /** Back from the first case: the details step. */
   onBackToDetails?: () => void;
+  /** Dialogue already booked: answers are shown read-only and the last button just moves on. */
+  locked?: boolean;
 }) {
   const legend = (mentorName || "").trim() || "Your Legend";
   const answered = cases.map((_, i) => Boolean((answers[i] ?? "").trim()));
@@ -92,11 +95,18 @@ export function AdmissionCaseSteps({
 
   return (
     <div className="mt-2">
-      <p className="text-[12px] leading-relaxed text-white/55 sm:text-[13px]">
-        Read each case, then write your diagnosis and how you would manage it — as you would in your
-        own clinic. There is no single right answer. Your answers are kept as you go, so you can move
-        back and forth between cases before you submit.
-      </p>
+      {locked ? (
+        <p className="rounded-xl bg-white/[0.04] px-3 py-2 text-[12.5px] leading-relaxed text-white/60 ring-1 ring-white/10 sm:text-[13px]">
+          Your Dialogue is booked — your case answers are locked. You can read them here; press Next to
+          continue.
+        </p>
+      ) : (
+        <p className="text-[12px] leading-relaxed text-white/55 sm:text-[13px]">
+          Read each case, then write your diagnosis and how you would manage it — as you would in your
+          own clinic. There is no single right answer. Your answers are kept as you go, so you can move
+          back and forth between cases before you submit.
+        </p>
+      )}
 
       {c ? (
         <div
@@ -137,10 +147,14 @@ export function AdmissionCaseSteps({
               id={`case-answer-${index}`}
               value={answers[index] ?? ""}
               maxLength={MAX_ANSWER}
-              onChange={(e) => setAnswer(e.target.value)}
+              onChange={(e) => {
+                if (!locked) setAnswer(e.target.value);
+              }}
+              readOnly={locked}
+              aria-readonly={locked || undefined}
               rows={7}
-              placeholder="Write your diagnosis and plan…"
-              className="mt-3 min-h-[9rem] w-full resize-y rounded-xl bg-ink-800 px-4 py-3 text-[15px] leading-relaxed text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-accent/50"
+              placeholder={locked ? "" : "Write your diagnosis and plan…"}
+              className={`${locked ? "cursor-default opacity-75 " : ""}mt-3 min-h-[9rem] w-full resize-y rounded-xl bg-ink-800 px-4 py-3 text-[15px] leading-relaxed text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-accent/50`}
             />
             <p className="mt-2 text-right text-[11.5px] text-white/35">
               {answers[index]?.length ?? 0} / {MAX_ANSWER}
@@ -178,8 +192,8 @@ export function AdmissionCaseSteps({
             <button
               type="button"
               onClick={onSubmit}
-              disabled={!allAnswered || busy}
-              title={allAnswered ? undefined : "Answer every case to submit"}
+              disabled={(!locked && !allAnswered) || busy}
+              title={locked || allAnswered ? undefined : "Answer every case to submit"}
               className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/40 sm:px-5 sm:py-2.5 sm:text-[14px]"
             >
               {busy ? (
@@ -187,6 +201,8 @@ export function AdmissionCaseSteps({
                   <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   Submitting…
                 </>
+              ) : locked ? (
+                <span>Next →</span>
               ) : (
                 <span>Submit<span className="hidden sm:inline">&nbsp;cases</span> →</span>
               )}
@@ -202,7 +218,7 @@ export function AdmissionCaseSteps({
             </button>
           )}
         </div>
-        {isLast && !allAnswered ? (
+        {isLast && !allAnswered && !locked ? (
           <p className="mt-1.5 text-center text-[11.5px] text-white/45">
             Answer every case to submit and book your Dialogue.
           </p>

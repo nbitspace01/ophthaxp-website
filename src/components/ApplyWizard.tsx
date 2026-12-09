@@ -8,7 +8,7 @@ import { ThemedSelect } from "@/components/ThemedSelect";
 import { AdmissionCaseSteps } from "@/components/AdmissionCaseSteps";
 import { SlotChoiceHint } from "@/components/SlotChoiceHint";
 import { BottomSheet } from "@/components/BottomSheet";
-import { PreferredTimes } from "@/components/PreferredTimes";
+import { choiceLabel, parsePreferred, PreferredTimes } from "@/components/PreferredTimes";
 import { GoogleMark } from "@/components/LoginForm";
 import { keepPhoneChars } from "@/lib/utils";
 
@@ -270,6 +270,8 @@ export function ApplyWizard({
   const [preferredSaved, setPreferredSaved] = useState<string | undefined>(
     application?.preferred_slots,
   );
+  /** The three preferred times sent, when no Dialogue time was open. */
+  const preferredChoices = parsePreferred(preferredSaved);
 
   // ─── refresh-safe drafts ───────────────────────────────────────────────────
   // Nothing on step 1 reaches the server until Continue (which also submits),
@@ -657,6 +659,9 @@ export function ApplyWizard({
    * writing on the platform (about half a minute), later asks just read them;
    * they are kept on the application, so coming back shows the same cases.
    */
+  const lockedRef = useRef(false);
+  lockedRef.current = Boolean(booked);
+
   const loadCases = useCallback(
     async (retry = false) => {
       if (!applicationId) return;
@@ -673,9 +678,10 @@ export function ApplyWizard({
           if (data?.status === "ready" && Array.isArray(data.cases) && data.cases.length) {
             setCases(data.cases);
             const sent: string[] = Array.isArray(data.answers) ? data.answers : [];
+            // Once booked the saved answers are the only ones that count.
             setCaseAnswers((prev) =>
               data.cases.map((_: unknown, i: number) =>
-                String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""),
+                !lockedRef.current && String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""),
               ),
             );
             setCasesState("ready");
@@ -694,7 +700,7 @@ export function ApplyWizard({
         } catch {
           // A dropped request is just asked again.
         }
-        await new Promise((r) => setTimeout(r, 4000));
+        await new Promise((r) => setTimeout(r, 2500));
       }
       setCasesError(
         "Preparing your cases is taking longer than usual. Please press Try again, or come back in a few minutes — your application is saved.",
@@ -708,6 +714,17 @@ export function ApplyWizard({
     if (step === 2 && caseroomOn && caseroomAuto && casesState === "idle") void loadCases();
   }, [step, caseroomOn, caseroomAuto, casesState, loadCases]);
 
+  // Start writing the cases as soon as the application is sent, so they are
+  // usually ready by the time the applicant opens Caseroom. One ask only: the
+  // first ask starts the writing; step 2 then just reads them.
+  const casesWarmed = useRef(false);
+  useEffect(() => {
+    if (casesWarmed.current || !submitted || !applicationId || !caseroomOn || !caseroomAuto) return;
+    if (step === 2 || casesState !== "idle") return;
+    casesWarmed.current = true;
+    void fetch(`/api/applications/caseroom?id=${applicationId}`, { cache: "no-store" }).catch(() => undefined);
+  }, [submitted, applicationId, caseroomOn, caseroomAuto, step, casesState]);
+
   // The course's own (hand-written) cases are on the page already; only the
   // answers sent earlier need fetching, once, when Caseroom opens.
   const answersFetched = useRef(false);
@@ -720,7 +737,9 @@ export function ApplyWizard({
         const sent: string[] = Array.isArray(data?.answers) ? data.answers : [];
         if (!sent.length) return;
         setCaseAnswers((prev) =>
-          cases.map((_, i) => (String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""))),
+          cases.map((_, i) =>
+            !lockedRef.current && String(prev[i] ?? "").trim() ? prev[i] : String(sent[i] ?? ""),
+          ),
         );
       })
       .catch(() => undefined);
@@ -728,6 +747,12 @@ export function ApplyWizard({
 
   const submitCases = async () => {
     if (!applicationId) return setErrorMsg("Your application could not be found.");
+    // Already booked: the answers are locked, so there is nothing to save —
+    // just carry on to the next step instead of showing an error.
+    if (booked) {
+      setErrorMsg(null);
+      return goTo(3);
+    }
     if (!cases.length) return setErrorMsg("Your cases are still being prepared.");
     const missing = cases.findIndex((_, i) => !(caseAnswers[i] ?? "").trim());
     if (missing >= 0) {
@@ -1261,7 +1286,7 @@ export function ApplyWizard({
             <StepIntro
               title="A few short questions"
               why={`${mentorName || "Your Legend"} reads these to understand where you are in your practice and what you hope to take from the programme.`}
-              action="Answer each question in a few lines and press Continue — that sends your application. Use Back to change your details first."
+              action="Answer each in a few lines, then press Continue to send your application."
             />
           ) : (
             <StepIntro
@@ -1269,7 +1294,7 @@ export function ApplyWizard({
               why={`So ${mentorName || "your Legend"} and our admissions team know who you are and how to reach you before your Dialogue.`}
               action={
                 submitted
-                  ? "Your details have been sent. Continue to the next step."
+                  ? undefined /* the lock note below already says it */
                   : user
                     ? "You're signed in, so everything below is optional — add your mobile number if you'd like a call or WhatsApp from us, then press Continue."
                     : sopQuestions.length
@@ -1514,7 +1539,11 @@ export function ApplyWizard({
           <StepIntro
             title="Caseroom"
             why={`${mentorName || "Your Legend"} uses ${cases.length === 1 ? "this case" : "these cases"} to see how you think through a real clinical decision — the reasoning you will talk through together in your Dialogue.`}
-            action={`Answer ${cases.length === 1 ? "the case" : "every case"}, then submit. You can move between cases and change your answers until you submit; then you pick your Dialogue time.`}
+            action={
+              booked
+                ? undefined /* the case view shows its own "answers are locked" note */
+                : `Answer ${cases.length === 1 ? "the case" : "every case"}, then submit. You can change answers until you submit.`
+            }
           />
           {casesState === "loading" || casesState === "idle" ? (
             <div className="mt-6 rounded-xl bg-ink-800 px-4 py-6 text-center ring-1 ring-white/10" role="status">
@@ -1545,6 +1574,7 @@ export function ApplyWizard({
               current={caseIndex}
               onCurrentChange={setCaseIndex}
               onBackToDetails={() => goTo(1)}
+              locked={Boolean(booked)}
             />
           ) : null}
           {/* Back to the details is the "1 · Bio" step above the cases; while
@@ -1599,10 +1629,11 @@ export function ApplyWizard({
               title={`Pick a time with ${mentorName || "your Legend"}`}
               why={`Your Dialogue is a one-to-one conversation with ${mentorName || "your Legend"} — it is how admission to the programme is decided.`}
               action={
-                // No time open (or no calendar): say what to do here instead.
+                // No time open (or no calendar): no box here — the preferred
+                // times card below says what to do.
                 (!loadingSlots && slots && slotRows.length === 0 && !slotsError) || !hasLegendCalendar
-                  ? `No times are free right now — tell us three times that suit you below, and we'll arrange your Dialogue with ${mentorName || "your Legend"}.`
-                  : `Choose one of the times ${mentorName || "your Legend"} is free and confirm it. It goes into both your calendars and is held for you while you pay.`
+                  ? undefined
+                  : "Pick a free time and confirm it. It is held for you while you pay."
               }
             />
           )}
@@ -1697,6 +1728,19 @@ export function ApplyWizard({
                     subtitle={slots?.[0]?.timeZone || booked?.timeZone ? `Times shown in ${slots?.[0]?.timeZone || booked?.timeZone}` : undefined}
                     onClose={() => setTimesOpen(false)}
                   >
+                    {/* Phones: Refresh lives here, beside the times it reloads,
+                        rather than on its own under the step's buttons. */}
+                    <div className="-mt-1 mb-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setSlots(null)}
+                        disabled={busy || loadingSlots}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-[12.5px] font-medium text-white/70 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${loadingSlots ? "animate-spin" : ""}`} aria-hidden />
+                        Refresh times
+                      </button>
+                    </div>
                     {slotPicker(true)}
                   </BottomSheet>
                 ) : null}
@@ -1738,8 +1782,13 @@ export function ApplyWizard({
                     <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
                       <ArrowLeft className="h-4 w-4" aria-hidden /> Back
                     </button>
-                    {/* Nothing to confirm when no time is open: the preferred
-                        times above are the way on. */}
+                    {/* No time open: once the three preferred times are sent,
+                        they pay now; the team then confirms one and emails them. */}
+                    {!slotRows.some((row) => row.slot) && preferredChoices.length >= 3 ? (
+                      <PrimaryButton busy={false} busyLabel="" onClick={() => goTo(4)} type="button">
+                        <span className="whitespace-nowrap">Continue to pay</span>
+                      </PrimaryButton>
+                    ) : null}
                     {slotRows.some((row) => row.slot) ? (
                       <PrimaryButton
                         busy={busy}
@@ -1755,14 +1804,16 @@ export function ApplyWizard({
                   </>
                 )}
                 {slots && !loadingSlots ? (
-                  /* Phones: an icon, so it sits on the same line as Confirm. */
+                  /* Phones with times on offer: Refresh is inside the "Pick a
+                     time" popup instead, so it is hidden here. With no times
+                     (or a held time) it stays, as the only way to reload. */
                   <button
                     type="button"
                     onClick={() => setSlots(null)}
                     disabled={busy}
                     aria-label="Refresh times"
                     title="Refresh times"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:px-5 sm:py-3 sm:text-sm sm:font-medium"
+                    className={`${slotRows.length > 0 && !booked ? "hidden sm:inline-flex" : "inline-flex"} h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:px-5 sm:py-3 sm:text-sm sm:font-medium`}
                   >
                     <RefreshCw className="h-4 w-4 sm:hidden" aria-hidden />
                     <span className="hidden sm:inline">Refresh times</span>
@@ -1779,13 +1830,20 @@ export function ApplyWizard({
           <StepIntro
             title="Confirm and pay"
             why={`The Dialogue fee confirms your time with ${mentorName || "your Legend"}. If you join the programme, it is adjusted in full against the programme fee.`}
-            action="Check the details below, then pay on our payment provider's secure page to confirm your call."
+            action="Check the details below, then press Pay to confirm your call."
             compact
           />
           <dl className="mt-1 grid gap-2.5 rounded-xl bg-ink-800 px-4 py-3 text-[13px] ring-1 ring-white/10 sm:gap-2 sm:py-3.5 [&_dd]:!text-[13px] [&_dt]:!text-[10.5px] sm:[&_dt]:!text-[13px]">
             <Row label="Programme" value={courseName} />
             <Row label="Legend" value={mentorName || "—"} />
-            <Row label="Your slot" value={booked?.label || slot?.label || "your selected time"} />
+            {!booked && !slot && preferredChoices.length >= 3 ? (
+              <Row
+                label="Your preferred times"
+                value={preferredChoices.map((c) => choiceLabel(c)).join("\n")}
+              />
+            ) : (
+              <Row label="Your slot" value={booked?.label || slot?.label || "your selected time"} />
+            )}
             <Row label="Booking fee" value={feeInr ? `₹${feeInr}` : "—"} strong />
           </dl>
 
@@ -1825,9 +1883,20 @@ export function ApplyWizard({
 
           {!confirming && !paymentStalled ? (
             <p className="mt-3 text-xs text-white/45">
-              This time is held for you. It goes into {mentorName || "your Legend"}&rsquo;s
-              calendar once the fee is paid. You&rsquo;ll pay on our payment provider&rsquo;s
-              own secure page and come straight back here.
+              {!booked && !slot && preferredChoices.length >= 3 ? (
+                <>
+                  After you pay, our team confirms one of your preferred times with{" "}
+                  {mentorName || "your Legend"} and emails you the final time — no further
+                  payment. You&rsquo;ll pay on our payment provider&rsquo;s own secure page and
+                  come straight back here.
+                </>
+              ) : (
+                <>
+                  This time is held for you. It goes into {mentorName || "your Legend"}&rsquo;s
+                  calendar once the fee is paid. You&rsquo;ll pay on our payment provider&rsquo;s
+                  own secure page and come straight back here.
+                </>
+              )}
             </p>
           ) : null}
 
@@ -1875,19 +1944,39 @@ export function ApplyWizard({
               <CheckCircle2 className="h-5 w-5 text-emerald-400 sm:h-7 sm:w-7" aria-hidden />
             </div>
             <h2 className="mt-3.5 font-sans text-[20px] font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:mt-5 sm:text-[26px]">You&rsquo;re all set</h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:text-sm">
-              Your call with {mentorName || "your Legend"}
-              {booked ? (
-                <>
-                  {" "}
-                  on <span className="text-white">{booked.label}</span>
-                </>
-              ) : null}{" "}
-              is booked and your application is with the team.
-            </p>
-            <p className="mt-2 text-[11.5px] text-white/45 sm:mt-3 sm:text-xs">
-              Your fee is paid, the call is in your calendar and your Legend has it in theirs.
-            </p>
+            {!booked && preferredChoices.length >= 3 ? (
+              /* Paid for preferred times: the team confirms one, then emails. */
+              <>
+                <p className="mt-2 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:text-sm">
+                  Your fee is paid. We&rsquo;ll confirm one of your preferred times with{" "}
+                  {mentorName || "your Legend"} and email you the final time.
+                </p>
+                <ul className="mx-auto mt-3 grid max-w-xs gap-1.5 text-left">
+                  {preferredChoices.map((c, i) => (
+                    <li key={i} className="rounded-lg bg-ink-800 px-3 py-2 text-[13px] text-white ring-1 ring-white/10">
+                      <span className="mr-2 text-white/40">{i + 1}.</span>
+                      {choiceLabel(c)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:text-sm">
+                  Your call with {mentorName || "your Legend"}
+                  {booked ? (
+                    <>
+                      {" "}
+                      on <span className="text-white">{booked.label}</span>
+                    </>
+                  ) : null}{" "}
+                  is booked and your application is with the team.
+                </p>
+                <p className="mt-2 text-[11.5px] text-white/45 sm:mt-3 sm:text-xs">
+                  Your fee is paid, the call is in your calendar and your Legend has it in theirs.
+                </p>
+              </>
+            )}
             {paymentRef ? (
               <p className="mt-3 break-all font-mono text-[11px] text-white/35">
                 Payment reference {paymentRef}
@@ -1983,7 +2072,8 @@ function StepIntro({
 }: {
   title: string;
   why: string;
-  action: string;
+  /** The highlighted "what to do" box; left out when empty. */
+  action?: string;
   /** Smaller text (Confirm and pay), so the details and Pay sit higher. */
   compact?: boolean;
 }) {
@@ -2001,13 +2091,15 @@ function StepIntro({
       >
         {why}
       </p>
-      <p
-        className={`mt-2 rounded-xl bg-accent/[0.08] px-3 py-2 text-[11.5px] leading-relaxed text-white/80 ring-1 ring-accent/20 sm:mt-2.5 ${
-          compact ? "sm:text-[12px]" : "sm:text-[13px]"
-        }`}
-      >
-        {action}
-      </p>
+      {action ? (
+        <p
+          className={`mt-2 rounded-xl bg-accent/[0.08] px-3 py-2 text-[11.5px] leading-relaxed text-white/80 ring-1 ring-accent/20 sm:mt-2.5 ${
+            compact ? "sm:text-[12px]" : "sm:text-[13px]"
+          }`}
+        >
+          {action}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -2041,7 +2133,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="grid gap-0.5 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
       <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45 sm:shrink-0 sm:text-sm sm:font-normal sm:normal-case sm:tracking-normal sm:text-white/50">{label}</dt>
-      <dd className={`min-w-0 break-words text-white sm:text-right ${strong ? "text-[16px] font-bold sm:text-sm sm:font-semibold" : "text-[14.5px] font-medium sm:text-sm sm:font-normal"}`}>{value}</dd>
+      <dd className={`min-w-0 whitespace-pre-line break-words text-white sm:text-right ${strong ? "text-[16px] font-bold sm:text-sm sm:font-semibold" : "text-[14.5px] font-medium sm:text-sm sm:font-normal"}`}>{value}</dd>
     </div>
   );
 }

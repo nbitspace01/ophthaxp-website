@@ -8,7 +8,7 @@ import {
   isPaymentConfigured,
 } from "@/lib/paymentsApi";
 import { findAppointmentForApplication, isBookingConfigured } from "@/lib/bookingApi";
-import { getApplicationById } from "@/lib/applyApi";
+import { getApplicationById, preferredCount } from "@/lib/applyApi";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -105,17 +105,18 @@ export async function POST(req: Request) {
     );
   }
 
-  // There has to be a held time to pay for. Paying first and picking a slot
-  // afterwards would mean taking money for a call we might not be able to
-  // seat.
+  // There has to be something to pay for: a held time, or — when no time was
+  // open — the three preferred times the applicant sent. Those are paid for
+  // now, and the team then confirms one of them (no second payment).
   const held = await findAppointmentForApplication(applicationId);
-  if (!held) {
+  const preferredOnly = !held && preferredCount(application.preferred_slots) >= 3;
+  if (!held && !preferredOnly) {
     return NextResponse.json(
       { error: "Your time is no longer being held. Please pick another." },
       { status: 409 },
     );
   }
-  if (held.status === "confirmed") {
+  if (held?.status === "confirmed") {
     return NextResponse.json({ ok: true, alreadyPaid: true, appointment: held });
   }
 
@@ -123,14 +124,14 @@ export async function POST(req: Request) {
   // for one call is the worst outcome available here.
   const existing = await findPaidPaymentForLead(leadId, feeInr);
   if (existing) {
-    return NextResponse.json({ ok: true, alreadyPaid: true, appointment: held });
+    return NextResponse.json({ ok: true, alreadyPaid: true, appointment: held ?? null });
   }
 
   // Paid but not yet settled by the provider: the money is already blocked, so
   // a second checkout would charge twice. Wait for that payment instead.
   const pending = await findPendingPaymentForLead(leadId, feeInr);
   if (pending) {
-    return NextResponse.json({ ok: true, alreadyPaid: true, pending: true, appointment: held });
+    return NextResponse.json({ ok: true, alreadyPaid: true, pending: true, appointment: held ?? null });
   }
 
   const firstName = (application.first_name ?? "").trim();

@@ -150,7 +150,9 @@ export function Footer() {
           contents, same animation. From sm up, the tall track as designed. */}
       <div
         ref={sectionRef}
-        className="relative [--fh:clamp(460px,72svh,620px)] h-[calc(var(--fh)_+_60svh)] sm:h-[200vh]"
+        /* Phones: a shorter panel and less scroll before it (was 72svh panel +
+           60svh of travel, which left a long empty gap above the picture). */
+        className="relative [--fh:clamp(400px,60svh,540px)] h-[calc(var(--fh)_+_25svh)] sm:h-[200vh]"
       >
         {/* `svh`: on a phone `vh` counts the screen with the address bar
             hidden, so the pinned scene ran taller than what is visible and its
@@ -205,7 +207,9 @@ export function Footer() {
               }}
             />
             {/* Seamless blend into the dark page above */}
-            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink-950 via-ink-950/70 to-transparent" />
+            {/* Phones: a short fade, so the picture starts right under the
+                section above instead of after a band of black. */}
+            <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-ink-950 via-ink-950/70 to-transparent sm:h-40" />
           </div>
 
           {/* ── Giant brand word (rises up from behind the foreground) ── */}

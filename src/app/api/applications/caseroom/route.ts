@@ -98,9 +98,21 @@ export async function POST(req: Request) {
   }
   // The cases answered are the ones this applicant was given: written for them
   // (kept on their application), or the course's own.
+  // Both reads at once (they don't depend on each other) to keep Submit quick.
+  const auto = usesAutoCases(course);
+  const [given, existingLead] = await Promise.all([
+    auto ? getCaseroomCases(leadId).catch(() => null) : Promise.resolve(null),
+    getLeadSummary(leadId).catch(() => null),
+  ]);
+
+  // Already booked: the answers sent before stay as they are (locked), and the
+  // applicant simply moves on instead of being stopped with an error.
+  if (existingLead?.status && existingLead.status !== "new") {
+    return NextResponse.json({ ok: true, locked: true, nextStep: STEP.booking });
+  }
+
   let cases = course?.caseroomCases ?? [];
-  if (usesAutoCases(course)) {
-    const given = await getCaseroomCases(leadId).catch(() => null);
+  if (auto) {
     if (given?.status !== "ready" || !given.cases.length) {
       return NextResponse.json(
         { error: "Your cases are still being prepared. Please wait a moment and try again." },
@@ -116,14 +128,6 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: `Please answer ${cases[missing].title || `case ${missing + 1}`} before continuing.` },
       { status: 422 },
-    );
-  }
-
-  const lead = await getLeadSummary(leadId).catch(() => null);
-  if (lead?.status && lead.status !== "new") {
-    return NextResponse.json(
-      { error: "Your Dialogue is already booked, so your case answers can no longer change." },
-      { status: 409 },
     );
   }
 

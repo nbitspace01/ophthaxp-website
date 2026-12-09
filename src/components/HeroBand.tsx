@@ -19,6 +19,9 @@ const IDLE_RESUME = 900;
     same rate; a fixed duration would race on the narrow one. Slow enough to
     read as drift rather than as a carousel that wants clicking. */
 const DRIFT_SPEED = 32;
+/** Phones (`fill`): one portrait fills the picture area, so at the desktop
+    speed it looked almost still; it moves about three times as fast there. */
+const PHONE_DRIFT_SPEED = 95;
 
 /**
  * HeroBand — the strip of mentor portraits, lit like the CRED hero, drifting
@@ -60,6 +63,8 @@ export function HeroBand({
       taking the screen-height-based band height from globals.css. */
   fill?: boolean;
 }) {
+  const speedRef = useRef(DRIFT_SPEED);
+  speedRef.current = fill ? PHONE_DRIFT_SPEED : DRIFT_SPEED;
   const bandRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -168,7 +173,7 @@ export function HeroBand({
       const { halfW } = geomRef.current;
       if (motionRef.current && !pausedRef.current && dt > 0 && halfW > 0) {
         progRef.current =
-          (progRef.current + ((dt / 1000) * DRIFT_SPEED) / halfW) % 1;
+          (progRef.current + ((dt / 1000) * speedRef.current) / halfW) % 1;
         draw();
       }
 

@@ -18,7 +18,9 @@ export function HomeRoiSection({
     <section
       id="roi"
       aria-labelledby="roi-title"
-      className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 sm:py-14 lg:px-14"
+      /* Phones: little space under the closing buttons, so the footer follows
+         straight on. From sm up as designed. */
+      className="mx-auto max-w-[1440px] px-5 pb-2 pt-8 sm:px-10 sm:py-14 lg:px-14"
     >
       {/* Phones open Visualise your future from Growth tools, so the heading
           and the calculator are shown from sm up only; the closing CTA below

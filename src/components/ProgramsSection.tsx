@@ -354,7 +354,7 @@ export function ProgramsSection({
                 <Link
                   key={courseSlug}
                   href={`/programmes/${courseSlug}`}
-                  className="group relative aspect-[306/430] w-[56vw] min-w-[176px] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:aspect-[306/482] sm:w-[306px] sm:hover:-translate-y-1 sm:hover:border-accent/60"
+                  className="group relative aspect-[306/470] w-[56vw] min-w-[176px] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:aspect-[306/482] sm:w-[306px] sm:hover:-translate-y-1 sm:hover:border-accent/60"
                 >
                   {isNew && (
                     <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
@@ -404,7 +404,7 @@ export function ProgramsSection({
         {pageCount > 1 && activePage < pageCount - 1 ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute right-[calc(50%-50vw)] top-0 z-[5] h-[min(351px,max(247px,78.7vw))] w-10 bg-gradient-to-l from-black to-transparent sm:h-[482px] sm:w-28"
+            className="pointer-events-none absolute right-[calc(50%-50vw)] top-0 z-[5] h-[min(384px,max(270px,86vw))] w-10 bg-gradient-to-l from-black to-transparent sm:h-[482px] sm:w-28"
           />
         ) : null}
 

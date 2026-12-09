@@ -12,8 +12,7 @@ import { useEffect, useRef } from "react";
  */
 
 const ROW = 40;
-const VISIBLE = 5; // rows on show; the middle one is chosen
-const PAD = ((VISIBLE - 1) / 2) * ROW;
+const VISIBLE = 5; // rows on show by default; the middle one is chosen
 
 export function WheelColumn({
   items,
@@ -21,6 +20,7 @@ export function WheelColumn({
   onChange,
   label,
   className = "",
+  rows = VISIBLE,
 }: {
   items: string[];
   index: number;
@@ -28,7 +28,10 @@ export function WheelColumn({
   /** Read out by screen readers ("Day", "Hour", …). */
   label: string;
   className?: string;
+  /** Rows on show (odd); fewer makes a shorter wheel, e.g. 3 in a small popup. */
+  rows?: number;
 }) {
+  const PAD = ((rows - 1) / 2) * ROW;
   const ref = useRef<HTMLDivElement>(null);
   const settle = useRef<number | undefined>(undefined);
   const current = useRef(index);
@@ -80,7 +83,7 @@ export function WheelColumn({
         }
       }}
       className={`no-scrollbar relative snap-y snap-mandatory overflow-y-scroll overscroll-contain outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_30%,#000_70%,transparent)] ${className}`}
-      style={{ height: ROW * VISIBLE, paddingTop: PAD, paddingBottom: PAD }}
+      style={{ height: ROW * rows, paddingTop: PAD, paddingBottom: PAD }}
     >
       {items.map((text, i) => {
         const away = Math.abs(i - index);

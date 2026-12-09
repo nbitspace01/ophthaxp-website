@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarClock, Check, ChevronRight, Pencil } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, Clock, Pencil } from "lucide-react";
 import { BottomSheet } from "./BottomSheet";
 import { WheelColumn, WheelGroup } from "./WheelPicker";
 
@@ -13,7 +13,9 @@ import { WheelColumn, WheelGroup } from "./WheelPicker";
  * admin screens show them as written, each with its machine-readable time in
  * brackets so the form can be opened again and changed:
  *
- *   1. Mon, 15 Dec 2026 · 10:00 AM IST [2026-12-15T10:00]
+ *   1. Mon, 15 Dec 2026 · 10:00 AM [2026-12-15T10:00]
+ *
+ * (Older entries end "… AM IST [...]"; only the bracket is ever read back.)
  *
  * The same rules as a booked call: inside 9:00 AM – 7:00 PM (the last start is
  * 6:30 PM, so a 30-minute call ends by 7:00), at least 24 hours from now, and
@@ -45,7 +47,7 @@ function timeLabel(time: string): string {
   return `${hh}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** "Mon, 15 Dec 2026 · 10:00 AM IST". */
+/** "Mon, 15 Dec 2026 · 10:00 AM" (India time; the site serves India only, so no zone mark). */
 export function choiceLabel(c: Choice): string {
   const [y, mo, d] = c.date.split("-").map(Number);
   const day = new Intl.DateTimeFormat("en-GB", {
@@ -55,7 +57,7 @@ export function choiceLabel(c: Choice): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, mo - 1, d)));
-  return `${day} · ${timeLabel(c.time)} IST`;
+  return `${day} · ${timeLabel(c.time)}`;
 }
 
 export function formatPreferred(choices: Choice[]): string {
@@ -236,11 +238,11 @@ export function PreferredTimes({
     <div className="mt-5 rounded-xl bg-ink-800 p-4 ring-1 ring-white/10">
       <p className="flex items-center gap-2 text-sm font-semibold text-white">
         <CalendarClock className="h-4 w-4 text-accent-soft" aria-hidden />
-        No times are open right now
+        Choose three times that suit you
       </p>
       <p className="mt-1.5 text-[13px] leading-relaxed text-white/65">
-        Tell us three times that suit you and we&rsquo;ll arrange your Dialogue with {legendName}.
-        Between 9:00 AM and 7:00 PM, at least 24 hours from now.
+        We&rsquo;ll confirm one of them with {legendName} and email you. Between 9:00 AM and
+        7:00 PM, at least 24 hours from now.
       </p>
 
       {/* Each option is one row; tapping it opens the wheels (a bottom panel on
@@ -291,8 +293,61 @@ export function PreferredTimes({
           onClose={() => setWheelFor(null)}
         >
           <div className="px-1 pb-1">
+            {/* Which of the three options this is: the open one is the long dot. */}
+            <div className="flex items-center justify-center gap-1.5" aria-hidden>
+              {choices.map((c, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === wheelFor ? "w-6 bg-accent" : c.date && c.time ? "w-1.5 bg-accent/50" : "w-1.5 bg-white/20"
+                  }`}
+                />
+              ))}
+            </div>
+
+            {/* What is being chosen, read as it is turned. */}
+            {(() => {
+              const [dayPart, timePart] = choiceLabel({ date: pick.date, time: hhmm(pick.hour, pick.min) }).split(" · ");
+              return (
+                <div
+                  aria-live="polite"
+                  className="mt-2.5 flex items-center gap-2.5 rounded-xl bg-gradient-to-br from-accent/25 via-accent/[0.08] to-transparent p-2.5 ring-1 ring-accent/35 sm:mt-3 sm:gap-3 sm:rounded-2xl sm:p-4"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/90 text-white shadow-[0_8px_20px_-8px_rgba(183,90,68,0.9)] sm:h-11 sm:w-11 sm:rounded-xl">
+                    <CalendarClock className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold leading-tight text-white sm:text-[18px]">
+                      {dayPart.replace(/ \d{4}$/, "")}
+                      <span className="font-semibold text-accent-soft"> · {timePart}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[12px] text-white/60 sm:text-[13px]">
+                      30 min with {legendName || "your Legend"}
+                    </span>
+                  </span>
+                </div>
+              );
+            })()}
+
+            {/* Column headings over the wheels. */}
+            <div
+              className="mt-3 grid gap-1 px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40 sm:mt-4 sm:text-[10.5px]"
+              style={{ gridTemplateColumns: "1.6fr 1fr 0.8fr" }}
+              aria-hidden
+            >
+              <span>Day</span>
+              <span>Hour</span>
+              <span>Min</span>
+            </div>
+            <div className="relative mt-1 rounded-xl bg-black/30 px-1.5 py-0.5 ring-1 ring-white/[0.06] sm:rounded-2xl sm:py-1">
+              {/* An accent edge on the chosen row, over the shared band. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute left-1.5 top-1/2 z-10 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent"
+              />
             <WheelGroup columns="1.6fr 1fr 0.8fr">
               <WheelColumn
+                rows={3}
                 label="Day"
                 items={range.days.map(dayLabel)}
                 index={Math.max(0, range.days.indexOf(pick.date))}
@@ -302,6 +357,7 @@ export function PreferredTimes({
                   different list, so the wheel starts afresh on it. */}
               <WheelColumn
                 key={`h-${pick.date}`}
+                rows={3}
                 label="Hour"
                 items={wheelHours.map(hourLabel)}
                 index={Math.max(0, wheelHours.indexOf(pick.hour))}
@@ -309,21 +365,25 @@ export function PreferredTimes({
               />
               <WheelColumn
                 key={`m-${pick.date}-${pick.hour}`}
+                rows={3}
                 label="Minutes"
                 items={wheelMins.map((m) => (m === 30 ? "30" : "00"))}
                 index={Math.max(0, wheelMins.indexOf(pick.min))}
                 onChange={(i) => setPick((p) => settle({ ...p, min: wheelMins[i] }, range))}
               />
             </WheelGroup>
-            <p className="mt-3 text-center text-[12px] text-white/45">
-              Calls run 9:00 AM – 7:00 PM, at least 24 hours from now.
+            </div>
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-white/45 sm:mt-3 sm:text-[12px]">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              9:00 AM – 7:00 PM · at least 24 hours from now
             </p>
             <button
               type="button"
               onClick={setFromWheel}
-              className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-accent px-5 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[14.5px] font-semibold sm:mt-4 sm:py-3.5 sm:text-[15px] text-white shadow-[0_12px_30px_-12px_rgba(183,90,68,0.9)] transition hover:bg-accent-deep active:scale-[0.99]"
             >
-              Set Option {wheelFor + 1}
+              <Check className="h-4 w-4" aria-hidden />
+              Set option {wheelFor + 1}
             </button>
           </div>
         </BottomSheet>

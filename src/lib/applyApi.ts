@@ -42,6 +42,14 @@ export const STEP = {
   done: 5,
 } as const;
 
+/**
+ * How many preferred times are saved on an application ("… [2026-12-10T17:00]"
+ * lines). Three means the applicant may pay now and the team confirms one.
+ */
+export function preferredCount(text: unknown): number {
+  return [...String(text ?? "").matchAll(/\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\]/g)].length;
+}
+
 const JOURNEY_COMPLETE = STEP.done;
 
 /** Long enough for the platform to create an account and send mail. */
