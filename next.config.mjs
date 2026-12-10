@@ -38,6 +38,20 @@ const nextConfig = {
       { source: "/programs/:slug*", destination: "/programmes/:slug*", permanent: true },
     ];
   },
+  // medxpanse.com (and www) opens the MedXpanse page as its home page; every
+  // other domain keeps the LoM homepage. "beforeFiles" so it wins over the
+  // existing "/" page. The address bar stays medxpanse.com.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/",
+          has: [{ type: "host", value: "(www\\.)?medxpanse\\.com" }],
+          destination: "/medxpanse",
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       {

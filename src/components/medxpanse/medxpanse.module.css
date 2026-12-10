@@ -1,0 +1,201 @@
+/* MedXpanse — the same layout and motion as the handed-over HTML, scoped to
+   this page so nothing leaks into the LoM site. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color: #ebe9e1;
+  background: radial-gradient(ellipse at 77% 51%, #1d1f20 0, transparent 54%),
+    linear-gradient(118deg, #141516, #0d0e10);
+}
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.brand {
+  position: absolute;
+  top: max(6.3vh, env(safe-area-inset-top));
+  left: 6.5vw;
+  margin: 0;
+  font: 500 14px/1 Arial, sans-serif;
+  letter-spacing: 0.31em;
+  color: #d7d6d0;
+}
+
+.article {
+  position: absolute;
+  left: 6.5vw;
+  top: 50%;
+  transform: translateY(-44%);
+}
+
+.title {
+  font: 400 clamp(39.2px, 4.4vw, 79.2px) / 1.055 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.053em;
+  margin: 0;
+}
+.title span {
+  display: block;
+}
+
+.lead {
+  font: 400 clamp(16px, 1.16vw, 20px) / 1.65 Arial, sans-serif;
+  color: #aaa9a4;
+  letter-spacing: 0.002em;
+  max-width: min(37vw, 495px);
+  margin: 2.1rem 0 0;
+}
+
+.identities {
+  --step: clamp(51px, 4.7vw, 72px);
+  display: grid;
+  grid-template-columns: repeat(8, var(--step));
+  margin: clamp(22px, 3.6vh, 42px) 0 0 -8px;
+}
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #767873;
+  outline-offset: 1px;
+}
+.mark svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+.mark:is(:hover, :focus-visible) {
+  color: #c5c5bd;
+}
+.mark:focus-visible {
+  outline: 1px solid #777873;
+}
+
+/* One label at a time, centred under its mark. */
+.label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 13px/1.2 Georgia, serif;
+  white-space: nowrap;
+  color: #c8c7bf;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.mark:is(:hover, :focus-visible) .label {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mark svg {
+    animation: levitate 7.8s ease-in-out infinite alternate;
+    animation-delay: var(--delay, 0s);
+  }
+  .mark:nth-child(2n) {
+    --delay: -5s;
+  }
+  .mark:nth-child(3n) {
+    --delay: -9s;
+  }
+  .mark:nth-child(4n) {
+    --delay: -12s;
+  }
+  .mark:nth-child(5n) {
+    --delay: -3s;
+  }
+}
+@keyframes levitate {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .brand {
+    left: 7vw;
+    top: max(6vh, env(safe-area-inset-top));
+    font-size: 12px;
+  }
+  .article {
+    left: 7vw;
+    right: 5vw;
+    top: 18%;
+    transform: none;
+  }
+  .title {
+    font-size: clamp(32.8px, 8.32vw, 56px);
+  }
+  .lead {
+    font-size: 16px;
+    max-width: min(79vw, 390px);
+    margin-top: 1.4rem;
+    line-height: 1.55;
+  }
+  .identities {
+    grid-template-columns: repeat(5, min(16vw, 62px));
+    row-gap: 15px;
+    margin-top: 14px;
+  }
+}
+
+@media (max-height: 510px) and (orientation: landscape) {
+  .title {
+    font-size: clamp(24px, 6.8vh, 35.2px);
+  }
+  .article {
+    transform: translateY(-36%);
+  }
+  .lead {
+    font-size: 15px;
+    line-height: 1.4;
+    margin-top: 14px;
+    max-width: 47vw;
+  }
+  .identities {
+    margin-top: 5px;
+    --step: clamp(45px, 6vw, 58px);
+  }
+}
+
+@media (max-height: 620px) and (orientation: portrait) {
+  .article {
+    top: 18%;
+  }
+  .title {
+    font-size: clamp(28.8px, 6.4vh, 37.6px);
+  }
+}
+
+@media (max-height: 640px) and (orientation: portrait) {
+  .article {
+    top: 15%;
+  }
+  .identities {
+    margin-top: 5px;
+    row-gap: 10px;
+  }
+  .mark {
+    height: 34px;
+  }
+}
