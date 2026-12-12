@@ -700,7 +700,8 @@ export function ApplyWizard({
         } catch {
           // A dropped request is just asked again.
         }
-        await new Promise((r) => setTimeout(r, 2500));
+        // Checked often, so the cases show the moment they are written.
+        await new Promise((r) => setTimeout(r, 1500));
       }
       setCasesError(
         "Preparing your cases is taking longer than usual. Please press Try again, or come back in a few minutes — your application is saved.",
@@ -1542,14 +1543,14 @@ export function ApplyWizard({
             action={
               booked
                 ? undefined /* the case view shows its own "answers are locked" note */
-                : `Answer ${cases.length === 1 ? "the case" : "every case"}, then submit. You can change answers until you submit.`
+                : `Answer ${cases.length === 1 ? "the case" : "every case"}, then submit. You can change your answers until you book your time.`
             }
           />
           {casesState === "loading" || casesState === "idle" ? (
             <div className="mt-6 rounded-xl bg-ink-800 px-4 py-6 text-center ring-1 ring-white/10" role="status">
               <p className="text-sm font-semibold text-white">Preparing your cases…</p>
               <p className="mt-2 text-xs text-white/55">
-                They are written for you, so this takes about a minute. Please keep this page open.
+                They are written for you — this usually takes a few seconds. Please keep this page open.
               </p>
             </div>
           ) : null}
@@ -1575,6 +1576,7 @@ export function ApplyWizard({
               onCurrentChange={setCaseIndex}
               onBackToDetails={() => goTo(1)}
               locked={Boolean(booked)}
+              lockedHeld={Boolean(booked && booked.status !== "confirmed")}
             />
           ) : null}
           {/* Back to the details is the "1 · Bio" step above the cases; while
@@ -1602,10 +1604,10 @@ export function ApplyWizard({
                 {booked.legendName || mentorName || "your Legend"}.
               </p>
               <p className="mt-2 text-xs text-white/45">
+                {/* A held time has the list below, which already says the time zone. */}
                 {booked.status === "confirmed"
                   ? `Times shown in ${booked.timeZone}. The booking confirmation is in your inbox.`
-                  : `Times shown in ${booked.timeZone}. It is yours to confirm at checkout — ` +
-                    "we hold it for a short while, so finish up to keep it."}
+                  : "It is yours to confirm at checkout — we hold it for a short while, so finish up to keep it."}
               </p>
 
               {movedNotice ? (
@@ -1614,15 +1616,20 @@ export function ApplyWizard({
                 </p>
               ) : null}
 
-              <ActionBar>
-                {/* The hold is not spent by looking back at the form. */}
-                <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
-                  <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-                </button>
-                <PrimaryButton busy={false} busyLabel="" onClick={() => goTo(4)} type="button">
-                  Continue
-                </PrimaryButton>
-              </ActionBar>
+              {/* Confirmed: the only buttons. A held time gets its buttons in
+                  the one bar under the times instead, so there is one main
+                  button on the screen. */}
+              {booked.status === "confirmed" ? (
+                <ActionBar>
+                  {/* The hold is not spent by looking back at the form. */}
+                  <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
+                    <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+                  </button>
+                  <PrimaryButton busy={false} busyLabel="" onClick={() => goTo(4)} type="button">
+                    Continue
+                  </PrimaryButton>
+                </ActionBar>
+              ) : null}
             </div>
           ) : (
             <StepIntro
@@ -1765,18 +1772,29 @@ export function ApplyWizard({
                 </div>
               ) : null}
 
-              <ActionBar sticky={booked ? Boolean(slot) : slotRows.some((row) => row.slot)}>
+              <ActionBar sticky={booked ? true : slotRows.some((row) => row.slot)}>
                 {booked ? (
-                  slot ? (
-                    <PrimaryButton
-                      busy={busy}
-                      busyLabel="Moving…"
-                      onClick={moveSlot}
-                      type="button"
-                    >
-                      Move my call<span className="hidden sm:inline">&nbsp;to this time</span>
-                    </PrimaryButton>
-                  ) : null
+                  <>
+                    {/* The hold is not spent by looking back at the form. */}
+                    <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
+                      <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+                    </button>
+                    {/* One main button: move to the newly picked time, else carry on. */}
+                    {slot ? (
+                      <PrimaryButton
+                        busy={busy}
+                        busyLabel="Moving…"
+                        onClick={moveSlot}
+                        type="button"
+                      >
+                        Move my call<span className="hidden sm:inline">&nbsp;to this time</span>
+                      </PrimaryButton>
+                    ) : (
+                      <PrimaryButton busy={false} busyLabel="" onClick={() => goTo(4)} type="button">
+                        Continue
+                      </PrimaryButton>
+                    )}
+                  </>
                 ) : (
                   <>
                     <button type="button" onClick={() => { void saveStep(caseroomOn ? 2 : 1); goTo(caseroomOn ? 2 : 1); }} disabled={busy} className={backCls}>
@@ -1892,7 +1910,7 @@ export function ApplyWizard({
                 </>
               ) : (
                 <>
-                  This time is held for you. It goes into {mentorName || "your Legend"}&rsquo;s
+                  Your time goes into {mentorName || "your Legend"}&rsquo;s
                   calendar once the fee is paid. You&rsquo;ll pay on our payment provider&rsquo;s
                   own secure page and come straight back here.
                 </>
@@ -1973,7 +1991,7 @@ export function ApplyWizard({
                   is booked and your application is with the team.
                 </p>
                 <p className="mt-2 text-[11.5px] text-white/45 sm:mt-3 sm:text-xs">
-                  Your fee is paid, the call is in your calendar and your Legend has it in theirs.
+                  Your fee is paid and the call is in your calendar.
                 </p>
               </>
             )}

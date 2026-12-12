@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * iPhone/iPad: Safari (and Chrome, which uses Safari's engine there) zooms the
+ * page in whenever a text box with text under 16px is tapped, and leaves it
+ * zoomed. 16px stops that. iOS only (`-webkit-touch-callout` exists only
+ * there), so Android and desktop keep their sizes; pinch-zoom still works.
+ */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 :root {
   color-scheme: dark;
   --bg: #000000;

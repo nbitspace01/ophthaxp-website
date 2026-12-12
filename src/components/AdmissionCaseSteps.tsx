@@ -43,6 +43,7 @@ export function AdmissionCaseSteps({
   onCurrentChange,
   onBackToDetails,
   locked = false,
+  lockedHeld = false,
 }: {
   cases: AdmissionCase[];
   answers: string[];
@@ -57,6 +58,8 @@ export function AdmissionCaseSteps({
   onBackToDetails?: () => void;
   /** Dialogue already booked: answers are shown read-only and the last button just moves on. */
   locked?: boolean;
+  /** The time is only held (not yet paid): the lock note says "held", not "booked". */
+  lockedHeld?: boolean;
 }) {
   const legend = (mentorName || "").trim() || "Your Legend";
   const answered = cases.map((_, i) => Boolean((answers[i] ?? "").trim()));
@@ -97,7 +100,7 @@ export function AdmissionCaseSteps({
     <div className="mt-2">
       {locked ? (
         <p className="rounded-xl bg-white/[0.04] px-3 py-2 text-[12.5px] leading-relaxed text-white/60 ring-1 ring-white/10 sm:text-[13px]">
-          Your Dialogue is booked — your case answers are locked. You can read them here; press Next to
+          {lockedHeld ? "Your Dialogue time is held" : "Your Dialogue is booked"} — your case answers are locked. You can read them here; press Next to
           continue.
         </p>
       ) : (

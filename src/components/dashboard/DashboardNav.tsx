@@ -203,7 +203,11 @@ function useActiveSection(): string {
       let current = SECTIONS[0].id;
       for (const section of SECTIONS) {
         const node = document.getElementById(section.id);
-        if (node && node.getBoundingClientRect().top <= line) current = section.id;
+        // A section hidden at this screen size (Growth Lab on phones) has no
+        // place on the page, and its top reads as 0 — "already passed" — which
+        // lit its tab while the reader was still in Your Space.
+        if (!node || node.getClientRects().length === 0) continue;
+        if (node.getBoundingClientRect().top <= line) current = section.id;
       }
       setActive(current);
     };

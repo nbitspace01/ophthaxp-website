@@ -15,6 +15,7 @@ import { PageHeading } from "@/components/dashboard/PageHeading";
 import { YourSpace } from "@/components/dashboard/YourSpace";
 import { ToolCard } from "@/components/dashboard/ToolCard";
 import { PointerGlow } from "@/components/dashboard/PointerGlow";
+import { MobilePathways, MobileTools } from "@/components/dashboard/MobileDashboard";
 
 import { THREAD } from "@/components/dashboard/thread";
 import { PaymentReturnNotice } from "@/components/dashboard/PaymentReturnNotice";
@@ -221,7 +222,8 @@ export default async function AccountPage({
                 <Lock className="h-3.5 w-3.5 text-white/30" aria-hidden />
                 Welcome back, {name}
               </p>
-              <p className="mt-1.5 text-sm text-white/35">{today}</p>
+              {/* Phones: left out, so the next step and its button are in view. */}
+              <p className="mt-1.5 hidden text-sm text-white/35 sm:block">{today}</p>
             </>
           }
         />
@@ -230,7 +232,7 @@ export default async function AccountPage({
           /* Phones only: the card the page opens on. */
           <Link
             href={nextStep.href}
-            className="relative mt-6 block overflow-hidden rounded-2xl bg-ink-900 p-4 ring-1 ring-accent/30 transition active:scale-[0.99] sm:hidden"
+            className="relative mt-5 block overflow-hidden rounded-2xl bg-ink-900 p-4 ring-1 ring-accent/30 transition active:scale-[0.99] sm:hidden"
           >
             <span
               aria-hidden
@@ -241,19 +243,25 @@ export default async function AccountPage({
             </span>
             <span className="relative mt-1 block truncate text-[11.5px] text-white/45">{nextStep.eyebrow}</span>
             <span className="relative mt-2 block text-[17px] font-bold leading-snug text-white">{nextStep.title}</span>
-            <span className="relative mt-1 block text-[13px] leading-relaxed text-white/60">{nextStep.body}</span>
-            <span className="relative mt-3.5 inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-white">
+            {/* Two lines at most, so the button stays on the first screen. */}
+            <span className="relative mt-1 line-clamp-2 text-[13px] leading-relaxed text-white/60">{nextStep.body}</span>
+            <span className="relative mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-white">
               {nextStep.label}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </span>
           </Link>
         ) : null}
 
-        <YourSpace
-          match={match}
-          outlook={outlook}
-          joinedTools={joinedTools}
-        />
+        {/* Phones: the tools as compact cards, as on the home page. */}
+        <MobileTools joinedTools={joinedTools} outlook={outlook} />
+
+        <div className="hidden sm:block">
+          <YourSpace
+            match={match}
+            outlook={outlook}
+            joinedTools={joinedTools}
+          />
+        </div>
       </section>
 
       <section
@@ -279,11 +287,18 @@ export default async function AccountPage({
       <section
         id="pathways"
         aria-labelledby="pathways-title"
-        className="dash-section mt-24 lg:mt-32"
+        className="dash-section mt-12 sm:mt-24 lg:mt-32"
       >
         <PageHeading id="pathways-title" eyebrow="Pathways" title="Mastery, passed forward." />
 
-        <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        {/* Phones: two small cards, as on the home page. */}
+        <MobilePathways
+          panel={{ match, record, candidates, outlookEvent }}
+          legends={legends.length}
+          programmes={programs.length}
+        />
+
+        <div className="mt-10 hidden gap-6 sm:grid lg:mt-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {/* The one way from the dashboard onto the programmes site, and the
               only one the whole signed-in space is meant to have besides the
               logo. It carries an id because everything else that used to say
@@ -387,13 +402,13 @@ export default async function AccountPage({
           <PathwaysPanel match={match} record={record} candidates={candidates} outlookEvent={outlookEvent} />
         </div>
 
-        <div id="applications" className="dash-section mt-16 lg:mt-20">
+        <div id="applications" className="dash-section mt-10 sm:mt-16 lg:mt-20">
           <h3 className="font-sans font-extrabold tracking-[-0.015em] text-lg text-white sm:text-xl">Your applications</h3>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/45">
             Everything you have started or submitted, where it has got to, and what you have been
             charged.
           </p>
-          <div className="mt-8">
+          <div className="mt-5 sm:mt-8">
             {/* Always here, so it survives the refresh that follows confirming. */}
             <PaymentReturnNotice value={paymentReturn} />
             <ApplicationList rows={rows} />

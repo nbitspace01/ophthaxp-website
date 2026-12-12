@@ -55,7 +55,7 @@ export function PaneShell({
   ) : null;
 
   return (
-    <div className="flex h-full flex-col p-5 sm:p-8">
+    <div className="flex h-full flex-col p-4 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">

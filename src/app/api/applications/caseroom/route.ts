@@ -52,8 +52,10 @@ export async function GET(req: Request) {
 
   // Answers already sent come back with the cases, so returning to Caseroom
   // (Back from the next step, another device) shows them instead of empty boxes.
+  // Read alongside the cases rather than after them, so Caseroom opens sooner.
+  const leadPromise = getLeadSummary(leadId).catch(() => null);
   const withAnswers = async (cases: Array<{ title: string; prompt: string }>) => {
-    const lead = await getLeadSummary(leadId).catch(() => null);
+    const lead = await leadPromise;
     return parseCaseAnswers(lead?.caseroomAnswers, cases.length);
   };
 

@@ -39,7 +39,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       />
 
       <DashboardNav name={doctorName(user.firstName, user.lastName)} email={user.email} />
-      <main className="relative mx-auto w-full max-w-[1440px] px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-12">
+      <main className="relative mx-auto w-full max-w-[1440px] px-5 pb-10 pt-10 sm:px-8 sm:pb-24 sm:pt-14 lg:px-12">
         {children}
       </main>
     </div>

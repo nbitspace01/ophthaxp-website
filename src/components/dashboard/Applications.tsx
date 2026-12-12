@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { getLeadSummary, isConfigured, listApplications, STEP } from "@/lib/applyApi";
 import { dialogueFeeForCourse, resolveCourseSlug } from "@/lib/courses";
 import { DialogueBookingButton } from "./DialogueBooking";
+import { MobileApplicationRows } from "./MobileDashboard";
 import {
   headlineFor,
   isFullySubmitted,
@@ -194,11 +195,23 @@ export function ApplicationList({ rows }: { rows: ApplicationRow[] }) {
   if (rows.length === 0) return <ApplicationsEmpty />;
 
   return (
-    <div className={`grid gap-6 ${rows.length > 1 ? "lg:grid-cols-2" : ""}`}>
-      {rows.map((row) => (
-        <ApplicationCard key={row.id} {...row} />
-      ))}
-    </div>
+    <>
+      {/* Phones: one short row each; the full card opens from the foot. */}
+      <MobileApplicationRows
+        items={rows.map((row) => ({
+          id: row.id,
+          title: row.courseName,
+          status: TONE_LABELS[row.headline.tone],
+          statusCls: TONE_STYLES[row.headline.tone],
+          card: <ApplicationCard {...row} />,
+        }))}
+      />
+      <div className={`hidden gap-6 sm:grid ${rows.length > 1 ? "lg:grid-cols-2" : ""}`}>
+        {rows.map((row) => (
+          <ApplicationCard key={row.id} {...row} />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -210,10 +223,11 @@ export function ApplicationsEmpty() {
         When you apply to a programme it shows up here, with everything you have filled in so far
         and where it has got to.
       </p>
-      {/* Up to the Explore Programmes card in this same section, rather than
-          out to the programmes site. See `app/account/page.tsx`. */}
+      {/* Up to the top of this same section (the Explore Programmes card on
+          desktop, the Programmes card on phones, where the big card is
+          hidden), rather than out to the programmes site. See `app/account/page.tsx`. */}
       <Link
-        href="#explore-programmes"
+        href="#pathways"
         className="mt-7 inline-flex rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-accent-deep"
       >
         Browse programmes
