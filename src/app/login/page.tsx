@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/LoginForm";
 import { FlowHeader } from "@/components/FlowHeader";
-import { getSessionUser } from "@/lib/session";
+import { getPlatformToken, getSessionUser } from "@/lib/session";
 import { buildMetadata } from "@/lib/seo";
 import { safeRedirectPath } from "@/lib/utils";
 import { isGoogleSignInEnabled } from "@/lib/googleSignIn";
@@ -29,9 +29,13 @@ export default function LoginPage({
 }) {
   const next = safePath(searchParams?.next);
 
-  // Already signed in — nothing to do here.
+  // Already signed in — nothing to do here. Only when the platform token is
+  // here too: the session lasts thirty days and the token seven, and Caseroom
+  // sends a doctor whose token has lapsed to this page to get a new one.
+  // Bouncing them straight back would loop forever (Caseroom → login →
+  // Caseroom …); showing the form lets them sign in and mint a fresh token.
   const user = getSessionUser();
-  if (user) redirect(next || "/account");
+  if (user && getPlatformToken()) redirect(next || "/account");
 
   return (
     <>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callLoma, lomaFailure, lomaPath } from "@/lib/lomaProxy";
+import { platformTokenCookie } from "@/lib/session";
 
 /**
  * /api/loma/* — everything Caseroom asks the platform for.
@@ -23,7 +24,12 @@ const NO_STORE = { "cache-control": "private, no-store" };
 function reply(result: Awaited<ReturnType<typeof callLoma>>) {
   if ("failure" in result) {
     const { status, body } = lomaFailure(result.failure);
-    return NextResponse.json(body, { status, headers: NO_STORE });
+    const res = NextResponse.json(body, { status, headers: NO_STORE });
+    // A token the platform refused is no use to keep: dropping it is what lets
+    // the login page show its form instead of sending the doctor straight back
+    // here (see app/login/page.tsx).
+    if (result.failure === "SESSION_EXPIRED") res.cookies.set(platformTokenCookie.clear());
+    return res;
   }
   return NextResponse.json(result.body, { status: result.status, headers: NO_STORE });
 }
