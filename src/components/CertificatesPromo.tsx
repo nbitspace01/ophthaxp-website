@@ -40,12 +40,26 @@ export function CertificatesPromo({
           <p className="mt-4 text-[17px] leading-[1.8] text-[#4A3F35]">
             {content.text}
           </p>
-          <Link
-            href="/programmes"
-            className="mt-7 inline-block rounded-full bg-[#B05A3A] px-6 py-3 text-[14px] font-semibold text-white hover:opacity-90"
-          >
-            {content.ctaLabel}
-          </Link>
+          {/* Explore Programmes, and beside it — for a visitor not signed in —
+              a way to see their own name on the certificate: the site's one
+              log-in/sign-up form, which brings them back here. Side by side,
+              wrapping onto two lines where there is no room. */}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/programmes"
+              className="inline-block rounded-full bg-[#B05A3A] px-6 py-3 text-[14px] font-semibold text-white hover:opacity-90"
+            >
+              {content.ctaLabel}
+            </Link>
+            {user ? null : (
+              <Link
+                href={`/login?next=${encodeURIComponent("/#certificates")}`}
+                className="inline-block rounded-full border border-[#B05A3A] px-6 py-3 text-[14px] font-semibold text-[#B05A3A] transition hover:bg-[#B05A3A]/10"
+              >
+                Login to See Your Name
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Right — dark certificate card */}

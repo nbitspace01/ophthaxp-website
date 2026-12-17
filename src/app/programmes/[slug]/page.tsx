@@ -18,6 +18,7 @@ import { CourseApplyButton } from "@/components/CourseApplyButton";
 import { TrackActivity } from "@/components/TrackActivity";
 import { specialtyWords } from "@/lib/yourMatch";
 import { SmartFitImage } from "@/components/SmartFitImage";
+import { LegendPopupLink } from "@/components/LegendPopupLink";
 import {
   certificateName,
   HOUSE_SIGNATORY,
@@ -387,8 +388,19 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
               </h1>
 
               {faculty?.name ? (
-                <Link
-                  href={`/legends/${faculty.slug}`}
+                /* Opens the Legend's key details in a popup, which links on to
+                   their full page. Only the public fields are passed. */
+                <LegendPopupLink
+                  legend={{
+                    slug: faculty.slug,
+                    name: faculty.name,
+                    title: faculty.title,
+                    qualification: faculty.qualification,
+                    city: faculty.city,
+                    imageUrl: faculty.imageUrl,
+                    bio: faculty.bio,
+                    experienceYears: faculty.experienceYears,
+                  }}
                   className="inline-flex items-center gap-1 text-[15px] text-[#a7a7aa] transition hover:text-white"
                 >
                   with{" "}
@@ -396,7 +408,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                     Dr. {faculty.name.replace(/^Dr\.?\s+/i, "")}
                   </span>
                   <span className="text-accent" aria-hidden>↗</span>
-                </Link>
+                </LegendPopupLink>
               ) : mentorName ? (
                 <p className="text-[15px] text-[#a7a7aa]">
                   with{" "}
@@ -414,15 +426,28 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
                 {p.tagline || "The full programme details are coming soon."}
               </p>
 
-              {p.trailerVideoUrl && (
+              {/* Explore Programme Arc first (jumps to the arc further down,
+                  smooth-scrolled by the page's CSS), then the film link as it
+                  was. Side by side when both labels fit on one line; on a narrow
+                  phone or with large phone text, each takes the full width. */}
+              <div className="flex flex-wrap items-stretch gap-2 sm:items-center sm:gap-4">
                 <a
-                  href="#legend-video"
-                  className="inline-flex items-center gap-[10px] text-[13px] font-bold text-white no-underline transition hover:opacity-80"
+                  href="#programme-arc"
+                  className="inline-flex items-center justify-center rounded-[10px] bg-accent px-[clamp(6px,2vw,16px)] py-[clamp(10px,3vw,12px)] text-center text-[clamp(11px,3.3vw,13.5px)] font-bold leading-tight text-white no-underline transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black flex-[1_1_auto] sm:flex-none sm:whitespace-nowrap"
                 >
-                  <span className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-[#3a3a3a] text-[8px]">▶</span>
-                  Watch Programme Film
+                  Explore Programme Arc
                 </a>
-              )}
+                {p.trailerVideoUrl && (
+                  <a
+                    href="#legend-video"
+                    className="inline-flex items-center justify-center gap-[clamp(4px,1.4vw,10px)] rounded-[10px] border border-[#3a3a3a] px-[clamp(6px,2vw,16px)] py-[clamp(10px,3vw,12px)] text-center text-[clamp(11px,3.3vw,13.5px)] font-bold leading-tight text-white no-underline transition hover:border-white/40 flex-[1_1_auto] sm:flex-none sm:whitespace-nowrap"
+                  >
+                    <span aria-hidden className="shrink-0 text-[0.7em] sm:flex sm:h-[22px] sm:w-[22px] sm:items-center sm:justify-center sm:rounded-full sm:border sm:border-[#3a3a3a] sm:text-[7px]">▶</span>
+                    Watch Programme Film
+                  </a>
+                )}
+              </div>
+
 
               {/* Stat strip — duration · cohort · launch */}
               {/* Always all three; a value not entered yet reads "Coming soon". */}
@@ -544,7 +569,8 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
           />
         </div>
 
-        {/* § 5 — THE ROADMAP */}
+        {/* § 5 — THE ROADMAP (the target of "Explore Programme Arc") */}
+        <div id="programme-arc" className="scroll-mt-24">
         {hasRoadmap ? (
           <CourseRoadmap
             items={roadmapItems}
@@ -564,6 +590,7 @@ export default async function ProgramDetailPage({ params }: { params: { slug: st
             </p>
           </section>
         )}
+        </div>
 
         {/* § 6 — YOUR PATH INTO THE PROGRAMME */}
         {/* The three cards per course from the admin (Your Path Card 1-3);

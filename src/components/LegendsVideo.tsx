@@ -146,17 +146,19 @@ const onFullscreenChange = () => {
   return (
     <section
       aria-labelledby="legends-title"
-      className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 sm:py-14 lg:px-14"
+      /* Phones: the section fills its screen (page.tsx), the card taking all
+         the height the heading leaves. From sm up as designed. */
+      className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-5 py-6 sm:block sm:px-10 sm:py-14 lg:px-14"
     >
       <h2
         id="legends-title"
-        className="text-center text-[clamp(1.2rem,5.4vw,1.5rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]"
+        className="text-center text-[clamp(1.3rem,6vw,1.75rem)] font-extrabold leading-[1.3] tracking-[-0.01em] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]"
       >
         {heading}
       </h2>
 
       <div
-        className={`relative mt-5 w-full overflow-hidden rounded-[16px] bg-ink-850 sm:mt-14 sm:aspect-[1200/648] sm:rounded-[20px] ${
+        className={`relative mt-5 flex w-full flex-1 flex-col overflow-hidden rounded-[16px] bg-ink-850 sm:mt-14 sm:block sm:aspect-[1200/648] sm:rounded-[20px] ${
           /* On a phone the card is the poster plus a short row of copy under
              it, about half the height it used to take. */
           playing ? "aspect-[16/10]" : ""
@@ -190,7 +192,7 @@ const onFullscreenChange = () => {
             {/* Phones: the poster on its own, nothing laid over the face; the
                 copy sits under it. From sm up the copy is laid over the
                 poster's right side, as before. */}
-            <div className="relative aspect-video w-full sm:absolute sm:inset-0 sm:aspect-auto">
+            <div className="relative min-h-[56vw] w-full flex-1 sm:absolute sm:inset-0 sm:min-h-0">
             {featured?.posterSrc && <ImageBackdrop src={POSTER_SRC} tone="bright" />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -200,7 +202,7 @@ const onFullscreenChange = () => {
                   ? `${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}`
                   : "Senior ophthalmology consultant introducing the Legends of Medicine mentorship cohorts"
               }
-              className={`relative h-full w-full ${featured?.posterSrc ? "object-contain object-center" : "object-cover"}`}
+              className={`absolute inset-0 h-full w-full ${featured?.posterSrc ? "object-contain object-center" : "object-cover"}`}
             />
 
             {/* Scrim — heaviest on the right so the overlay copy stays legible;
@@ -223,12 +225,12 @@ const onFullscreenChange = () => {
             </div>
 
             <div className={`relative flex w-full flex-col items-start px-4 pb-4 pt-3.5 text-left sm:absolute sm:inset-0 sm:left-auto sm:max-w-[26rem] sm:items-center sm:justify-center sm:px-10 sm:pb-0 sm:pt-0 sm:text-center ${featured?.posterSrc ? "sm:[text-shadow:0_2px_14px_rgba(0,0,0,0.75)]" : ""}`}>
-              <h3 className="font-serif text-[19px] font-medium leading-[1.25] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]">
+              <h3 className="font-serif text-[clamp(19px,5.6vw,23px)] font-medium leading-[1.25] text-white sm:text-[clamp(1.5rem,2.6vw,2.25rem)]">
                 {FEATURED.programme}
               </h3>
               <span className="mt-5 hidden h-px w-6 bg-white/70 sm:block" aria-hidden />
               {FEATURED.legend && (
-              <p className="mt-1 text-[13px] text-white/70 sm:mt-5 sm:text-sm">
+              <p className="mt-1 text-[clamp(13px,3.8vw,15px)] text-white/70 sm:mt-5 sm:text-sm">
                 with <span className="font-semibold text-white">{FEATURED.legend}</span>
               </p>
               )}
@@ -242,7 +244,7 @@ const onFullscreenChange = () => {
                   if (featured?.slug) trackActivity({ k: "video", slug: featured.slug, name: FEATURED.programme });
                 }}
                 aria-label={`Play ‘${FEATURED.cta}’ for ${FEATURED.programme}${FEATURED.legend ? ` with ${FEATURED.legend}` : ""}.`}
-                className="mt-3 inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/25 bg-black/40 px-4 py-2.5 text-[14px] font-medium text-white backdrop-blur-sm transition sm:mt-6 sm:gap-2.5 sm:px-6 sm:py-3 sm:text-[15px] sm:hover:border-accent sm:hover:bg-accent"
+                className="mt-3 inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/25 bg-black/40 px-4 py-2.5 text-[clamp(14px,4vw,16px)] font-medium text-white backdrop-blur-sm transition sm:mt-6 sm:gap-2.5 sm:px-6 sm:py-3 sm:text-[15px] sm:hover:border-accent sm:hover:bg-accent"
               >
                 <Play className="h-4 w-4" aria-hidden />
                 {FEATURED.cta}

@@ -29,6 +29,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Phones (below md): each homepage section takes one full screen, like the
+ * hero — the space between the navbar (4rem) and the bottom tab bar (4rem,
+ * shown below sm only) — with its content centred in it. From md up the
+ * sections are as they always were.
+ */
+const MOBILE_SCREEN =
+  "flex min-w-0 min-h-[calc(100svh-8rem-env(safe-area-inset-bottom))] flex-col justify-center [&>*]:w-full [&>*]:min-w-0 sm:min-h-[calc(100svh-4rem)] md:block md:min-h-0";
+
 export default async function HomePage() {
   const [programs, doctors, heroImages, featuredProgramme, content] = await Promise.all([
     fetchCoursesFromBackend(),
@@ -54,50 +63,51 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(courseLd) }}
       />
       <Navbar />
-      {/* Phones get their own order, so the first screens answer "what is
-          this and what do I do": the hero, the featured programme film,
-          the programmes, then the tools — the rest follows. From `sm` up it is the page as it was
-          (`order` does nothing outside the phone's flex column). */}
+      {/* One order for every screen: the hero, the new white band, the
+          programmes, the growth tools, the film, the certificate, the FAQs.
+          Making of a Legend and Your Path into LoM show from `md` up only.
+          Phones open the Certificate
+          and the FAQs from Growth tools, so those show from `sm` up. On a
+          phone the ROI section shows only its closing call to action, so it
+          is moved to the end there (`order-last`) to keep closing the page;
+          `order` does nothing outside the phone's flex column. */}
       <main className="flex flex-col sm:block">
-        <div className="order-1">
-          <Hero
-            images={heroImages}
-            content={content.hero}
-            quickLinks={[
-              { label: content.journey.heading, href: "#journey", opens: "journey" },
-              { label: content.path.heading, href: "#how-it-works", opens: "path" },
-            ]}
-            journey={{ heading: content.journey.heading, cards: content.journey.cards }}
-            path={{ heading: content.path.heading, steps: content.path.steps }}
-          />
-        </div>
-        {/* Phones read Making of a Legend in the hero's popup instead. */}
-        <div className="order-5 hidden sm:block">
+        {/* The hero's row of quick links ("Making of a Legend ›", "Your Path
+            into LoM ›") is switched off: no `quickLinks` passed, so it is not
+            shown. Hero and HeroQuickLinks still accept them. */}
+        <Hero images={heroImages} content={content.hero} />
+        {/* The new white band (LegacyBandSection) goes here, directly under the
+            hero. Not rendered until its final HTML and assets arrive, so no
+            placeholder text reaches the page: add <LegacyBandSection /> here. */}
+        <div className="hidden md:block">
           <JourneySection content={content.journey} />
         </div>
-        <div className="order-2">
-          <LegendsVideo featured={featuredProgramme} heading={content.film.heading} />
-        </div>
-        <div className="order-3">
+        {/* `min-w-0`: in the phone's flex column the programme rail would
+            otherwise stretch this past the screen and scroll the page sideways. */}
+        <div className={`min-w-0 ${MOBILE_SCREEN}`}>
           <ProgramsSection
             doctors={selectDisplayDoctors(doctors).map(publicDoctor)}
             programs={programs.map(publicProgram)}
             content={content.programmes}
           />
         </div>
-        <div className="order-4 sm:hidden">
+        {/* Growth tools, phones only: the three tool cards (Visualise your future,
+            Caseroom, LoMa). From `sm` up, Visualise your future's own section. */}
+        <div className={`${MOBILE_SCREEN} sm:!hidden`}>
           <MobileGrowthTools
             certificateLabel="Certificate"
             faqLabel="FAQs"
-            certificate={{ content: content.certificates, recipientName }}
+            certificate={{ content: content.certificates, recipientName, signedIn: Boolean(sessionUser) }}
             faq={{
               content: content.faq,
               support: { email: LEGAL.supportEmail, phone: LEGAL.supportPhone, hours: LEGAL.supportHours },
             }}
           />
         </div>
-        {/* Phones read Your Path into LoM in the hero's popup instead. */}
-        <div className="order-6 hidden sm:block">
+        <div className="order-last sm:order-none">
+          <HomeRoiSection content={content.roi} />
+        </div>
+        <div className="hidden md:block">
           <HowItWorks
             eyebrow={content.path.eyebrow}
             heading={content.path.heading}
@@ -105,15 +115,14 @@ export default async function HomePage() {
             emptyText={COMING_SOON}
           />
         </div>
-        <div className="order-7">
-          <HomeRoiSection content={content.roi} />
+        <div className={MOBILE_SCREEN}>
+          <LegendsVideo featured={featuredProgramme} heading={content.film.heading} />
         </div>
-        {/* Phones open the Certificate and the FAQs from Growth tools instead. */}
-        <div className="order-8 hidden sm:block">
+        <div className="hidden sm:block">
           <CertificatesPromo content={content.certificates} />
         </div>
         {/* <SmartAssist /> */}
-        <div className="order-9 hidden sm:block">
+        <div className="hidden sm:block">
           <FaqSection
             content={content.faq}
             support={{

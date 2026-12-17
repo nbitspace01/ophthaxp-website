@@ -19,9 +19,9 @@ const IDLE_RESUME = 900;
     same rate; a fixed duration would race on the narrow one. Slow enough to
     read as drift rather than as a carousel that wants clicking. */
 const DRIFT_SPEED = 32;
-/** Phones (`fill`): one portrait fills the picture area, so at the desktop
-    speed it looked almost still; it moves about three times as fast there. */
-const PHONE_DRIFT_SPEED = 95;
+/** Phones (`fill`): two portraits across the picture area, half the screen
+    each; the same speed and motion as the desktop band. */
+const PHONE_DRIFT_SPEED = DRIFT_SPEED;
 
 /**
  * HeroBand — the strip of mentor portraits, lit like the CRED hero, drifting
@@ -301,12 +301,11 @@ export function HeroBand({
                stagger still runs left to right across the copy on screen. */
             style={{ "--i": i % count } as React.CSSProperties}
             aria-hidden={i >= count}
-            /* Phone picture area (`fill`): one Legend across the whole area
-               (62vw, the area's width), soft-edged with no seam, so a face is
-               never split between two narrow columns. */
+            /* Phone picture area (`fill`): the full screen width, two Legends
+               at a time (half the screen each). */
             className={
               fill
-                ? "hero-bar hero-bar-fill w-[62vw] shrink-0"
+                ? "hero-bar w-[50vw] shrink-0"
                 : "hero-bar w-[calc(100vw/3)] shrink-0 sm:w-[calc(100vw/4)] lg:w-[calc(100vw/7)]"
             }
           >
@@ -315,7 +314,7 @@ export function HeroBand({
                 src={img.src}
                 alt={i < count ? img.alt : ""}
                 fill
-                sizes={fill ? "62vw" : "(max-width: 640px) 34vw, (max-width: 1024px) 25vw, 15vw"}
+                sizes={fill ? "50vw" : "(max-width: 640px) 34vw, (max-width: 1024px) 25vw, 15vw"}
                 className="object-cover"
                 priority={i < 4}
                 /* The portraits are framed differently from one another, so
@@ -340,7 +339,7 @@ export function HeroBand({
             </div>
             {/* Warm rim light down both machined edges, brightest on the column
                 the light has reached. */}
-            {fill ? null : <span aria-hidden className="hero-bar-rim" />}
+            <span aria-hidden className="hero-bar-rim" />
           </div>
         ))}
       </div>

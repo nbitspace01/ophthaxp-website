@@ -30,7 +30,7 @@ import Image from "next/image";
  */
 
 /** What a stranger sees where a signed-in reader sees themselves. */
-export const SAMPLE_NAME = "Dr. Aarav Sharma";
+export const SAMPLE_NAME = "Dr. Your Name";
 
 export interface Signatory {
   name: string;

@@ -69,8 +69,6 @@ export function ProgramsSection({
   const [pageCount, setPageCount] = useState(1);
   const [activePage, setActivePage] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  /** Phones show the intro as two lines; "Read more" opens the rest in place. */
-  const [introOpen, setIntroOpen] = useState(false);
   const railRef = useRef<HTMLDivElement | null>(null);
 
   /**
@@ -218,7 +216,7 @@ export function ProgramsSection({
     <section
       id="programs"
       aria-labelledby="programs-title"
-      className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14 lg:px-14"
+      className="mx-auto max-w-[1440px] px-5 py-5 sm:px-10 sm:py-14 lg:px-14"
     >
       <h2
         id="programs-title"
@@ -226,29 +224,14 @@ export function ProgramsSection({
       >
         {content.heading}
       </h2>
-      {/* Two lines on a phone, so the filters and the programmes themselves
-          are on the first screen; "Read more" opens the rest where it is. The
-          whole text from `sm` up. */}
+      {/* Hidden below md, so the heading, the filters and the programmes are
+          on the first screen. The whole text from `md` up, as before. */}
       <p
         id="programs-intro"
-        className={cn(
-          "mx-auto mt-3 text-center text-[13px] leading-relaxed text-white/50 sm:mt-4 sm:line-clamp-none sm:text-[17px] sm:text-white/45 lg:ml-[133px] lg:mr-[180px]",
-          introOpen ? "" : "line-clamp-2",
-        )}
+        className="mx-auto mt-4 hidden text-center text-[17px] leading-relaxed text-white/45 md:block lg:ml-[133px] lg:mr-[180px]"
       >
         {content.intro}
       </p>
-      {content.intro ? (
-        <button
-          type="button"
-          aria-expanded={introOpen}
-          aria-controls="programs-intro"
-          onClick={() => setIntroOpen((v) => !v)}
-          className="mx-auto mt-1 block text-[12px] font-medium text-accent-soft sm:hidden"
-        >
-          {introOpen ? "Read less" : "Read more"}
-        </button>
-      ) : null}
 
       {/* Specialty tabs. On a phone every chip is on screen at once, on two
           lines (smaller, without the icon), so a filter like Practice Mastery
@@ -341,8 +324,10 @@ export function ProgramsSection({
               body="New cohorts with the Legends are being prepared. Please check back shortly, or talk to us about the next intake."
               secondary={null}
               // Centred in the rail: the rail pads its left by --rail-inset but its
-              // right by only pr-5 / sm:pr-10, so the notice evens that out.
-              className="!w-auto min-w-0 flex-1 mr-[calc(var(--rail-inset)-1.25rem)] sm:mr-[calc(var(--rail-inset)-2.5rem)]"
+              // right by only pr-5 / sm:pr-10, so the notice evens that out. On a
+              // phone it is pulled back to the page's own 20px margins (the rail
+              // pads 3.5rem on the left there), so it has the full width.
+              className="!w-auto min-w-0 flex-1 max-sm:-ml-9 max-sm:mr-0 sm:mr-[calc(var(--rail-inset)-2.5rem)]"
             />
           ) : filtered.length === 0 ? (
             <div className="w-full rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-white/55">
@@ -354,7 +339,7 @@ export function ProgramsSection({
                 <Link
                   key={courseSlug}
                   href={`/programmes/${courseSlug}`}
-                  className="group relative aspect-[306/470] w-[56vw] min-w-[176px] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:aspect-[306/482] sm:w-[306px] sm:hover:-translate-y-1 sm:hover:border-accent/60"
+                  className="group relative aspect-[306/520] max-h-[max(300px,calc(100svh-29rem))] w-[68vw] min-w-[200px] max-w-[290px] sm:max-h-none shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:aspect-[306/482] sm:w-[306px] sm:max-w-[250px] sm:hover:-translate-y-1 sm:hover:border-accent/60"
                 >
                   {isNew && (
                     <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
@@ -366,7 +351,7 @@ export function ProgramsSection({
                       src={image}
                       alt={`${d.name}${courseName ? `, ${courseName}` : ""}${d.city ? ` — ${d.city}` : ""}`}
                       fill
-                      sizes="(max-width: 640px) 56vw, 306px"
+                      sizes="(max-width: 640px) 68vw, 306px"
                       className="object-cover object-top transition duration-500 sm:group-hover:scale-[1.04]"
                     />
                   ) : (

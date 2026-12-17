@@ -336,10 +336,10 @@ export function HowItWorks({
                 <p className="text-[22px] font-bold leading-[1.25] text-white">
                   {step.title}
                 </p>
-                {/* Hover-revealed only where the device can hover (a mouse,
-                    sm and up). A phone or tablet has no hover to ask with,
-                    so on any touch screen it is simply shown. */}
-                <p className="mt-2.5 max-h-40 overflow-hidden text-[13px] leading-relaxed text-white/70 opacity-100 transition-[max-height,opacity,margin] duration-500 ease-[cubic-bezier(.2,.75,.2,1)] [@media(hover:hover)_and_(min-width:640px)]:mt-0 [@media(hover:hover)_and_(min-width:640px)]:max-h-0 [@media(hover:hover)_and_(min-width:640px)]:opacity-0 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:mt-2.5 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:max-h-28 [@media(hover:hover)_and_(min-width:640px)]:group-hover/card:opacity-100">
+                {/* Always shown, on every screen (it used to appear only on hover
+                    on a desktop; the hover zoom on the picture and the
+                    border stay). */}
+                <p className="mt-2.5 max-h-40 overflow-hidden text-[13px] leading-relaxed text-white/70 opacity-100 transition-[max-height,opacity,margin] duration-500 ease-[cubic-bezier(.2,.75,.2,1)]">
                   {step.description}
                 </p>
               </div>

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Award, ChevronRight, HelpCircle } from "lucide-react";
+import { Award, ChevronRight, HelpCircle } from "lucide-react";
 import { HEADER_TOOL_LINKS } from "./HeaderTools";
 import { PracticeGrowthCalculator, clearVufSaved, hasVufDraft } from "./PracticeGrowthCalculator";
 import { VufSteps } from "./VufSteps";
+import { GrowthToolCards, splitToolLabel } from "./GrowthToolCards";
 import { CertificateCard } from "./CertificateCard";
 import { FaqBody } from "./FaqSection";
 import type { SupportContact } from "./FaqGrid";
@@ -17,26 +18,18 @@ const CALCULATOR_TOOL = "horizon";
 export { BottomSheet } from "./BottomSheet";
 import { BottomSheet } from "./BottomSheet";
 
-
 /**
  * "Growth tools" — the homepage's tools as one compact block, phones only.
  *
  * On a phone the tools are otherwise found only by scrolling past the long
- * sections or opening the menu. Here, right after the programmes, the main one
- * (Visualise your future) is a card that says what it does, and the others sit
- * in a row beneath it. Same destinations as the header's tool buttons
+ * sections or opening the menu. Here, right after the programmes, all three
+ * are large cards (GrowthToolCards) that say what each does. Same destinations
+ * as the header's tool buttons
  * (HEADER_TOOL_LINKS), so a tool is listed in one place only; Visualise your
  * future opens its section on this same page, so the visitor stays here.
  *
  * Under them, quick links to the recognition and the FAQs, further down.
  */
-
-/** "Visualise your future — size your practice" → name and what it does. */
-function split(label: string): { name: string; about: string } {
-  const [name, ...rest] = label.split(" — ");
-  const about = rest.join(" — ");
-  return { name, about: about ? about.charAt(0).toUpperCase() + about.slice(1) : "" };
-}
 
 export function MobileGrowthTools({
   certificateLabel,
@@ -49,7 +42,12 @@ export function MobileGrowthTools({
   /** The Recognition section's words and the visitor's name for the
       certificate, for the Certificate popup. Without it the link scrolls to
       the section instead. */
-  certificate?: { content: HomepageContent["certificates"]; recipientName: string };
+  certificate?: {
+    content: HomepageContent["certificates"];
+    recipientName: string;
+    /** Signed in: their own name is already on it, so no "Preview Your Name". */
+    signedIn?: boolean;
+  };
   /** The FAQ section's heading, questions and support contact, for the FAQs
       popup. Without it the link scrolls to the section instead. */
   faq?: { content: HomepageContent["faq"]; support?: SupportContact };
@@ -65,9 +63,9 @@ export function MobileGrowthTools({
     if (!window.matchMedia("(max-width: 639px)").matches) return;
     if (hasVufDraft(window.location.pathname)) setSheetOpen(true);
   }, []);
-  const [main, ...others] = HEADER_TOOL_LINKS;
+  const [main] = HEADER_TOOL_LINKS;
   if (!main) return null;
-  const lead = split(main.label);
+  const lead = splitToolLabel(main.label);
 
   return (
     <section id="growth-tools" aria-labelledby="growth-tools-title" className="scroll-mt-20 px-5 pb-[clamp(2rem,9vw,3rem)] pt-4 sm:hidden">
@@ -75,56 +73,13 @@ export function MobileGrowthTools({
         Growth tools
       </h2>
 
-      {/* The lead tool, as a card that says what it gives. Visualise your
-          future opens over this screen as a sheet (same calculator as the page
-          section), so the visitor never leaves where they are. */}
-      {(() => {
-        const inner = (
-          <>
-            {/* Faint warm light at both sides of the card: bottom-right under
-                the arc, and top-left behind the orb, so the card is lit evenly
-                rather than from one side. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -bottom-10 -right-10 h-48 w-56 rounded-full bg-[radial-gradient(closest-side,rgba(183,90,68,0.22),rgba(183,90,68,0))]"
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -left-14 -top-14 h-48 w-56 rounded-full bg-[radial-gradient(closest-side,rgba(183,90,68,0.2),rgba(183,90,68,0))]"
-            />
-            {/* The illustration's horizon: a bright, thin, glowing arc from the
-                card's top-right corner down to its bottom edge. It lives in the
-                right-hand 27% of the card and is the upper-left quarter of an
-                oval twice that strip's width and twice the card's height, so it
-                always meets the top-right corner and the bottom edge, and on
-                every phone width it stays clear of the text on the left. */}
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[27%]">
-              <span className="absolute left-0 top-0 h-[200%] w-[200%] rounded-[50%] border-2 border-[#f3a07e] shadow-[0_0_6px_rgba(243,160,126,0.9),0_0_16px_rgba(230,120,88,0.75),0_0_30px_rgba(200,96,70,0.45),inset_0_0_12px_rgba(230,120,88,0.35)]" />
-            </span>
-            <span className="relative flex items-center gap-[clamp(8px,2.6vw,12px)]">
-              <main.icon className="h-5 w-5" />
-              <span className="whitespace-nowrap font-serif text-[clamp(16px,4.9vw,19px)] leading-tight text-white">{lead.name}</span>
-            </span>
-            {lead.about ? (
-              <span className="relative mt-1.5 block text-[clamp(12.5px,3.6vw,14px)] text-white/60">{lead.about}</span>
-            ) : null}
-            <span className="relative mt-[clamp(10px,3.4vw,16px)] inline-flex items-center gap-1.5 text-[clamp(12.5px,3.6vw,14px)] font-semibold text-accent-soft">
-              Open <ArrowRight className="h-4 w-4" aria-hidden />
-            </span>
-          </>
-        );
-        const cls =
-          "relative mt-[clamp(14px,4.6vw,24px)] block w-full overflow-hidden rounded-2xl bg-ink-900 p-[clamp(14px,4.4vw,20px)] text-left ring-1 ring-white/10 transition active:scale-[0.99]";
-        return main.key === CALCULATOR_TOOL ? (
-          <button type="button" onClick={() => setSheetOpen(true)} className={cls} aria-haspopup="dialog">
-            {inner}
-          </button>
-        ) : (
-          <Link href={main.href} className={cls}>
-            {inner}
-          </Link>
-        );
-      })()}
+      {/* The three tools as large cards: logo, name and what each does.
+          Visualise your future opens over this screen as a sheet (same
+          calculator as the page section), so the visitor never leaves where
+          they are; the others go where the header's buttons go. */}
+      <div className="mt-[clamp(14px,4.6vw,24px)]">
+        <GrowthToolCards onOpen={{ [CALCULATOR_TOOL]: () => setSheetOpen(true) }} />
+      </div>
 
       {sheetOpen ? (
         <BottomSheet
@@ -141,55 +96,6 @@ export function MobileGrowthTools({
               three steps, the last one being the outlook itself. */}
           <PracticeGrowthCalculator stepFlow inputsIntro={(progress) => <VufSteps progress={progress} />} />
         </BottomSheet>
-      ) : null}
-
-      {/* The other tools, side by side. */}
-      {others.length ? (
-        <ul className="mt-[clamp(8px,2.6vw,12px)] grid grid-cols-2 gap-[clamp(8px,2.6vw,12px)]">
-          {others.map((tool) => {
-            const t = split(tool.label);
-            const body = (
-              <>
-                {/* Same three rows in both cards, so their text lines up:
-                    name, what it does, then "Open" or "Coming soon" at the
-                    foot of the card. */}
-                <span className="flex items-center gap-1.5">
-                  {/* Every tool icon in a 20px box: LoMa's animated mark is
-                      32px on its own and pushed its card out of line. */}
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-white/80 [&>span]:!h-5 [&>span]:!w-5">
-                    <tool.icon className="h-4 w-4" />
-                  </span>
-                  <span className="whitespace-nowrap text-[clamp(13px,3.7vw,14.5px)] font-semibold text-white">{t.name}</span>
-                </span>
-                {t.about ? <span className="mt-1.5 block text-[clamp(11px,3.1vw,12.5px)] leading-snug text-white/50">{t.about}</span> : null}
-                <span className="mt-auto flex items-center pt-2.5">
-                  {tool.comingSoon ? (
-                    <span className="inline-block whitespace-nowrap rounded-full bg-accent/15 px-2 py-0.5 text-[clamp(9.5px,2.6vw,10.5px)] font-semibold text-accent-soft">
-                      Coming soon
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[clamp(11.5px,3.2vw,13px)] font-semibold text-accent-soft">
-                      Open <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                    </span>
-                  )}
-                </span>
-              </>
-            );
-            return (
-              <li key={tool.key}>
-                {tool.comingSoon ? (
-                  <div aria-disabled className="flex h-full flex-col rounded-2xl bg-ink-900 p-[clamp(12px,3.6vw,16px)] opacity-75 ring-1 ring-white/10">
-                    {body}
-                  </div>
-                ) : (
-                  <Link href={tool.href} className="flex h-full flex-col rounded-2xl bg-ink-900 p-[clamp(12px,3.6vw,16px)] ring-1 ring-white/10 transition active:scale-[0.99]">
-                    {body}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       ) : null}
 
       {/* Certificate and FAQs: two small buttons, each opening its section in
@@ -246,6 +152,14 @@ export function MobileGrowthTools({
             >
               {certificate.content.ctaLabel}
             </Link>
+            {certificate.signedIn ? null : (
+              <Link
+                href={`/login?next=${encodeURIComponent("/#growth-tools")}`}
+                className="mt-2.5 flex w-full items-center justify-center rounded-[10px] border border-white/20 px-6 py-3 text-[clamp(13.5px,3.8vw,15px)] font-semibold text-white transition hover:bg-white/5"
+              >
+                Login to See Your Name
+              </Link>
+            )}
           </div>
         </BottomSheet>
       ) : null}

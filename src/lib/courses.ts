@@ -791,12 +791,12 @@ async function listAllPrograms(): Promise<Program[]> {
     }
   }
 
-  // 3. Last resort: local mock data so the page is never empty in dev. Never
-  // in production: a backend outage must not put demo courses with demo
-  // prices on the live site, so it shows no courses instead.
-  if (programs.length === 0 && process.env.NODE_ENV !== "production") {
-    console.log(`[courses] backend returned no programs — using local PROGRAMS mock`);
-    return PROGRAMS;
+  // No local mock when the backend returns nothing (it used to fill in demo
+  // courses in dev): the pages show their "Our programmes are being updated"
+  // notice instead, in dev as on the live site — the same as the Legends,
+  // whose list has never had a mock fallback.
+  if (programs.length === 0) {
+    console.log(`[courses] backend returned no programs — showing the "being updated" notice`);
   }
 
   return programs;

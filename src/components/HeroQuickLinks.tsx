@@ -34,7 +34,7 @@ export function HeroQuickLinks({
   const cards = journey ? withArt(journey.cards) : [];
 
   const cls = (i: number) =>
-    `flex items-center justify-center gap-1 px-1 py-3 text-[clamp(11.5px,3.35vw,13.5px)] text-white/80 transition hover:text-white ${
+    `flex items-center justify-center gap-1 px-1 py-3 text-[clamp(12.5px,3.7vw,15px)] text-white/80 transition hover:text-white ${
       i > 0 ? "border-l border-white/10" : ""
     }`;
   const inner = (label: string) => (
@@ -48,7 +48,7 @@ export function HeroQuickLinks({
     <>
       <nav
         aria-label="On this page"
-        className="animate-fadeUp mt-[clamp(1.25rem,7vw,1.75rem)] grid border-y border-white/10 [animation-delay:820ms] sm:hidden"
+        className="animate-fadeUp mt-[clamp(1.25rem,7vw,1.75rem)] grid border-y border-white/10 [animation-delay:820ms] md:hidden"
         style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}
       >
         {links.map((link, i) =>
