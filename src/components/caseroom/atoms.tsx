@@ -241,14 +241,15 @@ export function XpDelta({ delta, className = "" }: { delta: number; className?: 
  * the raw XP and the ten ticks under it are the levels. One bar answering both
  * questions is what makes "how far to the next one" readable without arithmetic.
  */
-export function LevelMeter({ xp }: { xp: number }) {
+export function LevelMeter({ xp, action }: { xp: number; /** Shown top-right on phones only (Start a case). */ action?: React.ReactNode }) {
   const level = levelFromXp(xp);
   const toNext = level < 10 ? level * 10 + 1 - xp : 0;
 
   return (
     <Panel hover="glow">
       <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <div>
+        {action ? <div className="absolute right-0 top-0 lg:hidden">{action}</div> : null}
+        <div className={action ? "pr-36 lg:pr-0" : undefined}>
           <Eyebrow>Current level</Eyebrow>
           <p className="mt-2 font-sans font-bold text-[clamp(1.25rem,2.2vw,1.75rem)] leading-none text-white">
             {levelName(level)}

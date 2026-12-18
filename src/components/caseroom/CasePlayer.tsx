@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Eye, Lock, Send, TriangleAlert } from "lucide-react";
 import { LomaError, loma } from "@/lib/lomaClient";
 import { ErrorNote, Eyebrow, Panel, TypingDots } from "./atoms";
+import { MicButton } from "./MicButton";
 import { LockInModal, ResultCard } from "./CaseDebrief";
 import { formatTime, prettyKey } from "./scoring";
 import { Caret, useMotionAllowed, useTypewriter } from "./typing";
@@ -442,6 +443,80 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
   const startedAt = useRef<number | null>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
   const [fitHeight, setFitHeight] = useState<number | null>(null);
+  /* How tall the site's sticky header is, so the phone's two tabs can stick
+     directly beneath it. Measured, because its height differs per phone. */
+  const [headerHeight, setHeaderHeight] = useState(0);
+  /* The phone's bottom bar (question box + Lock in), and how much room the
+     page must leave under its last box so that box ends exactly where the
+     bar begins — no strip of empty page between them. */
+  const barRef = useRef<HTMLDivElement>(null);
+  /* How much of the screen the on-screen keyboard covers. Phones open the
+     keyboard over the page without shrinking it, so a bar fixed to the
+     bottom would sit behind the keyboard; it is lifted by this much instead,
+     to sit directly on top of the keyboard while the doctor types. */
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      // Only where the bar is pinned (below lg); wider screens lay it out normally.
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setKeyboard(0);
+        return;
+      }
+      // Zoomed in (pinch-zoom): the visible area is smaller than the page for
+      // that reason, not because of a keyboard, so nothing is lifted.
+      if (vv.scale > 1.01) {
+        setKeyboard(0);
+        return;
+      }
+      const covered = window.innerHeight - vv.height - vv.offsetTop;
+      setKeyboard(covered > 1 ? Math.round(covered) : 0);
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+  const [barRoom, setBarRoom] = useState(0);
+  const [barHeight, setBarHeight] = useState(0);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const measure = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setBarRoom(0);
+        setBarHeight(0);
+        return;
+      }
+      // The page already ends with its own bottom padding, and the spacer
+      // sits one flex gap (16px) below the last box: both count towards it.
+      const main = bar.closest("main");
+      const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      setBarRoom(Math.max(0, bar.offsetHeight - pad - 16));
+      setBarHeight(bar.offsetHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [session]);
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>("header");
+    if (!header) return;
+    const measure = () => setHeaderHeight(header.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   /* Ask the platform to write a patient when the screen opens.
      `cancelled` guards the double-invoke of React's development strict mode —
@@ -798,7 +873,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
      a doctor returns to their old XP and an empty row where the case they just
      finished should be. */
   const exit = useCallback(() => {
-    router.push("/account/caseroom");
+    router.push("/caseroom");
     router.refresh();
   }, [router]);
 
@@ -990,9 +1065,16 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     /* Pulled up under the nav. The shell's top padding is set for pages that
        scroll, and on a screen that cannot, every pixel above the columns is a
        pixel taken off the case being read. */
-    <div className="flex flex-col gap-4 lg:-mt-8">
-      {/* Tabs only exist below the three-column breakpoint. */}
-      <div className="flex gap-1 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/[0.06] lg:hidden">
+    <div className="-mt-10 flex flex-col gap-4 sm:-mt-14 lg:-mt-8">
+      {/* Tabs only exist below the three-column breakpoint. On a phone they
+          stay fixed at the top, just under the site header, while the case
+          scrolls beneath them. The outer band is solid so text scrolling
+          under does not show through. */}
+      <div
+        className="sticky z-30 -mx-5 bg-black/95 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden"
+        style={{ top: headerHeight }}
+      >
+      <div className="flex gap-1 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/[0.06]">
         {(
           [
             { id: "brief" as const, label: "The patient" },
@@ -1012,6 +1094,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
           </button>
         ))}
       </div>
+      </div>
 
       {/* The measured height lands here as an inline style; the `calc` under it
           is only the first paint, deliberately a little short so that frame can
@@ -1028,11 +1111,14 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
       <div
         ref={columnsRef}
         style={fitHeight ? { height: fitHeight } : undefined}
-        className="grid min-h-0 gap-6 lg:h-[calc(100vh-20rem)] lg:grid-cols-[19rem_minmax(0,1fr)_19rem]"
+        className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-6 lg:h-[calc(100vh-20rem)] lg:grid-cols-[19rem_minmax(0,1fr)_19rem]"
       >
         <div className={`lg:min-h-0 ${pane === "brief" ? "" : "hidden lg:block"}`}>{brief}</div>
 
-        <Panel className="flex min-h-[32rem] flex-col p-0 lg:min-h-0">
+        {/* Below lg the question box and the Lock in bar are taken out of this
+            panel and pinned to the bottom of the screen (see the bar below),
+            so the conversation simply runs down the page above them. */}
+        <Panel className="flex min-h-[14rem] flex-col p-0 lg:min-h-0">
           {/* Same reason as above: without `min-h-0` a long conversation makes
               this box refuse to shrink, and it pushes the reply field off the
               bottom instead of scrolling. */}
@@ -1082,14 +1168,27 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
                 </div>
               ) : null}
 
-              <div ref={bottomRef} />
+              {/* The scroll margin keeps the newest turn clear of the bar
+                  pinned over the bottom of a phone's screen. */}
+              <div
+                ref={bottomRef}
+                style={barHeight ? { scrollMarginBottom: barHeight + keyboard + 16 } : undefined}
+              />
             </div>
           </div>
 
+          {/* Phones (below lg): the question box and the Lock in bar together
+              as one compact bar fixed to the bottom of the screen, so the way
+              to ask and the way to commit are always in reach. From lg up
+              they sit at the foot of this column, as before. */}
+          <div
+            ref={barRef}
+            style={keyboard ? { transform: `translateY(-${keyboard}px)` } : undefined}
+            className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-white/10 max-lg:bg-black/95 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-12px_32px_rgba(0,0,0,0.6)] max-lg:backdrop-blur-md">
           {/* A finished case has no reply box at all — not a disabled one. There
               is nothing left to ask, and a dead field invites trying. */}
-          <div className={review ? "hidden" : "border-t border-white/[0.06] p-4 sm:p-5"}>
-            <div className="flex items-end gap-3">
+          <div className={review ? "hidden" : "border-t border-white/[0.06] px-3 pb-1.5 pt-2.5 max-lg:border-t-0 sm:px-5 lg:p-5"}>
+            <div className="flex items-end gap-2 sm:gap-3">
               {/* Never disabled. Disabling a field the doctor is typing in
                   hands focus back to the page, and they have to click into it
                   again to write the next question — so the box stays live and
@@ -1110,18 +1209,25 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
                 placeholder={
                   answering
                     ? "The attending is answering…"
-                    : "Ask about history, exam, or request a test…"
+                    : "Ask history, exam, tests…"
                 }
                 rows={2}
                 aria-label="Your message to the attending"
-                className="min-h-[3rem] flex-1 resize-none rounded-2xl bg-ink-800 px-4 py-3 text-sm leading-relaxed text-white/90 outline-none ring-1 ring-white/10 transition placeholder:text-white/25 focus:ring-accent/50"
+                className="no-scrollbar h-10 min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-2xl max-lg:px-3.5 max-lg:py-2.5 max-lg:text-base max-lg:leading-5 max-lg:placeholder:text-[13px] lg:h-auto lg:min-h-[3rem] bg-ink-800 px-4 py-3 text-sm leading-relaxed text-white/90 outline-none ring-1 ring-white/10 transition placeholder:text-white/25 focus:ring-accent/50"
+              />
+              {/* Speak the question instead of typing it. It fills the box;
+                  sending stays the doctor's own tap. */}
+              <MicButton
+                value={input}
+                onChange={setInput}
+                label="Speak your question"
               />
               <button
                 type="button"
                 onClick={() => void send()}
                 disabled={answering || !input.trim()}
                 aria-label="Send"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/30"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:bg-accent-soft lg:h-11 lg:w-11 disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/30"
               >
                 <Send className="h-4 w-4" strokeWidth={1.8} aria-hidden />
               </button>
@@ -1138,20 +1244,23 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
               nowrap turned the two buttons into slivers. Wrapped, the back link
               keeps the first line and the clock and the commit button take the
               second. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:flex-nowrap sm:px-5">
+          <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-3 py-1.5 max-lg:border-t-0 sm:px-5 lg:py-3">
+            {/* On a phone just the arrow, so the back link, the clock and the
+                Lock in button share one line instead of wrapping onto two. */}
             <button
               type="button"
               onClick={exit}
-              className="inline-flex items-center gap-2 text-[13px] text-white/45 transition hover:text-white"
+              aria-label="Back to Caseroom"
+              className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full text-[13px] text-white/45 transition hover:text-white max-sm:w-8 max-sm:justify-center max-sm:bg-white/[0.04] max-sm:ring-1 max-sm:ring-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-              Back to Caseroom
+              <span className="hidden sm:inline">Back to Caseroom</span>
             </button>
 
             {/* w-full on a phone, so this group always takes the second line
                 whole and the clock and the button sit at its two ends rather
                 than wherever the wrap happened to leave them. */}
-            <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+            <div className="flex min-w-0 items-center justify-end gap-3">
               <span
                 className="inline-flex items-center gap-1.5 text-[13px] tabular-nums text-white/40"
                 title="Session time — does not affect your score"
@@ -1169,12 +1278,13 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
                 <button
                   type="button"
                   onClick={() => setLockInOpen(true)}
-                  className="rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                  className="whitespace-nowrap rounded-full bg-accent px-3.5 py-1.5 text-[12.5px] font-semibold lg:px-4 lg:py-2 lg:text-[13px] text-white transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                 >
                   Lock in diagnosis
                 </button>
               )}
             </div>
+          </div>
           </div>
         </Panel>
 
@@ -1182,6 +1292,10 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
           {evidence}
         </div>
       </div>
+
+      {/* Room under the page for the bar pinned to the bottom of a phone —
+          exactly the bar's height, measured above. */}
+      <div aria-hidden className="lg:hidden" style={{ height: barRoom + keyboard }} />
 
       {lockInOpen ? (
         <LockInModal

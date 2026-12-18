@@ -86,9 +86,17 @@ export function StudentDashboard({
   const [hello, setHello] = useState<string | null>(null);
   useEffect(() => setHello(greeting()), []);
 
+  /* Fetch the case route ahead of the click, so "Start a case" moves at once
+     instead of waiting on the server render. */
+  useEffect(() => {
+    router.prefetch("/caseroom/case");
+  }, [router]);
+
   const history = profile.history ?? [];
   const stats = profile.stats;
   const approved = (profile.enrollments ?? []).filter((e) => e.status === "approved");
+  /* One way in (no programme choice to make). */
+  const single = approved.length < 2;
 
   /**
    * Move to the case player, switching programme first if they picked one.
@@ -105,7 +113,7 @@ export function StudentDashboard({
       if (programId && programId !== profile.active_program_id) {
         await loma.setActiveProgram(programId);
       }
-      router.push("/account/caseroom/case");
+      router.push("/caseroom/case");
     } catch (err) {
       setError((err as Error).message);
       setStarting(false);
@@ -149,7 +157,25 @@ export function StudentDashboard({
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-4 sm:gap-6">
-          <LevelMeter xp={xpOf(profile)} />
+          <LevelMeter
+            xp={xpOf(profile)}
+            action={
+              /* Phones: the way in sits on the first card, where it is seen
+                 without scrolling. With several programmes the choice stays
+                 with the cards below. */
+              single ? (
+                <button
+                  type="button"
+                  disabled={!aiReady || starting}
+                  onClick={() => start(approved[0]?.program_id ?? null)}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(183,90,68,0.9)] transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/35 disabled:shadow-none"
+                >
+                  {starting ? "Preparing…" : "Start a case"}
+                  {!starting ? <ArrowRight className="h-3.5 w-3.5" aria-hidden /> : null}
+                </button>
+              ) : undefined
+            }
+          />
 
           <div className="grid gap-3 sm:grid-cols-3 sm:gap-6">
             <StatCard label="Cases completed" value={stats.total_cases} />
@@ -175,12 +201,16 @@ export function StudentDashboard({
               />
             ))
           ) : (
-            <StartCard
-              enrollment={approved[0] ?? null}
-              disabled={!aiReady}
-              starting={starting}
-              onStart={start}
-            />
+            /* On a phone this card's button has moved up into the level
+               card; from lg up it stays here beside the progress. */
+            <div className="hidden lg:block">
+              <StartCard
+                enrollment={approved[0] ?? null}
+                disabled={!aiReady}
+                starting={starting}
+                onStart={start}
+              />
+            </div>
           )}
 
           <CoachPanel refreshKey={history.length} />

@@ -1,4 +1,5 @@
-import { Crosshair, MessageCircle, ScanSearch, Share2 } from "lucide-react";
+import { Crosshair, MessageCircle, Share2 } from "lucide-react";
+import { CaseroomMark } from "@/components/CaseroomMark";
 
 /**
  * The four things a doctor is doing here, in the order they happen.
@@ -22,7 +23,8 @@ export interface ThreadItem {
   /** The state line: what this doctor has done here so far. */
   status: string;
   href: string;
-  icon: typeof Crosshair;
+  /** A lucide icon, or a brand mark that takes the same props (Caseroom). */
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" | "false" }>;
   /** Nothing to open yet — rendered as present but plainly not ready. */
   comingSoon?: boolean;
 }
@@ -43,24 +45,15 @@ export const THREAD: ThreadItem[] = [
     icon: Crosshair,
   },
   {
-    key: "loma",
-    eyebrow: "Your thinking partner",
-    name: "LoMa",
-    blurb: "Ask a medical question. Let context decide what is useful next.",
-    status: "Coming soon",
-    href: "/#smart-assist",
-    icon: MessageCircle,
-    comingSoon: true,
-  },
-  {
     key: "caseroom",
     eyebrow: "Your judgement takes shape",
     name: "Caseroom",
     attribution: "by LoMa",
     blurb: "The next case changes as your clinical reasoning does.",
     status: "Work a case",
-    href: "/account/caseroom",
-    icon: ScanSearch,
+    href: "/caseroom",
+    // The client's Caseroom logo mark.
+    icon: CaseroomMark,
   },
   {
     key: "pathways",
@@ -70,6 +63,16 @@ export const THREAD: ThreadItem[] = [
     status: "Ready to map",
     href: "#pathways",
     icon: Share2,
+  },
+  {
+    key: "loma",
+    eyebrow: "Your thinking partner",
+    name: "LoMa",
+    blurb: "Ask a medical question. Let context decide what is useful next.",
+    status: "Coming soon",
+    href: "/#smart-assist",
+    icon: MessageCircle,
+    comingSoon: true,
   },
 ];
 

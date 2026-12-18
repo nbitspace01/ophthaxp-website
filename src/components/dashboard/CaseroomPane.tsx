@@ -38,7 +38,7 @@ import { PaneShell } from "./panes";
 type State =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; profile: LomaProfile; coach: CoachReport | null }
+  | { status: "ready"; profile: LomaProfile }
   | { status: "failed" };
 
 /** One of the four figures across the middle. */
@@ -156,6 +156,10 @@ function Reading({ value, label }: { value: string; label: string }) {
 
 export function CaseroomPane({ item, active }: { item: ThreadItem; active: boolean }) {
   const [state, setState] = useState<State>({ status: "idle" });
+  /* Iris, kept apart from the profile: it is a model call and takes seconds,
+     and the pane must not wait on it to show the doctor's own numbers. */
+  const [coach, setCoach] = useState<CoachReport | null>(null);
+  const [coachPending, setCoachPending] = useState(true);
 
   /* Whether the one request this pane makes has been started, and whether the
      pane is still on screen.
@@ -188,22 +192,39 @@ export function CaseroomPane({ item, active }: { item: ThreadItem; active: boole
     setState({ status: "loading" });
 
     /* The profile decides whether this pane can be drawn; Iris only fills one
-       card in it. Asking for both together and letting the analysis resolve to
-       null means a slow or failed model call costs that card, not the pane. */
-    Promise.all([loma.peekProfile(), loma.getCoachQuiet().catch(() => null)])
-      .then(([profile, coach]: [LomaProfile, CoachReport | null]) => {
-        if (onScreen.current) setState({ status: "ready", profile, coach });
+       card in it. Both are asked for at once, but the pane is drawn as soon as
+       the profile lands — waiting for the analysis as well made the pane sit
+       on the empty "Start your first case" version for seconds before
+       switching to "Work a case". A slow or failed model call now costs only
+       the Iris card. */
+    loma
+      .peekProfile()
+      .then((profile: LomaProfile) => {
+        if (onScreen.current) setState({ status: "ready", profile });
       })
       .catch(() => {
         if (onScreen.current) setState({ status: "failed" });
       });
+
+    loma
+      .getCoachQuiet()
+      .then((report: CoachReport) => {
+        if (onScreen.current) setCoach(report);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (onScreen.current) setCoachPending(false);
+      });
   }, [active]);
 
   const profile = state.status === "ready" ? state.profile : null;
-  const coach = state.status === "ready" ? state.coach : null;
   const stats = profile?.stats;
   const history = profile?.history ?? [];
   const started = Boolean(stats && stats.total_cases > 0);
+
+  /* Still asking. No button yet: offering "Start your first case" here and
+     swapping it for "Work a case" a moment later is the flicker this avoids. */
+  const loading = state.status === "idle" || state.status === "loading";
 
   // Nothing worked yet, or nothing loaded. One invitation, no invented figures.
   if (!profile || !stats || !started) {
@@ -213,7 +234,7 @@ export function CaseroomPane({ item, active }: { item: ThreadItem; active: boole
         title={item.name}
         attribution={item.attribution}
         pill={{ label: "Open", tone: "ready" }}
-        cta={{ label: "Start your first case", href: "/account/caseroom" }}
+        cta={loading ? undefined : { label: "Start your first case", href: "/caseroom" }}
       >
         <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-6 py-10 text-center sm:min-h-[280px] sm:py-14">
           <p className="max-w-md font-sans text-base font-medium leading-snug text-white/85">
@@ -221,7 +242,7 @@ export function CaseroomPane({ item, active }: { item: ThreadItem; active: boole
             diagnosis.
           </p>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-white/45">
-            {state.status === "loading"
+            {loading
               ? "Loading your progress…"
               : "Every case is written for the level you are on, and graded on your reasoning rather than the answer alone."}
           </p>
@@ -248,7 +269,7 @@ export function CaseroomPane({ item, active }: { item: ThreadItem; active: boole
       attribution={item.attribution}
       pill={{ label: `Level ${profile.level}`, tone: "quiet" }}
       footnote={`${levelName(profile.level)} · ${profile.xp} XP`}
-      cta={{ label: "Work a case", href: "/account/caseroom" }}
+      cta={{ label: "Work a case", href: "/caseroom" }}
     >
       <div className="grid gap-4">
         <LevelRail level={profile.level} />
@@ -297,7 +318,9 @@ export function CaseroomPane({ item, active }: { item: ThreadItem; active: boole
 
             <p className="mt-4 font-sans text-[clamp(1rem,1.4vw,1.15rem)] font-semibold leading-snug text-white">
               {[coach?.improving, coach?.focus].filter(Boolean).join(" ") ||
-                "Not enough cases yet for Iris to read a pattern."}
+                (coachPending
+                  ? "Iris is reading your recent cases…"
+                  : "Not enough cases yet for Iris to read a pattern.")}
             </p>
 
             {high !== null || movement !== null || weakest ? (

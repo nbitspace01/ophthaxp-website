@@ -36,6 +36,9 @@ const nextConfig = {
       { source: "/doctors/:slug*", destination: "/legends/:slug*", permanent: true },
       { source: "/programs", destination: "/programmes", permanent: true },
       { source: "/programs/:slug*", destination: "/programmes/:slug*", permanent: true },
+      // Caseroom moved out of /account to its own address.
+      { source: "/account/caseroom", destination: "/caseroom", permanent: true },
+      { source: "/account/caseroom/:path*", destination: "/caseroom/:path*", permanent: true },
     ];
   },
   // medxpanse.com (and www) opens the MedXpanse page as its home page; every

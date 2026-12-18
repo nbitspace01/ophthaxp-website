@@ -194,6 +194,16 @@ export function DoctorsPageClient({ doctors: DOCTORS }: { doctors: Doctor[] }) {
                     tag={d.experienceYears ? `${d.experienceYears} yrs` : null}
                     cta="View profile"
                     priority={i < 4}
+                    legend={{
+                      slug: d.slug,
+                      name: d.name,
+                      title: d.title,
+                      qualification: d.qualification,
+                      city: d.city,
+                      imageUrl: d.imageUrl,
+                      bio: d.bio,
+                      experienceYears: d.experienceYears,
+                    }}
                   />
                 );
               })}

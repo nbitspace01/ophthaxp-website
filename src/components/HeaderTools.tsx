@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
-import { ScanSearch } from "lucide-react";
+import { CaseroomMark } from "./CaseroomMark";
 import { LoMaAnimatedIcon } from "./LoMaAnimatedIcon";
 
 /**
@@ -67,8 +67,9 @@ const TOOLS: Tool[] = [
     // login page carries them back here afterwards.
     key: "caseroom",
     label: "Caseroom — practise on a live case",
-    href: "/account/caseroom",
-    icon: (props) => <ScanSearch strokeWidth={1.6} {...props} />,
+    href: "/caseroom",
+    // The client's Caseroom logo mark, in the chip's own text colour.
+    icon: (props) => <CaseroomMark {...props} />,
   },
   {
     key: "loma",

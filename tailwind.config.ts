@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   content: [
@@ -102,7 +103,15 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `tall:` — long phones (below md, at least 760px tall): the hero sizes
+    // its words and portraits up so the screen is not left with empty bands.
+    // A variant, not an entry in `screens`: a raw screen there switches off
+    // every `max-sm:` / `max-lg:` class across the site.
+    plugin(({ addVariant }) => {
+      addVariant("tall", "@media (max-width: 767px) and (min-height: 760px)");
+    }),
+  ],
 };
 
 export default config;

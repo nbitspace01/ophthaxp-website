@@ -1235,3 +1235,22 @@ body {
 .case-in-next { animation: case-in-next 340ms cubic-bezier(.22,.61,.36,1) both; }
 .case-in-prev { animation: case-in-prev 340ms cubic-bezier(.22,.61,.36,1) both; }
 @media (prefers-reduced-motion: reduce) { .case-in-next, .case-in-prev { animation: none; } }
+
+/* Growth tools carousel (phones): slow orbit ring and the "Swipe →" nudge. */
+@keyframes growth-orbit { to { transform: rotate(360deg); } }
+@keyframes growth-nudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+.growth-orbit { animation: growth-orbit 40s linear infinite; }
+.growth-nudge { animation: growth-nudge 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .growth-orbit, .growth-nudge { animation: none; }
+}
+
+/* Growth tools carousel card: the phone's screen less the site header, the
+   bottom tab bar (and home-indicator area) and the dots — one card between
+   the two bars on any phone. */
+.growth-card-h {
+  height: calc(100vh - 13rem - env(safe-area-inset-bottom, 0px));
+  height: calc(100svh - 13rem - env(safe-area-inset-bottom, 0px));
+  min-height: 330px;
+  max-height: 640px;
+}

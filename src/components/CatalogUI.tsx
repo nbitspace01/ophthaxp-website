@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { optimizedImageUrl } from "@/lib/imageUrl";
 import Link from "next/link";
+import { LegendPopupLink, type LegendSummary } from "./LegendPopupLink";
 import { ArrowRight, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -209,6 +210,10 @@ export interface CatalogCardProps {
   /** Programs carry arbitrary CMS image hosts, so they opt out of next/image. */
   rawImage?: boolean;
   priority?: boolean;
+  /** Set on a Legend's card: on a phone a plain click opens their details
+      in the LegendPopupLink popup (which links on to `href`); on a wider
+      screen it goes straight to `href`. The card looks the same either way. */
+  legend?: LegendSummary;
 }
 
 /**
@@ -232,14 +237,15 @@ export function CatalogCard({
   cta,
   rawImage = false,
   priority = false,
+  legend,
 }: CatalogCardProps) {
   const metaLine = meta.filter(Boolean).join(" · ");
 
-  return (
-    <Link
-      href={href}
-      className="group relative aspect-[2/3] overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 sm:aspect-[306/482] sm:hover:-translate-y-1 sm:hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-    >
+  const cardClass =
+    "group relative aspect-[2/3] overflow-hidden rounded-xl border border-white/15 bg-ink-850 transition duration-300 sm:aspect-[306/482] sm:hover:-translate-y-1 sm:hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+
+  const inner = (
+    <>
       {imageUrl ? (
         rawImage ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -326,6 +332,16 @@ export function CatalogCard({
           />
         </span>
       </div>
+    </>
+  );
+
+  return legend ? (
+    <LegendPopupLink legend={legend} href={href} mobileOnly className={cardClass}>
+      {inner}
+    </LegendPopupLink>
+  ) : (
+    <Link href={href} className={cardClass}>
+      {inner}
     </Link>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react";
+import { MicButton } from "./MicButton";
 import { Eyebrow, QualityTag, ScoreRow, TypingDots, VerdictTag, XpDelta } from "./atoms";
 import { formatTime, gradedMetrics, levelFromXp, levelName } from "./scoring";
 import type { CaseResult } from "./types";
@@ -57,7 +58,7 @@ export function LockInModal({
   const ready = diagnosis.trim().length > 0 && reasoning.trim().length > 0;
 
   const field =
-    "w-full rounded-2xl bg-ink-800 px-4 py-3 text-sm leading-relaxed text-white/90 outline-none ring-1 ring-white/10 transition placeholder:text-white/25 focus:ring-accent/50";
+    "w-full rounded-2xl bg-ink-800 px-4 py-3 text-base leading-relaxed sm:text-sm text-white/90 outline-none ring-1 ring-white/10 transition placeholder:text-white/25 focus:ring-accent/50";
 
   return (
     <div
@@ -81,15 +82,27 @@ export function LockInModal({
             <label htmlFor="caseroom-diagnosis" className="mb-2 block">
               <Eyebrow>Diagnosis</Eyebrow>
             </label>
-            <textarea
-              id="caseroom-diagnosis"
-              ref={firstField}
-              value={diagnosis}
-              onChange={(e) => setDiagnosis(e.target.value)}
-              placeholder="Your final diagnosis"
-              rows={2}
-              className={field}
-            />
+            <div className="relative">
+              <textarea
+                id="caseroom-diagnosis"
+                ref={firstField}
+                value={diagnosis}
+                onChange={(e) => setDiagnosis(e.target.value)}
+                placeholder="Your final diagnosis"
+                rows={2}
+                className={`${field} pr-12`}
+              />
+              {/* Top-right inside the box, clear of the resize grip. */}
+              <span className="absolute right-2.5 top-2.5">
+                <MicButton
+                  value={diagnosis}
+                  onChange={setDiagnosis}
+                  disabled={submitting}
+                  size="sm"
+                  label="Speak your diagnosis"
+                />
+              </span>
+            </div>
           </div>
 
           <div>
@@ -99,14 +112,25 @@ export function LockInModal({
             <p className="mb-2 text-[13px] text-white/40">
               Cite the findings that convinced you, and why they beat the alternatives.
             </p>
-            <textarea
-              id="caseroom-reasoning"
-              value={reasoning}
-              onChange={(e) => setReasoning(e.target.value)}
-              placeholder="Which findings convinced you, and why?"
-              rows={5}
-              className={field}
-            />
+            <div className="relative">
+              <textarea
+                id="caseroom-reasoning"
+                value={reasoning}
+                onChange={(e) => setReasoning(e.target.value)}
+                placeholder="Which findings convinced you, and why?"
+                rows={5}
+                className={`${field} pr-12`}
+              />
+              <span className="absolute right-2.5 top-2.5">
+                <MicButton
+                  value={reasoning}
+                  onChange={setReasoning}
+                  disabled={submitting}
+                  size="sm"
+                  label="Speak your reasoning"
+                />
+              </span>
+            </div>
           </div>
         </div>
 
@@ -121,7 +145,9 @@ export function LockInModal({
 
         {submitting ? <GradingProgress /> : null}
 
-        <div className="mt-6 flex items-center justify-end gap-2 sm:mt-7 sm:gap-3">
+        {/* On a phone the buttons stay pinned to the bottom of the screen while
+            the fields scroll, so Submit is always in reach. */}
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex items-center justify-end gap-2 rounded-b-[20px] border-t border-white/[0.06] bg-ink-900 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:mb-0 sm:mt-7 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
           <button
             type="button"
             onClick={onCancel}
@@ -199,7 +225,7 @@ function ResultSection({ title, children }: { title: string; children: React.Rea
   return (
     <section>
       <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">{title}</h3>
-      <div className="mt-2 text-sm leading-relaxed text-white/75">{children}</div>
+      <div className="mt-2 text-justify text-[13px] leading-relaxed text-white/75 [hyphens:auto] sm:text-sm">{children}</div>
     </section>
   );
 }
@@ -219,6 +245,16 @@ function Bullets({ items }: { items: string[] }) {
 
 /** The debrief. Everything the doctor was not allowed to see until now. */
 export function ResultCard({ result, onClose }: { result: CaseResult; onClose: () => void }) {
+  /* Phones get smaller score rings, so the row fits without crowding. */
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   const delta = result.after - result.before;
   const levelBefore = levelFromXp(result.before);
   const levelAfter = levelFromXp(result.after);
@@ -237,12 +273,14 @@ export function ResultCard({ result, onClose }: { result: CaseResult; onClose: (
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/85 p-4 backdrop-blur-sm sm:p-8"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-sm sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-labelledby="caseroom-result-title"
     >
-      <div className="mx-auto w-full max-w-3xl rounded-[22px] bg-ink-900 p-6 ring-1 ring-white/[0.08] sm:p-10">
+      {/* A full-screen page on a phone (no outer margin, so nothing shows
+          under the pinned button); a centred card from sm up. */}
+      <div className="mx-auto min-h-full w-full max-w-3xl bg-ink-900 p-5 ring-white/[0.08] sm:min-h-0 sm:rounded-[22px] sm:p-10 sm:ring-1">
         <div className="flex flex-wrap items-center gap-2">
           <VerdictTag correct={result.correct} />
           <QualityTag quality={`${result.reasoning_quality} reasoning`} />
@@ -257,7 +295,7 @@ export function ResultCard({ result, onClose }: { result: CaseResult; onClose: (
 
         <h2
           id="caseroom-result-title"
-          className="mt-5 font-sans font-bold text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] text-white"
+          className="mt-4 font-sans text-[1.1rem] font-bold leading-[1.25] text-white sm:mt-5 sm:text-[clamp(1.25rem,2.2vw,1.75rem)] sm:leading-[1.2]"
         >
           {result.headline}
         </h2>
@@ -265,11 +303,11 @@ export function ResultCard({ result, onClose }: { result: CaseResult; onClose: (
         {/* The XP change, given its own block. It is the one number a doctor
             looks for first, and burying it in a row of tags would make them
             hunt for it. */}
-        <div className="mt-6 rounded-[18px] bg-white/[0.03] p-5 ring-1 ring-white/[0.06]">
+        <div className="mt-5 rounded-[18px] bg-white/[0.03] p-4 ring-1 ring-white/[0.06] sm:mt-6 sm:p-5">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <XpDelta delta={delta} className="font-sans font-bold text-xl" />
-            <span className="text-sm text-white/45">{deltaLabel}</span>
-            <span className="ml-auto text-[13px] tabular-nums text-white/40">
+            <XpDelta delta={delta} className="font-sans text-lg font-bold sm:text-xl" />
+            <span className="text-[13px] text-white/45 sm:text-sm">{deltaLabel}</span>
+            <span className="ml-auto text-[12px] tabular-nums text-white/40 sm:text-[13px]">
               {result.before} → {result.after} XP
               {levelAfter !== levelBefore
                 ? ` · ${levelName(levelBefore)} → ${levelName(levelAfter)}`
@@ -285,17 +323,17 @@ export function ResultCard({ result, onClose }: { result: CaseResult; onClose: (
           </div>
 
           {result.xp_reason ? (
-            <p className="mt-3 text-[13px] leading-relaxed text-white/50">{result.xp_reason}</p>
+            <p className="mt-3 text-justify text-[12.5px] leading-relaxed text-white/50 [hyphens:auto] sm:text-[13px]">{result.xp_reason}</p>
           ) : null}
         </div>
 
         {metrics.length > 0 || typeof result.overall === "number" ? (
-          <div className="mt-8">
-            <ScoreRow overall={result.overall} metrics={metrics} />
+          <div className="mt-6 sm:mt-8">
+            <ScoreRow overall={result.overall} metrics={metrics} size={narrow ? 38 : 46} />
           </div>
         ) : null}
 
-        <div className="mt-8 grid gap-6">
+        <div className="mt-6 grid gap-5 sm:mt-8 sm:gap-6">
           <ResultSection title="Your diagnosis">{result.final_diagnosis}</ResultSection>
           <ResultSection title="Correct diagnosis">{result.correct_diagnosis}</ResultSection>
           <ResultSection title="Your reasoning">{result.final_reasoning}</ResultSection>
@@ -325,11 +363,13 @@ export function ResultCard({ result, onClose }: { result: CaseResult; onClose: (
           ) : null}
         </div>
 
-        <div className="mt-9 flex justify-end">
+        {/* Pinned to the bottom of the screen on a phone, so the way out is
+            always in reach while the debrief scrolls. */}
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-8 flex justify-end border-t border-white/[0.06] bg-ink-900 px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mt-9 sm:mx-0 sm:mb-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            className="w-full rounded-full bg-accent px-6 py-2.5 sm:w-auto sm:py-3 text-sm font-semibold text-white transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >
             Back to Caseroom
           </button>

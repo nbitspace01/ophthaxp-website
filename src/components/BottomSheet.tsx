@@ -29,6 +29,7 @@ export function BottomSheet({
   scrollKey,
   steady = true,
   centered = false,
+  titleFont = "serif",
   children,
 }: {
   /**
@@ -36,6 +37,9 @@ export function BottomSheet({
    * bottom (the same content and controls). Phones keep the bottom panel.
    */
   centered?: boolean;
+  /** The heading's face: Playfair (default, as every other sheet) or Plus
+      Jakarta Sans extra-bold, as the homepage's section headings. */
+  titleFont?: "serif" | "sans";
   title: string;
   subtitle?: string;
   onClose: () => void;
@@ -136,7 +140,14 @@ export function BottomSheet({
           }`}
         >
           <span aria-hidden className="mx-auto mb-[clamp(6px,1.4svh,12px)] block h-1 w-10 rounded-full bg-white/25" />
-          <h2 id="sheet-title" className="pr-10 font-serif text-[clamp(19px,5.4vw,22px)] leading-tight text-white">
+          <h2
+            id="sheet-title"
+            className={`pr-10 leading-tight text-white ${
+              titleFont === "sans"
+                ? "font-sans text-[clamp(17px,4.8vw,19px)] font-extrabold tracking-[-0.015em]"
+                : "font-serif text-[clamp(19px,5.4vw,22px)]"
+            }`}
+          >
             {title}
           </h2>
           {subtitle ? <p className="mt-0.5 text-[clamp(12.5px,3.6vw,14px)] text-white/55">{subtitle}</p> : null}
