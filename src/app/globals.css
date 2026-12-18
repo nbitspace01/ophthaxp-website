@@ -1254,3 +1254,14 @@ body {
   min-height: 330px;
   max-height: 640px;
 }
+
+/* Caseroom on a phone: the chat popup slides up from the foot of the screen,
+   as the Visualise your future popup does. Phones only — from lg up the same
+   element has no box of its own. */
+@keyframes caseroom-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (max-width: 1023px) {
+  .caseroom-sheet-up { animation: caseroom-sheet-up 280ms cubic-bezier(.22,.61,.36,1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caseroom-sheet-up { animation: none; }
+}
