@@ -24,7 +24,7 @@ export interface ThreadItem {
   status: string;
   href: string;
   /** A lucide icon, or a brand mark that takes the same props (Caseroom). */
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" | "false" }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>;
   /** Nothing to open yet — rendered as present but plainly not ready. */
   comingSoon?: boolean;
 }

@@ -17,7 +17,7 @@ export function CaseroomMark({
 }: {
   className?: string;
   /** Accepted so it can stand in for a lucide icon; has no effect. */
-  strokeWidth?: number;
+  strokeWidth?: number | string;
   "aria-hidden"?: boolean | "true" | "false";
 }) {
   return (
