@@ -160,6 +160,12 @@ export function MicButton({
     recognition.onresult = (event) => {
       if (cancelledRef.current) return;
       const next = joinText(baseRef.current, gatherSpoken(event.results));
+      if (next === baseRef.current) return;
+      /* Once words are in the box, the starting text (usually an empty box)
+         is no longer this button's own: the box going back to it means the
+         message was sent and cleared, and listening must stop — otherwise the
+         phone's late words are written back into the cleared box. */
+      writtenRef.current.delete(baseRef.current);
       writtenRef.current.add(next);
       onChangeRef.current(next);
     };

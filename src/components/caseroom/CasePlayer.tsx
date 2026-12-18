@@ -1351,15 +1351,21 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
               second. */}
           <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-3 py-1.5 max-lg:border-t-0 sm:px-5 lg:py-3">
             {/* On a phone just the arrow, so the back link, the clock and the
-                Lock in button share one line instead of wrapping onto two. */}
+                Lock in button share one line instead of wrapping onto two.
+                Below lg this sits inside the chat popup, and back means back to
+                the patient (the popup closes; the case and the chat stay) —
+                not out of the case. From lg up it leaves for the Caseroom. */}
             <button
               type="button"
-              onClick={exit}
-              aria-label="Back to Caseroom"
+              onClick={() =>
+                window.matchMedia("(min-width: 1024px)").matches ? exit() : closeSheet()
+              }
+              aria-label="Back"
               className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full text-[13px] text-white/45 transition hover:text-white max-sm:w-8 max-sm:justify-center max-sm:bg-white/[0.04] max-sm:ring-1 max-sm:ring-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-              <span className="hidden sm:inline">Back to Caseroom</span>
+              <span className="hidden sm:inline lg:hidden">Back to the patient</span>
+              <span className="hidden lg:inline">Back to Caseroom</span>
             </button>
 
             {/* w-full on a phone, so this group always takes the second line
