@@ -55,6 +55,29 @@ export function LockInModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel, submitting]);
 
+  /* Phones: this is a full page, sized to the part of the screen the keyboard
+     leaves visible, so Cancel and Submit sit right above the keyboard rather
+     than behind it. Unset elsewhere, and while pinch-zoomed. */
+  const [visible, setVisible] = useState<{ height: number; top: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      if (window.matchMedia("(min-width: 640px)").matches || vv.scale > 1.01) {
+        setVisible(null);
+        return;
+      }
+      setVisible({ height: Math.round(vv.height), top: Math.round(vv.offsetTop) });
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
   const ready = diagnosis.trim().length > 0 && reasoning.trim().length > 0;
 
   const field =
@@ -62,14 +85,16 @@ export function LockInModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain bg-black/80 p-3 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain bg-black/80 p-3 backdrop-blur-sm max-sm:bg-ink-900 max-sm:p-0 sm:p-4"
+      style={visible ? { height: visible.height, top: visible.top, bottom: "auto" } : undefined}
       onMouseDown={(e) => e.target === e.currentTarget && !submitting && onCancel()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="caseroom-lockin-title"
     >
-      {/* mt-auto (not items-end) keeps it at the bottom on phones while a popup taller than the screen still scrolls to its top. */}
-      <div className="mt-auto h-fit w-full max-w-lg rounded-[20px] bg-ink-900 p-5 ring-1 ring-white/[0.08] sm:my-auto sm:rounded-[22px] sm:p-8">
+      {/* A centred popup from sm up. On a phone it is a whole page: it fills
+          the screen, the fields scroll, and the buttons stay at the bottom. */}
+      <div className="mt-auto h-fit w-full max-w-lg rounded-[20px] bg-ink-900 p-5 ring-1 ring-white/[0.08] max-sm:mt-0 max-sm:flex max-sm:min-h-full max-sm:max-w-none max-sm:flex-col max-sm:rounded-none max-sm:pt-[max(1.25rem,env(safe-area-inset-top))] max-sm:ring-0 sm:my-auto sm:rounded-[22px] sm:p-8">
         <h2 id="caseroom-lockin-title" className="font-sans font-bold text-lg leading-tight text-white">
           Lock in your diagnosis
         </h2>
@@ -147,7 +172,7 @@ export function LockInModal({
 
         {/* On a phone the buttons stay pinned to the bottom of the screen while
             the fields scroll, so Submit is always in reach. */}
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex items-center justify-end gap-2 rounded-b-[20px] border-t border-white/[0.06] bg-ink-900 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:mb-0 sm:mt-7 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex items-center justify-end gap-2 rounded-b-[20px] max-sm:mt-auto max-sm:rounded-none border-t border-white/[0.06] bg-ink-900 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:mb-0 sm:mt-7 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
           <button
             type="button"
             onClick={onCancel}

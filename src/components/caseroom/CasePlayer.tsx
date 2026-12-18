@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock, Eye, Lock, Send, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, Eye, Lock, Send, TriangleAlert } from "lucide-react";
 import { LomaError, loma } from "@/lib/lomaClient";
 import { ErrorNote, Eyebrow, Panel, TypingDots } from "./atoms";
 import { MicButton } from "./MicButton";
@@ -38,7 +38,7 @@ import type {
  * all come from the platform; this draws what it is told.
  */
 
-type Pane = "brief" | "evidence";
+type Pane = "brief" | "chat" | "evidence";
 
 /**
  * A finished case, kept so it can be read back.
@@ -383,14 +383,15 @@ function Turn({
       onClick={done ? undefined : finish}
       title={done ? undefined : "Show the whole reply"}
       aria-busy={!done}
-      className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+      className={`max-w-[85%] rounded-2xl px-4 py-3 max-lg:rounded-xl max-lg:px-3 max-lg:py-2 ${
         trainee ? "ml-auto bg-accent/15 ring-1 ring-accent/25" : "bg-white/[0.04] ring-1 ring-white/[0.06]"
       }`}
     >
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
+      {/* Phones get a tighter bubble, so more of the conversation fits. */}
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35 max-lg:text-[9px]">
         {trainee ? "You" : "Attending"}
       </p>
-      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-white/85">
+      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-white/85 max-lg:mt-0.5 max-lg:text-[13px] max-lg:leading-snug">
         {shown}
         {done ? null : <Caret />}
       </p>
@@ -433,6 +434,29 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
   const [result, setResult] = useState<CaseResult | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [pane, setPane] = useState<Pane>("brief");
+  /* Phones only. A new case opens on the patient alone, with one button to
+     start the diagnosis; that opens the conversation, and from then on the
+     tabs move between the conversation, the patient and the evidence.
+     Wider screens show all three columns and never read this. */
+  const [started, setStarted] = useState(false);
+  const openChat = useCallback(() => {
+    setStarted(true);
+    setPane("chat");
+  }, []);
+  /* Each phone tab opens at the right place: the patient and the evidence
+     from their top, the conversation at its newest turn. */
+  const firstPane = useRef(true);
+  useEffect(() => {
+    if (firstPane.current) {
+      firstPane.current = false;
+      return;
+    }
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, pane === "chat" ? document.documentElement.scrollHeight : 0);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pane]);
 
   /* The platform has let go of the case, found out at lock-in. */
   const [lockInExpired, setLockInExpired] = useState(false);
@@ -508,6 +532,34 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
       window.removeEventListener("resize", measure);
     };
   }, [session]);
+  /* The "Start diagnosis" bar shown over the patient on a phone, measured the
+     same way so the patient's last box ends where that bar begins. */
+  const startBarRef = useRef<HTMLDivElement>(null);
+  const [startBarRoom, setStartBarRoom] = useState(0);
+  useEffect(() => {
+    const bar = startBarRef.current;
+    if (!bar) {
+      setStartBarRoom(0);
+      return;
+    }
+    const measure = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setStartBarRoom(0);
+        return;
+      }
+      const main = bar.closest("main");
+      const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      setStartBarRoom(Math.max(0, bar.offsetHeight - pad - 16));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [session, pane]);
   useEffect(() => {
     const header = document.querySelector<HTMLElement>("header");
     if (!header) return;
@@ -542,6 +594,8 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
 
           const saved = findSavedCase(entry);
           setElapsed(entry.duration_sec ?? 0);
+          // A case read back is past its start: phones open on the conversation.
+          openChat();
 
           if (saved) {
             setSession(saved.session);
@@ -584,6 +638,8 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
       setThread(open.thread);
       setRevealed(open.revealed);
       setShowObjectives(Boolean(open.showObjectives));
+      // Questions already asked: the diagnosis was started before the refresh.
+      if (open.thread.length > 0) openChat();
 
       /* A question that was still waiting for its answer when the page went.
          Whether the platform answered it is unknowable from here, so it is
@@ -618,7 +674,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [attempt, review, reviewId]);
+  }, [attempt, review, reviewId, openChat]);
 
   // The session clock. Shown to the doctor, never used in scoring.
   useEffect(() => {
@@ -859,6 +915,9 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     gradingOutstanding.current = false;
     setElapsed(0);
     startedAt.current = null;
+    // A new patient: phones open on them again, before the conversation.
+    setStarted(false);
+    setPane("brief");
     setAttempt((n) => n + 1);
   }
 
@@ -1065,19 +1124,28 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
     /* Pulled up under the nav. The shell's top padding is set for pages that
        scroll, and on a screen that cannot, every pixel above the columns is a
        pixel taken off the case being read. */
-    <div className="-mt-10 flex flex-col gap-4 sm:-mt-14 lg:-mt-8">
+    /* On a phone before the diagnosis starts there are no tabs to sit under
+       the header, so the patient gets a little room of its own instead. */
+    <div
+      className={`-mt-10 flex flex-col gap-4 sm:-mt-14 lg:-mt-8 ${started ? "" : "max-lg:pt-4"}`}
+    >
       {/* Tabs only exist below the three-column breakpoint. On a phone they
           stay fixed at the top, just under the site header, while the case
           scrolls beneath them. The outer band is solid so text scrolling
           under does not show through. */}
+      {/* Before the diagnosis is started there are no tabs: the patient is
+          the whole screen. */}
       <div
-        className="sticky z-30 -mx-5 bg-black/95 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden"
+        className={`sticky z-30 -mx-5 bg-black/95 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden ${
+          started ? "" : "hidden"
+        }`}
         style={{ top: headerHeight }}
       >
       <div className="flex gap-1 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/[0.06]">
         {(
           [
-            { id: "brief" as const, label: "The patient" },
+            { id: "chat" as const, label: "Chat" },
+            { id: "brief" as const, label: "Patient" },
             { id: "evidence" as const, label: `Evidence ${revealedKeys.length}/${total}` },
           ]
         ).map((item) => (
@@ -1086,7 +1154,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
             type="button"
             onClick={() => setPane(item.id)}
             aria-pressed={pane === item.id}
-            className={`flex-1 rounded-full px-4 py-2 text-[13px] font-medium transition ${
+            className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-[13px] font-medium transition ${
               pane === item.id ? "bg-accent/15 text-accent" : "text-white/45"
             }`}
           >
@@ -1118,17 +1186,21 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
         {/* Below lg the question box and the Lock in bar are taken out of this
             panel and pinned to the bottom of the screen (see the bar below),
             so the conversation simply runs down the page above them. */}
-        <Panel className="flex min-h-[14rem] flex-col p-0 lg:min-h-0">
+        <Panel
+          className={`flex min-h-[14rem] flex-col p-0 lg:min-h-0 ${
+            pane === "chat" ? "" : "max-lg:hidden"
+          }`}
+        >
           {/* Same reason as above: without `min-h-0` a long conversation makes
               this box refuse to shrink, and it pushes the reply field off the
               bottom instead of scrolling. */}
           <div
             data-chat-scroll
-            className="quiet-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-6"
+            className="quiet-scroll min-h-0 flex-1 overflow-y-auto p-5 max-lg:p-3 sm:p-6"
           >
-            <div className="grid gap-4">
+            <div className="grid gap-4 max-lg:gap-2.5">
               {thread.length === 0 ? (
-                <p className="max-w-md rounded-2xl bg-white/[0.04] px-4 py-3 text-sm leading-relaxed text-white/60 ring-1 ring-white/[0.06]">
+                <p className="max-w-md rounded-2xl bg-white/[0.04] px-4 py-3 text-sm leading-relaxed text-white/60 max-lg:rounded-xl max-lg:px-3 max-lg:py-2 max-lg:text-[13px] max-lg:leading-snug ring-1 ring-white/[0.06]">
                   {review
                     ? reviewNote
                     : "Go ahead — ask about the history, request an examination or a test, or reason out loud. Lock in your diagnosis whenever you are ready."}
@@ -1145,7 +1217,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
               ))}
 
               {waiting ? (
-                <div className="max-w-[85%] rounded-2xl bg-white/[0.04] px-4 py-3.5 ring-1 ring-white/[0.06]">
+                <div className="max-w-[85%] rounded-2xl bg-white/[0.04] px-4 py-3.5 max-lg:rounded-xl max-lg:px-3 max-lg:py-2.5 ring-1 ring-white/[0.06]">
                   <TypingDots label="The attending is replying" />
                 </div>
               ) : null}
@@ -1154,7 +1226,7 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
                   the one thing that fixes it. The question above it stays put —
                   it was asked, and it is about to be asked again. */}
               {askFailure ? (
-                <div className="max-w-[85%] rounded-2xl bg-[#CF7A70]/[0.08] px-4 py-3 ring-1 ring-[#CF7A70]/20">
+                <div className="max-w-[85%] rounded-2xl bg-[#CF7A70]/[0.08] px-4 py-3 max-lg:rounded-xl max-lg:px-3 max-lg:py-2 ring-1 ring-[#CF7A70]/20">
                   <p className="text-sm leading-relaxed text-[#E0A49D]">{askFailure.message}</p>
                   <button
                     type="button"
@@ -1296,6 +1368,39 @@ export function CasePlayer({ reviewId }: { reviewId?: number } = {}) {
       {/* Room under the page for the bar pinned to the bottom of a phone —
           exactly the bar's height, measured above. */}
       <div aria-hidden className="lg:hidden" style={{ height: barRoom + keyboard }} />
+
+      {/* Phones, on the patient or the evidence: one bar pinned to the bottom
+          with the way into the conversation — "Start diagnosis" the first
+          time, "Back to chat" after that. The chat's own bar takes its place
+          once the conversation is open. */}
+      {pane !== "chat" ? (
+        <>
+          <div aria-hidden className="lg:hidden" style={{ height: startBarRoom }} />
+          <div
+            ref={startBarRef}
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-black/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md lg:hidden"
+          >
+            <div className="flex items-center gap-2.5 px-3 py-2 sm:px-5">
+              <button
+                type="button"
+                onClick={exit}
+                aria-label="Back to Caseroom"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.04] text-white/55 ring-1 ring-white/10 transition hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={openChat}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(207,122,112,0.22)] transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                {started ? "Back to chat" : "Start diagnosis"}
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
 
       {lockInOpen ? (
         <LockInModal
